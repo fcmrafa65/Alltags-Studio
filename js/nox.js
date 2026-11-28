@@ -1,0 +1,620 @@
+/* Nox: Rafas Assistent in der App
+   Figur auf der Kante unten rechts · „Hey Nox“ oder Knopf · Morgen- und Wochenbriefing · Vorschlagskarten in 3D
+   (bestätigen, abwählen, ändern) · erkennt fehlende wiederkehrende Termine · Befehle lokal ohne Kosten,
+   alles andere über Claude Haiku · Gedächtnis mit Vergessen nach 90 Tagen · Erinnerungen mit Hinführen */
+(function () {
+  const S = AS.store, Z = AS.zeit;
+  const E = () => S.d.einstellungen, N = () => S.d.nox;
+  const tempo = () => E().wenigBewegung ? 0.01 : 1;
+  const WEICH = 'cubic-bezier(.3,.8,.2,1)';
+  const P = { sitzt: '07', steht: '01', winkt: '02', hoert: '03', denkt: '04', zeigtR: '05', daumen: '06', gaehnt: '08', zeigtL: '12', brett: '13', jubel: '14', ups: '15', staunt: '16', schlaeft: '17' };
+  const LAUF = ['09', '10', '11', '10'];
+  const SEITEN = { heute: ['heute', 'start', 'übersicht', 'startseite'], kalender: ['kalender', 'termine'], aufgaben: ['aufgaben', 'to-do', 'todo', 'todos'], journal: ['journal', 'tagebuch'], ausbildung: ['ausbildung', 'noten', 'berufsschule', 'schule'], sport: ['sport', 'fußball', 'fussball', 'verein', 'fcm', 'kaiserpfalz'], essen: ['essen', 'einkaufsliste', 'einkauf', 'rezepte', 'wochenplan'], ideen: ['ideen', 'pinnwand'], projekte: ['projekte', 'projekt'], geburtstage: ['geburtstage', 'geburtstag'], archiv: ['archiv'], studio: ['studio', 'einstellungen'] };
+  const ORDNUNG = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste'];
+  const st = { el: null, img: null, blase: null, panel: null, karten: [], laeuft: null, x: 0, erkenner: null, weckErkenner: null, schlafTimer: null, letzteAktiv: Date.now(), offen: false, sprichtId: 0 };
+  const name = () => S.d.profil.name || 'Rafa';
+
+  /* ---------- Grundgerüst ---------- */
+  function bauen() {
+    if (st.el) return;
+    AS.POSEN.forEach(p => { const i = new Image(); i.src = p.bild; });
+    const el = document.createElement('div'); el.id = 'nox'; el.className = 'nox g-' + (E().figur.groesse || 'mittel');
+    el.innerHTML = `<div class="nox-blase" hidden><p></p><div class="nox-kn"></div></div>
+      <div class="nox-koerper"><img class="nox-img" alt="Nox" draggable="false"><i class="nox-schatten"></i></div>
+      <button class="nox-kante glas" data-nox="hoeren" title="Mit Nox sprechen">${AS.i('microphone')}<span>Hey Nox</span></button>`;
+    document.body.appendChild(el);
+    const mini = document.createElement('button'); mini.id = 'nox-mini'; mini.className = 'glas'; mini.title = 'Nox zurückholen'; mini.innerHTML = `<img src="${AS.pose('01')}" alt="">`; mini.hidden = true; document.body.appendChild(mini);
+    const pn = document.createElement('div'); pn.id = 'nox-panel'; pn.className = 'glas'; pn.hidden = true;
+    pn.innerHTML = `<header><b class="disp">Nox</b><span class="nox-status" id="nox-status">bereit</span><button class="rund" data-nox="zu" title="Schließen">${AS.i('x')}</button></header>
+      <div class="nox-verlauf" id="nox-verlauf"></div><div class="nox-karten" id="nox-karten"></div>
+      <form class="nox-ein" id="nox-ein"><button type="button" class="rund nox-mik" data-nox="hoeren" title="Sprechen">${AS.i('microphone')}</button><input id="nox-text" placeholder="Schreib oder sprich mit Nox" autocomplete="off"><button class="rund" title="Senden">${AS.i('paper-plane-right')}</button></form>`;
+    document.body.appendChild(pn);
+    Object.assign(st, { el, img: AS.$('.nox-img', el), blase: AS.$('.nox-blase', el), panel: pn, mini });
+    pose('sitzt'); sichtbarkeit();
+    el.addEventListener('click', klick); pn.addEventListener('click', klick); mini.addEventListener('click', () => zeigen());
+    AS.$('#nox-ein', pn).addEventListener('submit', e => { e.preventDefault(); const i = AS.$('#nox-text', pn), t = i.value.trim(); if (!t) return; i.value = ''; verarbeiten(t); });
+    ziehen();
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, aktiv, { passive: true }));
+    setInterval(ruhe, 30000);
+    weckwortStarten();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) weckwortStopp(); else weckwortStarten(); });
+  }
+  function sichtbarkeit() { const aus = !E().figur.an || N().versteckt; st.el.hidden = aus && !st.auftritt; st.mini.hidden = !(E().figur.an && N().versteckt) || st.auftritt; }
+  function pose(p) { const id = P[p] || p; st.pose = p; st.img.src = AS.pose(id); st.el.dataset.pose = p; }
+  function aktiv() { st.letzteAktiv = Date.now(); if (st.pose === 'schlaeft' || st.pose === 'gaehnt') { pose('sitzt'); hops(); } }
+  function ruhe() {
+    if (!st.el || st.offen || st.laeuft || st.redet) return;
+    const still = Date.now() - st.letzteAktiv, h = new Date().getHours();
+    if (still > 180000 && st.pose === 'sitzt') pose('schlaeft');
+    else if (h >= 21 && E().figur.momente.abend && st.pose === 'sitzt' && Math.random() < .35) { pose('gaehnt'); setTimeout(() => { if (st.pose === 'gaehnt') pose('sitzt'); }, 3200); }
+  }
+  function hops() { if (tempo() < 1) return; st.img.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(.98,1.03)' }, { transform: 'translateY(2px) scale(1.03,.97)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); }
+  function posieren(p) { if (st.pose === p) return; if (tempo() === 1) { st.img.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(.98,1.02)', offset: .5 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' }); setTimeout(() => pose(p), 160); } else pose(p); }
+
+  /* ---------- Sprechblase und Stimme ---------- */
+  const nurSprache = () => !N().text && E().stimme.an && N().vorlesen;
+  function sagen(text, o = {}) {
+    return new Promise(fertigOk => {
+    const b = st.blase, id = ++st.sprichtId, imPanel = (st.offen || st.buehne) && o.knoepfe == null;
+    const ohneText = nurSprache() && !o.mitText;
+    AS.$('p', b).textContent = ''; b.classList.toggle('lang', text.length > 70 && !ohneText); b.classList.toggle('nur-kn', ohneText);
+    b.hidden = imPanel || (ohneText && !o.knoepfe);
+    const kn = AS.$('.nox-kn', b); kn.innerHTML = (o.knoepfe || []).map((k, i) => `<button class="btn klein ${k.voll ? 'voll' : ''}" data-kn="${i}">${k.t}</button>`).join('');
+    kn.onclick = e => { const k = e.target.closest('[data-kn]'); if (!k) return; e.stopPropagation(); AS.ton('klick'); const f = o.knoepfe[+k.dataset.kn]; blaseZu(); f.fn && f.fn(); };
+    if (tempo() === 1 && !b.hidden) b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    const woerter = text.split(' ');
+    if (!ohneText) woerter.forEach((w, i) => setTimeout(() => { if (id === st.sprichtId) AS.$('p', b).textContent += (i ? ' ' : '') + w; }, tempo() === 1 ? i * 45 : 0));
+    if (o.verlauf !== false) verlauf('nox', text);
+    st.redet = true; st.el.classList.add('spricht'); const bu = st.buehne; if (bu) bu.classList.add('spricht');
+    const fertig = () => { st.el.classList.remove('spricht'); if (bu) bu.classList.remove('spricht'); if (id !== st.sprichtId) { fertigOk(); return; } st.redet = false; if (!o.knoepfe && !o.bleibt) setTimeout(() => { if (id === st.sprichtId) blaseZu(); }, o.dauer || Math.max(3500, woerter.length * 330)); o.danach && o.danach(); fertigOk(); };
+    if (o.sprechen !== false && E().stimme.an && N().vorlesen && AS.sprechen) AS.sprechen(text, { ende: fertig, fehler: () => setTimeout(fertig, woerter.length * 300) });
+    else setTimeout(fertig, woerter.length * 260 + 400);
+    });
+  }
+  function blaseZu() { const b = st.blase; if (b.hidden) return; if (tempo() === 1) { b.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px) scale(.95)' }], { duration: 200 }).onfinish = () => b.hidden = true; } else b.hidden = true; }
+  function verlauf(wer, text) {
+    const v = AS.$('#nox-verlauf', st.panel); if (!v) return;
+    const m = document.createElement('div'); m.className = 'nv nv-' + wer; m.textContent = text; v.appendChild(m); v.scrollTop = v.scrollHeight;
+    if (tempo() === 1) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: WEICH });
+  }
+  function status(t) { const s = AS.$('#nox-status', st.panel); if (s) s.textContent = t; }
+
+  /* ---------- Laufen, Auftreten, Zeigen ---------- */
+  function laufen(zielX) {
+    return new Promise(ok => {
+      const von = st.x, weg = zielX - von; if (Math.abs(weg) < 4 || tempo() < 1) { st.x = zielX; st.el.style.transform = `translateX(${zielX}px)`; ok(); return; }
+      blaseZu(); st.laeuft = true; st.el.classList.add('laeuft'); st.el.classList.toggle('links', weg < 0);
+      let f = 0; const takt = setInterval(() => { st.img.src = AS.pose(LAUF[f++ % 4]); }, 170);
+      const dauer = Math.min(2600, Math.max(500, Math.abs(weg) / .42));
+      st.el.animate([{ transform: `translateX(${von}px)` }, { transform: `translateX(${zielX}px)` }], { duration: dauer, easing: 'linear', fill: 'forwards' }).onfinish = () => {
+        clearInterval(takt); st.x = zielX; st.el.style.transform = `translateX(${zielX}px)`; st.el.getAnimations().forEach(a => a.cancel());
+        st.laeuft = false; st.el.classList.remove('laeuft', 'links'); pose(st.pose === 'sitzt' ? 'steht' : st.pose); ok();
+      };
+    });
+  }
+  async function auftreten(p = 'steht', vonAussen) {
+    st.auftritt = true; sichtbarkeit();
+    if (vonAussen || N().versteckt || st.x > 50) { st.x = Math.max(st.x, 320); st.el.style.transform = `translateX(${st.x}px)`; }
+    pose('steht'); await laufen(0); posieren(p);
+  }
+  async function abtreten() {
+    if (!N().versteckt) { st.auftritt = false; posieren('sitzt'); return; }
+    await laufen(340); st.auftritt = false; sichtbarkeit(); st.x = 0; st.el.style.transform = '';
+  }
+  async function zeigenAuf(el) {
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: tempo() === 1 ? 'smooth' : 'auto' });
+    await new Promise(r => setTimeout(r, 450));
+    const r = el.getBoundingClientRect(), home = st.el.getBoundingClientRect(), breite = home.width;
+    const homeLinks = home.left - st.x;
+    let ziel = Math.round(r.right + 20 - homeLinks); // rechts vom Ziel stehen und nach links zeigen
+    ziel = Math.max(-(homeLinks - 10), Math.min(0, ziel));
+    await laufen(ziel);
+    const jetzt = st.el.getBoundingClientRect();
+    posieren(jetzt.left > r.left + r.width / 2 ? 'zeigtL' : 'zeigtR');
+    el.classList.remove('nox-ziel'); void el.offsetWidth; el.classList.add('nox-ziel'); setTimeout(() => el.classList.remove('nox-ziel'), 3600);
+  }
+  async function heimgehen() { if (st.x !== 0) await laufen(0); posieren(st.offen ? 'steht' : 'sitzt'); }
+  function verstecken() {
+    S.aendern(d => d.nox.versteckt = true, 'still'); panelZu();
+    sagen('Okay, ich halte mich raus. Für Erinnerungen komme ich trotzdem vorbei.', { dauer: 2600, danach: async () => { st.auftritt = true; await laufen(340); st.auftritt = false; st.x = 0; st.el.style.transform = ''; sichtbarkeit(); } });
+  }
+  async function zeigen() { S.aendern(d => d.nox.versteckt = false, 'still'); st.auftritt = true; sichtbarkeit(); await auftreten('winkt'); st.auftritt = false; sagen('Da bin ich wieder!', { dauer: 2200, danach: () => posieren('sitzt') }); }
+
+  /* Figur zur Seite ziehen zum Verstecken, Tippen öffnet das Gespräch */
+  function ziehen() {
+    const k = AS.$('.nox-koerper', st.el); let z = null;
+    k.addEventListener('pointerdown', e => { z = { x: e.clientX, dx: 0, an: false }; k.setPointerCapture(e.pointerId); });
+    k.addEventListener('pointermove', e => { if (!z) return; z.dx = e.clientX - z.x; if (Math.abs(z.dx) > 8) z.an = true; if (z.an) { st.el.style.transform = `translateX(${Math.max(-40, z.dx)}px)`; st.el.classList.add('gezogen'); } });
+    const los = () => {
+      if (!z) return; const zz = z; z = null; st.el.classList.remove('gezogen');
+      if (!zz.an) { panelUmschalten(); return; }
+      if (zz.dx > 70) { st.x = zz.dx; S.aendern(d => d.nox.versteckt = true, 'still'); panelZu(); st.auftritt = true; laufen(360).then(() => { st.auftritt = false; st.x = 0; st.el.style.transform = ''; sichtbarkeit(); }); AS.hinweis('Nox macht Pause. Tipp unten rechts, um ihn zurückzuholen.'); }
+      else { st.el.animate([{ transform: st.el.style.transform }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' }); st.el.style.transform = ''; }
+    };
+    k.addEventListener('pointerup', los); k.addEventListener('pointercancel', los);
+  }
+
+  /* ---------- Gesprächsfenster ---------- */
+  function panelAuf() {
+    if (st.offen) return; st.offen = true; st.panel.hidden = false; posieren('steht'); blaseZu();
+    if (tempo() === 1) st.panel.animate([{ opacity: 0, transform: 'translateY(20px) scale(.94)', transformOrigin: '100% 100%' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+    if (!AS.$('#nox-verlauf', st.panel).children.length) verlauf('nox', `Hey ${name()}! Sag oder schreib mir einfach, was du brauchst. Zum Beispiel: „Trag mir Donnerstag 18 Uhr Training ein“ oder „Was steht heute an?“`);
+    if (AS.geraet() !== 'handy') setTimeout(() => AS.$('#nox-text', st.panel).focus(), 80);
+  }
+  function panelZu() {
+    if (!st.offen) return; st.offen = false; erkennerStopp();
+    const fertig = () => { st.panel.hidden = true; };
+    if (tempo() === 1) st.panel.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(16px) scale(.96)' }], { duration: 220 }).onfinish = fertig; else fertig();
+    if (!st.karten.length) heimgehen();
+  }
+  function panelUmschalten() { st.offen ? panelZu() : panelAuf(); AS.ton(st.offen ? 'auf' : 'zu'); }
+  function klick(e) {
+    const a = e.target.closest('[data-nox]'); if (!a) return; e.stopPropagation();
+    if (a.dataset.nox === 'zu') { panelZu(); AS.ton('zu'); }
+    if (a.dataset.nox === 'hoeren') { panelAuf(); hoeren(); }
+  }
+
+  /* ---------- Spracherkennung ---------- */
+  const Erkenner = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function hoeren() {
+    if (E().stimme.key && N().openaiHoeren && navigator.mediaDevices && window.MediaRecorder) return hoerenOpenAI();
+    if (!Erkenner) { status('Sprechen geht hier nicht, schreib einfach'); AS.$('#nox-text', st.panel).focus(); return; }
+    if (st.erkenner) { erkennerStopp(); return; }
+    weckwortStopp();
+    const r = new Erkenner(); r.lang = 'de-DE'; r.interimResults = true; r.continuous = false; st.erkenner = r;
+    const inp = AS.$('#nox-text', st.panel); st.panel.classList.add('hoert'); st.el.classList.add('hoert'); posieren('hoert'); status('hört zu …'); AS.ton('auf');
+    let fertig = '';
+    r.onresult = ev => { let t = ''; for (const x of ev.results) { t += x[0].transcript; if (x.isFinal) fertig = t; } inp.value = t; };
+    r.onerror = ev => { status(ev.error === 'not-allowed' ? 'Mikrofon nicht erlaubt' : 'nicht verstanden'); };
+    r.onend = () => { st.erkenner = null; st.panel.classList.remove('hoert'); st.el.classList.remove('hoert'); status('bereit'); const t = (fertig || inp.value).trim(); inp.value = ''; if (t) verarbeiten(t); else posieren('steht'); weckwortStarten(); };
+    try { r.start(); } catch (x) { st.erkenner = null; }
+  }
+  /* Aufnahme bis zur Sprechpause, dann Text über OpenAI (gpt-4o-mini-transcribe) */
+  async function hoerenOpenAI() {
+    if (st.aufnahme) { st.aufnahme.stop(); return; }
+    weckwortStopp();
+    let strom; try { strom = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { status('Mikrofon nicht erlaubt'); return; }
+    const typ = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(strom, typ ? { mimeType: typ } : {}), teile = []; st.aufnahme = rec;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser(); ctx.createMediaStreamSource(strom).connect(an); an.fftSize = 512;
+    const daten = new Uint8Array(an.fftSize); let gesprochen = false, stillSeit = 0; const start = Date.now();
+    st.panel.classList.add('hoert'); st.el.classList.add('hoert'); posieren('hoert'); status('hört zu …'); AS.ton('auf');
+    const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000)) rec.stop(); else requestAnimationFrame(pruefen); };
+    rec.ondataavailable = e => e.data.size && teile.push(e.data);
+    rec.onstop = async () => {
+      st.aufnahme = null; strom.getTracks().forEach(t => t.stop()); ctx.close(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
+      const dauer = (Date.now() - start) / 1000;
+      if (!gesprochen) { status('bereit'); posieren('steht'); weckwortStarten(); return; }
+      status('verstehe …'); posieren('denkt');
+      const blob = new Blob(teile, { type: rec.mimeType || 'audio/webm' }), fd = new FormData();
+      fd.append('file', blob, 'sprache.' + ((rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm')); fd.append('model', 'gpt-4o-mini-transcribe'); fd.append('language', 'de');
+      try {
+        const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + E().stimme.key }, body: fd });
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json(); status('bereit');
+        S.aendern(d => { const b = d.einstellungen.budget, m = Z.heute().slice(0, 7); if (b.monat !== m) { b.monat = m; b.claude = 0; b.stimme = 0; } b.stimme = +(b.stimme + dauer / 60 * 0.003 * 0.92).toFixed(5); }, 'profil');
+        if (j.text && j.text.trim()) verarbeiten(j.text.trim()); else posieren('steht');
+      } catch (e) { status('bereit'); posieren('ups'); sagen(String(e.message) === '401' ? 'Der OpenAI-Schlüssel stimmt nicht.' : 'Ich konnte dich gerade nicht verstehen. Versuch es nochmal oder schreib es.', { mitText: true }); }
+      weckwortStarten();
+    };
+    rec.start(); requestAnimationFrame(pruefen);
+  }
+  function erkennerStopp() { if (st.aufnahme) { try { st.aufnahme.stop(); } catch (x) { } } if (st.erkenner) { try { st.erkenner.stop(); } catch (x) { } } }
+  const WECK = /\b(hey|hallo|hi|he|ey)\W*(nox|knox|nocks|noks|nachts|nox's|knocks|lox|box)\b/i;
+  function weckwortStarten() {
+    if (!N().weckwort || !Erkenner || st.weckErkenner || st.erkenner || document.hidden) return;
+    const r = new Erkenner(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = false; st.weckErkenner = r;
+    r.onresult = ev => { const t = ev.results[ev.results.length - 1][0].transcript, m = t.match(WECK); if (!m) return; const rest = t.slice(m.index + m[0].length).trim(); weckwortStopp(); panelAuf(); AS.ton('hinweis'); if (rest.length > 3) verarbeiten(rest); else hoeren(); };
+    r.onend = () => { st.weckErkenner = null; if (N().weckwort && !st.erkenner) setTimeout(weckwortStarten, 800); };
+    r.onerror = ev => { if (ev.error === 'not-allowed') { S.aendern(d => d.nox.weckwort = false, 'still'); AS.hinweis('Für „Hey Nox“ braucht die App das Mikrofon.'); } };
+    try { r.start(); } catch (x) { st.weckErkenner = null; }
+  }
+  function weckwortStopp() { const r = st.weckErkenner; st.weckErkenner = null; if (r) { r.onend = null; try { r.stop(); } catch (x) { } } }
+
+  /* ---------- Daten für Briefing und Muster ---------- */
+  function termineAm(iso) {
+    const v = [].concat(AS.ausbildungTermine ? AS.ausbildungTermine(iso) : [], AS.sportTermine ? AS.sportTermine(iso) : [], AS.projektTermine ? AS.projektTermine(iso) : []);
+    return S.d.termine.filter(t => t.datum === iso).concat(v).sort((a, b) => (a.start || '00').localeCompare(b.start || '00'));
+  }
+  const uhr = hm => { if (!hm) return 'ganztägig'; const [h, m] = hm.split(':'); return +m ? `${+h}:${m} Uhr` : `${+h} Uhr`; };
+  const aufzaehlen = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
+  const wochentag = iso => Z.TAGE[Z.datum(iso).getDay()];
+  function offeneAufgaben(bis) { return S.d.aufgaben.filter(a => !a.erledigt && ((a.faellig && a.faellig <= bis) || (!a.faellig && a.spalte === 'heute'))); }
+  function montagVon(iso) { const d = Z.datum(iso), n = (d.getDay() + 6) % 7; return Z.plusTage(iso, -n); }
+  function briefingText(art) {
+    const heute = Z.heute(), h = new Date().getHours(), gruss = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hey' : 'Guten Abend';
+    const teile = [], persoenlich = [];
+    if (art === 'morgen') {
+      const m = Z.plusTage(heute, 1), t = termineAm(m), a = offeneAufgaben(m).filter(x => x.faellig === m);
+      teile.push(`Morgen, ${wochentag(m)}: ` + (t.length ? `${t.length} Termin${t.length > 1 ? 'e' : ''}, ${aufzaehlen(t.slice(0, 4).map(x => `${x.start ? 'um ' + uhr(x.start) : 'ganztägig'} ${x.titel}`))}.` : 'noch keine Termine.'));
+      if (a.length) teile.push(`Fällig sind ${aufzaehlen(a.slice(0, 4).map(x => x.titel))}.`);
+      return teile.join(' ');
+    }
+    const t = termineAm(heute), a = offeneAufgaben(heute);
+    teile.push(`${gruss}, ${name()}! Heute ist ${Z.lang()}.`);
+    teile.push(t.length ? `Du hast ${t.length} Termin${t.length > 1 ? 'e' : ''}: ${aufzaehlen(t.slice(0, 5).map(x => `${x.start ? 'um ' + uhr(x.start) : 'ganztägig'} ${x.titel}`))}.` : 'Heute stehen keine Termine an.');
+    if (a.length) { const ueber = a.filter(x => x.faellig && x.faellig < heute); teile.push(`Bis heute erledigen: ${aufzaehlen(a.slice(0, 5).map(x => x.titel))}.${ueber.length ? ` ${ueber.length === 1 ? 'Eine davon ist' : ueber.length + ' davon sind'} schon überfällig.` : ''}`); }
+    else teile.push('Aufgaben für heute hast du keine offen.');
+    const gb = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })), gbHeute = gb.filter(x => x.n.tage === 0);
+    if (gbHeute.some(x => x.g.beziehung === 'Ich')) persoenlich.push('Und vor allem: Alles Gute zum Geburtstag!');
+    gbHeute.filter(x => x.g.beziehung !== 'Ich').forEach(x => persoenlich.push(`Denk an den Geburtstag von ${x.g.name}${x.n.alter ? `, ${x.g.name.split(' ')[0]} wird ${x.n.alter}` : ''}.`));
+    if (art === 'woche' || (art !== 'tag' && new Date().getDay() === 1 && N().woche)) {
+      const mo = montagVon(heute), tage = [...Array(7)].map((_, i) => Z.plusTage(mo, i)), alle = tage.flatMap(d => termineAm(d).map(x => Object.assign({ _d: d }, x)));
+      const wichtig = alle.filter(x => /klausur|prüfung|pruefung|spiel|arzt|frist|abgabe|deadline/i.test(x.titel) || x.kat === 'schule').slice(0, 4);
+      const woche = S.d.aufgaben.filter(x => !x.erledigt && x.faellig && x.faellig >= heute && x.faellig <= tage[6]);
+      teile.push(`Dein Wochenüberblick: Diese Woche stehen ${alle.length} Termine an${wichtig.length ? `, wichtig sind ${aufzaehlen(wichtig.map(x => `${x.titel} am ${wochentag(x._d)}`))}` : ''}.`);
+      if (woche.length) teile.push(`Bis Sonntag zu erledigen: ${aufzaehlen(woche.slice(0, 5).map(x => x.titel))}.`);
+      gb.filter(x => x.n.tage > 0 && x.n.iso <= tage[6] && x.g.beziehung !== 'Ich').forEach(x => teile.push(`${x.g.name} hat am ${wochentag(x.n.iso)} Geburtstag.`));
+    }
+    if (t.some(x => /training/i.test(x.titel))) persoenlich.push('Heute ist Training, viel Spaß im Tor!');
+    else if (t.some(x => /spiel/i.test(x.titel) && x.kat === 'sport')) persoenlich.push('Heute ist Spieltag, halt den Kasten sauber!');
+    else if (new Date().getDay() === 5) persoenlich.push('Und morgen ist Wochenende.');
+    else if (!t.length && !a.length) persoenlich.push('Klingt nach einem entspannten Tag.');
+    return teile.concat(persoenlich.slice(0, 2)).join(' ');
+  }
+
+  /* Wiederkehrende Termine, die diese Woche fehlen */
+  const norm = s => s.toLowerCase().replace(/[^a-zäöüß0-9 ]/g, '').trim();
+  function musterFinden() {
+    if (!N().muster) return [];
+    const heute = Z.heute(), mo = montagVon(heute), karten = [], gesehen = new Set();
+    for (let i = 0; i < 7; i++) {
+      const tag = Z.plusTage(mo, i); if (tag < heute) continue;
+      const frueher = [1, 2, 3].map(w => S.d.termine.filter(t => t.datum === Z.plusTage(tag, -7 * w)));
+      const zaehler = {};
+      frueher.forEach(l => l.forEach(t => { const k = norm(t.titel); if (!zaehler[k]) zaehler[k] = { n: 0, t }; zaehler[k].n++; }));
+      Object.entries(zaehler).forEach(([k, { n, t }]) => {
+        if (n < 2 || gesehen.has(k + tag)) return;
+        if (S.d.termine.some(x => x.datum === tag && norm(x.titel) === k) || termineAm(tag).some(x => norm(x.titel) === k)) return;
+        if (N().abgelehnt.includes(k + '|' + tag)) return;
+        gesehen.add(k + tag);
+        karten.push({ typ: 'termin', titel: t.titel, datum: tag, start: t.start || '', ende: t.ende || '', kat: t.kat, grund: `${wochentag(tag)}s hast du sonst immer ${t.titel}.`, muster: k + '|' + tag });
+      });
+    }
+    return karten.slice(0, 4);
+  }
+
+  /* ---------- Briefing: Nox groß in der Mitte, die Punkte erscheinen als Karten ---------- */
+  function briefingPunkte(art) {
+    const heute = Z.heute(), h = new Date().getHours(), gruss = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hey' : 'Guten Abend', p = [];
+    const t = termineAm(heute), a = offeneAufgaben(heute);
+    p.push({ typ: 'gruss', titel: `${gruss}, ${name()}!`, info: Z.lang(), text: `${gruss}, ${name()}! Heute ist ${Z.lang()}.` });
+    if (t.length) t.slice(0, 5).forEach((x, i) => p.push({ typ: 'termin', titel: x.titel, info: x.start ? uhr(x.start) : 'ganztägig', text: (i ? '' : `Du hast ${t.length} Termin${t.length > 1 ? 'e' : ''}. `) + `${x.start ? 'Um ' + uhr(x.start) : 'Ganztägig'} ${x.titel}.` }));
+    else p.push({ typ: 'leer', titel: 'Keine Termine', info: 'heute frei', text: 'Heute stehen keine Termine an.' });
+    if (a.length) { const ueber = a.filter(x => x.faellig && x.faellig < heute); p.push({ typ: 'aufgabe', titel: `${a.length} Aufgabe${a.length > 1 ? 'n' : ''} bis heute`, info: a.slice(0, 3).map(x => x.titel).join(' · '), text: `Bis heute erledigen: ${aufzaehlen(a.slice(0, 5).map(x => x.titel))}.${ueber.length ? ` ${ueber.length === 1 ? 'Eine davon ist' : ueber.length + ' davon sind'} schon überfällig.` : ''}`, warn: ueber.length > 0 }); }
+    const gb = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) }));
+    gb.filter(x => x.n.tage === 0).forEach(x => p.push({ typ: 'geburtstag', titel: x.g.beziehung === 'Ich' ? 'Dein Geburtstag!' : `${x.g.name} hat Geburtstag`, info: x.n.alter ? `wird ${x.n.alter}` : 'heute', text: x.g.beziehung === 'Ich' ? 'Und vor allem: Alles Gute zum Geburtstag!' : `Denk an den Geburtstag von ${x.g.name}.` }));
+    if (art === 'woche' || (art !== 'tag' && new Date().getDay() === 1 && N().woche)) {
+      const mo = montagVon(heute), tage = [...Array(7)].map((_, i) => Z.plusTage(mo, i)), alle = tage.flatMap(d => termineAm(d).map(x => Object.assign({ _d: d }, x)));
+      const wichtig = alle.filter(x => /klausur|prüfung|pruefung|spiel|arzt|frist|abgabe|deadline/i.test(x.titel) || x.kat === 'schule').slice(0, 3);
+      const woche = S.d.aufgaben.filter(x => !x.erledigt && x.faellig && x.faellig >= heute && x.faellig <= tage[6]);
+      p.push({ typ: 'woche', titel: 'Deine Woche', info: `${alle.length} Termine${woche.length ? ' · ' + woche.length + ' Aufgaben' : ''}`, text: `Dein Wochenüberblick: Diese Woche stehen ${alle.length} Termine an${wichtig.length ? `, wichtig sind ${aufzaehlen(wichtig.map(x => `${x.titel} am ${wochentag(x._d)}`))}` : ''}.${woche.length ? ` Bis Sonntag zu erledigen: ${aufzaehlen(woche.slice(0, 4).map(x => x.titel))}.` : ''}` });
+    }
+    let pers = '';
+    if (t.some(x => /training/i.test(x.titel))) pers = 'Heute ist Training, viel Spaß im Tor!';
+    else if (t.some(x => /spiel/i.test(x.titel) && x.kat === 'sport')) pers = 'Heute ist Spieltag, halt den Kasten sauber!';
+    else if (new Date().getDay() === 5) pers = 'Und morgen ist Wochenende.';
+    else if (!t.length && !a.length) pers = 'Klingt nach einem entspannten Tag.';
+    if (pers) p.push({ typ: 'persoenlich', titel: pers, info: '', text: pers });
+    return p;
+  }
+  const PUNKT_IC = { gruss: ['sun', '#FFD36A'], termin: ['calendar-blank', '#4FD1E8'], leer: ['calendar-blank', '#9aa3b5'], aufgabe: ['check-square', '#3B8CFF'], geburtstag: ['cake', '#FF6FB0'], woche: ['clipboard-text', '#9B8CFF'], persoenlich: ['sparkle', '#5FD39A'] };
+  function buehneZu() {
+    const bu = st.buehne; if (!bu) return; st.buehne = null; st.karten = []; st.kartenBox = null; st.auftritt = false;
+    AS.sprechenStopp && AS.sprechenStopp(); st.sprichtId++;
+    st.el.style.transform = ''; st.x = 0; sichtbarkeit(); pose('sitzt');
+    const fertig = () => { bu.remove(); };
+    if (tempo() === 1) { bu.classList.add('zu'); bu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in' }).onfinish = fertig; } else fertig();
+    if (tempo() === 1) st.el.animate([{ transform: 'translate(-30vw,-24vh) scale(2.1)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.3,.8,.2,1)' });
+  }
+  async function briefing(art) {
+    if (!st.el || !E().figur.an || st.buehne) return;
+    panelZu(); blaseZu();
+    const bu = document.createElement('div'); bu.className = 'nox-buehne'; st.buehne = bu;
+    bu.innerHTML = `<div class="nb-figur"><img src="${AS.pose(P.brett)}" alt=""><i></i></div><div class="nb-rechts"><div class="nb-liste"></div><div class="nb-vor"></div></div>
+      <div class="nb-fuss"><button class="btn" data-nb="ueberspringen">Überspringen</button><button class="btn" data-nb="text">${AS.i('chat-circle-text')}Text</button></div>`;
+    document.body.appendChild(bu); st.auftritt = true; st.el.hidden = true;
+    const img = AS.$('.nb-figur img', bu), liste = AS.$('.nb-liste', bu);
+    bu.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; if (b.dataset.nb === 'ueberspringen') { AS.ton('zu'); buehneZu(); } if (b.dataset.nb === 'text') { bu.classList.toggle('mit-text'); AS.ton('klick'); } };
+    if (N().text) bu.classList.add('mit-text');
+    const bild = id => { img.src = AS.pose(id); };
+    if (tempo() === 1) { img.parentNode.animate([{ transform: 'translateX(-40vw)' }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.3,.8,.3,1)' }); let f = 0; const takt = setInterval(() => bild(LAUF[f++ % 4]), 160); await new Promise(r => setTimeout(r, 1100)); clearInterval(takt); }
+    bild(P.brett); bu.classList.add('da');
+    const punkte = briefingPunkte(art || 'tag');
+    for (const [i, pt] of punkte.entries()) {
+      if (st.buehne !== bu) return;
+      const [ic, f] = PUNKT_IC[pt.typ] || PUNKT_IC.gruss, k = document.createElement('div');
+      k.className = 'nb-k nb-' + pt.typ + (pt.warn ? ' warn' : ''); k.style.setProperty('--c', f);
+      k.innerHTML = `<span class="nk-ic" style="--c:${f}">${AS.i(ic)}</span><span class="nb-t"><b>${AS.esc(pt.titel)}</b>${pt.info ? `<span>${AS.esc(pt.info)}</span>` : ''}<em>${AS.esc(pt.text)}</em></span>`;
+      liste.appendChild(k);
+      if (tempo() === 1) k.animate([{ opacity: 0, transform: 'perspective(900px) translateX(60px) translateZ(-160px) rotateY(-35deg)' }, { opacity: 1, transform: 'perspective(900px) translateX(-4px) rotateY(3deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      AS.$$('.nb-k', liste).forEach(x => x.classList.toggle('aktiv', x === k));
+      bild(i === 0 ? P.winkt : pt.typ === 'persoenlich' ? P.daumen : pt.typ === 'geburtstag' ? P.staunt : P.zeigtR);
+      await sagen(pt.text, { verlauf: false, bleibt: true });
+      await new Promise(r => setTimeout(r, 250));
+    }
+    if (st.buehne !== bu) return;
+    AS.$$('.nb-k', liste).forEach(x => x.classList.remove('aktiv'));
+    S.aendern(d => d.nox.briefingAm = Z.heute(), 'still');
+    const vorschlaege = art === 'morgen' ? [] : musterFinden();
+    if (vorschlaege.length) {
+      bild(P.zeigtR);
+      const vor = AS.$('.nb-vor', bu); vor.innerHTML = `<h3>Mir ist noch was aufgefallen</h3><div class="nb-karten"></div>`;
+      kartenZeigen(vorschlaege, vorschlaege.length === 1 ? 'Mir ist noch was aufgefallen. Soll ich das eintragen?' : `Mir sind ${vorschlaege.length} Sachen aufgefallen. Soll ich die eintragen?`, AS.$('.nb-karten', vor));
+    } else { bild(P.daumen); await sagen('Das war’s. Hab einen guten Tag!', { verlauf: false }); setTimeout(() => { if (st.buehne === bu) buehneZu(); }, 900); }
+  }
+
+  /* ---------- Vorschlagskarten ---------- */
+  const TYP = { termin: ['calendar-blank', 'Termin', '#4FD1E8', 'kalender'], aufgabe: ['check-square', 'Aufgabe', '#3B8CFF', 'aufgaben'], einkauf: ['shopping-cart', 'Einkauf', '#5FD39A', 'essen'], erledigt: ['check-circle', 'Abhaken', '#FFD36A', 'aufgaben'] };
+  function datumText(iso) { if (!iso) return ''; const t = Z.tageBis(iso); return t === 0 ? 'heute' : t === 1 ? 'morgen' : t === -1 ? 'gestern' : Z.kurz(iso); }
+  function kartenInhalt(k) {
+    const [ic, typName, f] = TYP[k.typ] || TYP.aufgabe;
+    const info = k.typ === 'termin' ? `${datumText(k.datum)}${k.start ? ' · ' + k.start + (k.ende ? ' bis ' + k.ende : '') : ' · ganztägig'}` : k.typ === 'aufgabe' ? (k.faellig ? 'fällig ' + datumText(k.faellig) : 'ohne Datum') : k.typ === 'einkauf' ? (AS.einkaufKat ? AS.einkaufKat(k.titel) : 'Einkaufsliste') : 'als erledigt markieren';
+    return `<span class="nk-ic" style="--c:${f}">${AS.i(ic)}</span><span class="nk-t"><small>${typName}</small><b>${AS.esc(k.titel)}</b><span>${AS.esc(info)}</span>${k.grund ? `<em>${AS.esc(k.grund)}</em>` : ''}</span><span class="nk-a"><button class="rund" data-nk-ed title="Ändern">${AS.i('pencil-simple')}</button><button class="rund" data-nk-weg title="Weglassen">${AS.i('x')}</button></span>`;
+  }
+  function kartenRueckseite(k) {
+    return `<label>Titel<input data-f="titel" value="${AS.esc(k.titel)}"></label>${k.typ === 'termin' ? `<div class="nk-z"><label>Datum<input type="date" data-f="datum" value="${k.datum || ''}"></label><label>Beginn<input type="time" data-f="start" value="${k.start || ''}"></label><label>Ende<input type="time" data-f="ende" value="${k.ende || ''}"></label></div>` : k.typ === 'aufgabe' ? `<label>Fällig<input type="date" data-f="faellig" value="${k.faellig || ''}"></label>` : ''}<button class="btn klein voll" data-nk-ok>${AS.i('check')}Übernehmen</button>`;
+  }
+  function kartenZeigen(liste, text, ziel) {
+    st.karten = liste.map(k => Object.assign({ id: S.id() }, k));
+    const box = ziel || AS.$('#nox-karten', st.panel); st.kartenBox = box;
+    box.innerHTML = `<div class="nk-stapel">${st.karten.map((k, i) => `<div class="nk" data-nk="${k.id}" style="--i:${i}"><div class="nk-in"><div class="nk-vorne">${kartenInhalt(k)}</div><div class="nk-hinten">${kartenRueckseite(k)}</div></div></div>`).join('')}</div>
+      <div class="nk-fuss"><button class="btn" data-nk-ab>Abbrechen</button><button class="btn voll" data-nk-ja>${AS.i('check')}<span>${st.karten.length > 1 ? `Alle ${st.karten.length} eintragen` : 'Eintragen'}</span></button></div>`;
+    box.hidden = false;
+    if (tempo() === 1) AS.$$('.nk', box).forEach((c, i) => c.animate([{ opacity: 0, transform: 'perspective(700px) translateY(40px) translateZ(-140px) rotateX(-65deg)' }, { opacity: 1, transform: 'perspective(700px) translateY(-6px) translateZ(10px) rotateX(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 110, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
+    if (!ziel) posieren('zeigtL');
+    if (text) sagen(text, { bleibt: true });
+    box.onclick = kartenKlick;
+  }
+  function fussText() { const n = st.karten.length, b = document.querySelector('[data-nk-ja] span'); if (b) b.textContent = n > 1 ? `Alle ${n} eintragen` : 'Eintragen'; }
+  function karteWeg(id, still) {
+    const k = st.karten.find(x => x.id === id); if (!k) return;
+    if (k.muster) S.aendern(d => { d.nox.abgelehnt = [...d.nox.abgelehnt.slice(-60), k.muster]; }, 'still');
+    st.karten = st.karten.filter(x => x.id !== id);
+    const el = document.querySelector(`[data-nk="${id}"]`), fertig = () => { el && el.remove(); fussText(); if (!st.karten.length) kartenEnde(still ? null : 'Alles klar, dann trage ich nichts ein.'); };
+    AS.ton('zu');
+    if (el && tempo() === 1) el.animate([{ transform: 'none', opacity: 1 }, { transform: 'perspective(700px) translateX(70px) translateY(-30px) rotate(14deg) rotateY(30deg)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)' }).onfinish = fertig; else fertig();
+  }
+  function karteDrehen(id, zurHinten) {
+    const el = document.querySelector(`[data-nk="${id}"]`); if (!el) return;
+    el.classList.toggle('gedreht', zurHinten);
+    if (zurHinten) setTimeout(() => AS.$('.nk-hinten input', el)?.focus(), 350);
+  }
+  function karteAktualisieren(k, mitDrehen) {
+    const el = document.querySelector(`[data-nk="${k.id}"]`); if (!el) return;
+    if (mitDrehen && tempo() === 1) {
+      el.classList.add('gedreht');
+      setTimeout(() => { AS.$('.nk-vorne', el).innerHTML = kartenInhalt(k); AS.$('.nk-hinten', el).innerHTML = kartenRueckseite(k); el.classList.remove('gedreht'); el.animate([{ boxShadow: '0 0 0 2px color-mix(in srgb,var(--akzent) 70%,transparent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 900, delay: 300 }); }, 420);
+    } else { AS.$('.nk-vorne', el).innerHTML = kartenInhalt(k); AS.$('.nk-hinten', el).innerHTML = kartenRueckseite(k); el.classList.remove('gedreht'); }
+  }
+  function kartenKlick(e) {
+    const c = e.target.closest('[data-nk]');
+    if (e.target.closest('[data-nk-weg]')) return karteWeg(c.dataset.nk);
+    if (e.target.closest('[data-nk-ed]')) { AS.ton('klick'); return karteDrehen(c.dataset.nk, true); }
+    if (e.target.closest('[data-nk-ok]')) { const k = st.karten.find(x => x.id === c.dataset.nk); AS.$$('[data-f]', c).forEach(i => { k[i.dataset.f] = i.value; }); if (k.typ === 'termin' && k.start && !k.ende) k.ende = plusStunde(k.start); delete k.grund; AS.ton('erledigt'); karteAktualisieren(k, false); return; }
+    if (e.target.closest('[data-nk-ja]')) return eintragen();
+    if (e.target.closest('[data-nk-ab]')) { st.karten.filter(k => k.muster).forEach(k => S.aendern(d => d.nox.abgelehnt.push(k.muster), 'still')); kartenEnde('Okay, dann lassen wir das.'); }
+  }
+  const plusStunde = hm => { const [h, m] = hm.split(':').map(Number); return String(Math.min(23, h + 1)).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
+  function kartenEnde(text) {
+    const box = st.kartenBox || AS.$('#nox-karten', st.panel); st.karten = [];
+    if (st.buehne) { buehneZu(); if (text) sagen(text, { dauer: 2500 }); return; }
+    if (tempo() === 1 && box.children.length) box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => { box.innerHTML = ''; }; else box.innerHTML = '';
+    st.auftritt = false;
+    if (text) sagen(text, { dauer: 2500 }); posieren(st.offen ? 'steht' : 'sitzt');
+  }
+  function eintragen() {
+    if (!st.karten.length) return;
+    const neu = { termine: [], aufgaben: [] }, ziele = [];
+    S.aendern(d => {
+      st.karten.forEach(k => {
+        if (k.typ === 'termin') { const t = { id: S.id(), titel: k.titel, datum: k.datum || Z.heute(), start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), kat: k.kat || ((AS.terminLesen && AS.terminLesen(k.titel).kat) || 'privat') }; d.termine.push(t); neu.termine.push(t.id); }
+        if (k.typ === 'aufgabe') { const f = k.faellig || null, t = Z.heute(), sp = !f ? 'woche' : f <= t ? 'heute' : Z.tageBis(f) <= 7 ? 'woche' : 'spaeter'; const a = { id: S.id(), titel: k.titel, faellig: f, spalte: sp, erledigt: false, teile: [], notiz: '' }; d.aufgaben.push(a); neu.aufgaben.push(a.id); }
+        if (k.typ === 'erledigt') { const a = d.aufgaben.find(x => x.id === k.aufgabeId); if (a) { a.erledigt = true; a.erledigtAm = Z.heute(); } }
+      });
+    }, 'alles-still');
+    st.karten.filter(k => k.typ === 'einkauf').forEach(k => AS.einkaufNeu && AS.einkaufNeu(k.titel));
+    st.karten.forEach(k => ziele.push(TYP[k.typ][3]));
+    // Karten fliegen zu ihrer Seite in der Seitenleiste
+    AS.$$('.nk', st.kartenBox || st.panel).forEach((c, i) => {
+      const seite = ziele[i], z = [`.sb [data-geh="${seite}"]`, `.tabs [data-geh="${seite}"]`, '.tabs [data-aktion="mehr"]'].map(q => AS.$(q)).find(x => x && x.getBoundingClientRect().width > 0);
+      if (!z || tempo() < 1) return; const a = c.getBoundingClientRect(), b = z.getBoundingClientRect(), g = c.cloneNode(true);
+      g.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;margin:0;z-index:120;pointer-events:none`; document.body.appendChild(g); c.style.visibility = 'hidden';
+      g.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9) rotate(-3deg)', offset: .2 }, { transform: `translate(${b.left + 20 - a.left}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.12)`, opacity: .2 }], { duration: 760, delay: i * 90, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => { g.remove(); z.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px color-mix(in srgb,var(--akzent) 70%,transparent),0 0 24px var(--akzent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 700 }); };
+    });
+    const n = st.karten.length; AS.ton('erledigt');
+    const warBuehne = !!st.buehne;
+    setTimeout(() => {
+      kartenEnde(null); posieren(n > 2 || warBuehne ? 'jubel' : 'daumen');
+      sagen(n > 1 ? `Erledigt, ${n} Einträge sind drin.` : 'Erledigt, ist eingetragen.', { dauer: 2400, danach: () => setTimeout(() => posieren(st.offen ? 'steht' : 'sitzt'), 1200) });
+      AS.hinweis(`${n} Eintr${n > 1 ? 'äge' : 'ag'} von Nox`, 'Rückgängig', () => S.aendern(d => { d.termine = d.termine.filter(t => !neu.termine.includes(t.id)); d.aufgaben = d.aufgaben.filter(a => !neu.aufgaben.includes(a.id)); }, 'alles-still'));
+      const seite = AS.aktiveSeite; if (AS.seiten[seite] && ['heute', 'kalender', 'aufgaben', 'essen'].includes(seite)) AS.seiten[seite].render(document.getElementById('haupt'));
+    }, tempo() === 1 ? 700 + n * 90 : 0);
+  }
+
+  /* Sprache während Karten offen sind: bestätigen, abwählen, ändern */
+  function kartenBefehl(l) {
+    if (/^(ja|jo|jap|passt|ok|okay|genau|eintragen|trag (sie |es |das )?ein|mach (das|mal)|bestätig|alles klar|super|perfekt|gerne)\b/.test(l)) { eintragen(); return true; }
+    if (/^(nein|nee|ne|abbrechen|lass (es|das|mal)|doch nicht|vergiss es|nichts)\b/.test(l)) { kartenEnde('Okay, dann lassen wir das.'); return true; }
+    const ord = ORDNUNG.findIndex(o => l.includes(o)), nr = ord >= 0 ? ord : (l.match(/\b([1-6])\b/) ? +l.match(/\b([1-6])\b/)[1] - 1 : -1);
+    if (/(nicht|weg|raus|streich|weglassen|lass .* weg|ohne)/.test(l) && (nr >= 0 || st.karten.length === 1)) { const k = st.karten[nr >= 0 ? nr : 0]; if (k) { karteWeg(k.id); sagen('Okay, den lasse ich weg.', { dauer: 1800 }); return true; } }
+    if (/(änder|aender|mach|stell|verschieb|lieber|besser)/.test(l)) {
+      const k = st.karten[nr >= 0 ? nr : 0]; if (!k) return false;
+      const neuTermin = AS.terminLesen ? AS.terminLesen(' ' + l + ' ') : {};
+      let geaendert = false;
+      const zeit = l.match(/(?:auf|um|zu)\s+(\d{1,2})(?:[:.](\d{2}))?\s*uhr/); if (zeit && k.typ === 'termin') { k.start = String(+zeit[1]).padStart(2, '0') + ':' + (zeit[2] || '00'); k.ende = plusStunde(k.start); geaendert = true; }
+      if (/(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d{1,2}\.\d{1,2})/.test(l) && neuTermin.datum) { if (k.typ === 'termin') k.datum = neuTermin.datum; if (k.typ === 'aufgabe') k.faellig = neuTermin.datum; geaendert = true; }
+      if (geaendert) { delete k.grund; karteAktualisieren(k, true); posieren('daumen'); sagen('So besser?', { dauer: 1800, danach: () => posieren('zeigtL') }); return true; }
+    }
+    return false;
+  }
+
+  /* ---------- Lokales Verstehen (kostenlos) ---------- */
+  const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const ohneArtikel = s => s.replace(/^(noch\s+)?(das|die|den|der|dem|ein|eine|einen|mein|meine|meinen)\s+/i, '').trim();
+  function seiteAus(l) { for (const [id, w] of Object.entries(SEITEN)) if (w.some(x => new RegExp('\\b' + x + (x.length > 5 ? '' : '\\b')).test(l))) return id; return null; }
+  function datumAus(l) { if (!AS.terminLesen) return null; const r = AS.terminLesen(' ' + l + ' '); return /(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\bmo\b|\bdi\b|\bmi\b|\bdo\b|\bfr\b|\bsa\b|\bso\b|\d{1,2}\.\d{1,2})/.test(l) ? r.datum : null; }
+  function aufgabeFinden(text) { const n = norm(text); let best = null, punkte = 0; S.d.aufgaben.filter(a => !a.erledigt).forEach(a => { const w = norm(a.titel).split(' ').filter(x => x.length > 2), p = w.filter(x => n.includes(x)).length / Math.max(1, w.length); if (p > punkte) { punkte = p; best = a; } }); return punkte >= .5 ? best : null; }
+  function lokal(text) {
+    const l = text.toLowerCase().replace(/[!?.]+$/g, '').replace(/^(nox|hey nox)[, ]+/, '').trim();
+    if (/^(nox,? )?(pause|versteck dich|geh weg|sei (mal )?ruhig|ruhe)$/.test(l)) { verstecken(); return true; }
+    if (/^(komm (zurück|her|raus)|zeig dich)$/.test(l)) { zeigen(); return true; }
+    if (/^(hallo|hi|hey|moin|servus|na)( nox)?$/.test(l)) { posieren('winkt'); sagen(`Hey ${name()}! Was kann ich für dich tun?`, { dauer: 2600, danach: () => posieren('steht') }); return true; }
+    if (/^(danke|dankeschön|danke dir|merci)/.test(l)) { posieren('daumen'); sagen('Immer gern!', { dauer: 1800, danach: () => posieren('steht') }); return true; }
+    if (/^(wer bist du|was kannst du)/.test(l)) { sagen('Ich bin Nox. Ich trage dir Termine, Aufgaben und Einkäufe ein, sage dir morgens, was ansteht, erinnere dich und bringe dich zu den richtigen Seiten. Frag einfach.'); return true; }
+    // Merken und Vergessen
+    let m;
+    if ((m = l.match(/^merk dir,?\s+(?:dass\s+)?(.+)/))) { let t = text.replace(/^.*?merk dir,?\s+/i, '').replace(/[.!]+$/, ''); const um = t.match(/^dass ich (.+?) (habe|bin|mag|muss|will|kann|hasse|liebe|gehe|spiele|arbeite|wohne|esse|trinke|brauche)$/i); if (um) t = `Ich ${um[2]} ${um[1]}`; else t = t.replace(/^dass\s+/i, ''); S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: gross(t), am: Z.heute(), wichtig: /wichtig|immer/.test(l) }), 'still'); posieren('daumen'); sagen('Gemerkt!', { dauer: 1600, danach: () => posieren('steht') }); return true; }
+    if ((m = l.match(/^vergiss,?\s+(?:das mit\s+|dass\s+)?(.+)/))) { const w = norm(m[1]).split(' ').filter(x => x.length > 2), vorher = N().gedaechtnis.length; S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !w.some(x => norm(g.text).includes(x))), 'still'); const n = vorher - N().gedaechtnis.length; sagen(n ? 'Okay, ist vergessen.' : 'Dazu habe ich mir nichts gemerkt.', { dauer: 2000 }); return true; }
+    // Briefing und Fragen zu Tagen
+    if (/(was steht|was hab ich|was habe ich|was liegt|was ist los|briefing|zusammenfassung|überblick)/.test(l)) {
+      if (/woche/.test(l)) { sagen(briefingText('woche')); return true; }
+      if (/\bmorgen\b/.test(l) && !/übermorgen/.test(l)) { sagen(briefingText('morgen')); AS.kalenderZeigen && AS.kalenderZeigen({ ansicht: 'tag', datum: Z.plusTage(Z.heute(), 1) }); return true; }
+      const d = datumAus(l); if (d && d !== Z.heute()) { tagSagen(d); return true; }
+      sagen(briefingText('tag')); return true;
+    }
+    if ((m = l.match(/^was ist (am|an dem)\s+(.+)/))) { const d = datumAus(m[2]); if (d) { tagSagen(d); return true; } }
+    // Zurück
+    if (/^(geh |bitte )?zurück$/.test(l)) { history.back(); posieren('zeigtL'); return true; }
+    if (/zurück (zu|zur|nach) heute/.test(l)) { location.hash = '#/heute'; sagen('Zurück auf Heute.', { dauer: 1600 }); return true; }
+    // Einkauf per Zuruf
+    if ((m = l.match(/^(.+?)\s+(ist|sind)\s+(alle|leer|aus|aufgebraucht)$/)) || (m = l.match(/^(?:setz|schreib|pack|tu|pack mir)\s+(.+?)\s+auf (?:die |meine )?(?:einkaufs)?liste$/)) || (m = l.match(/^(?:wir brauchen|ich brauche|kauf|kaufen)\s+(?:noch\s+)?(.+)$/))) {
+      const sachen = m[1].split(/\s*(?:,| und )\s*/).map(x => gross(ohneArtikel(x))).filter(Boolean);
+      kartenZeigen(sachen.map(x => ({ typ: 'einkauf', titel: x })), sachen.length > 1 ? 'Kommt alles auf die Einkaufsliste?' : `${sachen[0]} auf die Einkaufsliste?`); return true;
+    }
+    // Abhaken
+    if ((m = l.match(/^(.+?)\s+(ist|sind|hab ich|habe ich)\s+(erledigt|fertig|gemacht|abgehakt)$/)) || (m = l.match(/^(?:hak|hake)\s+(.+?)\s+ab$/)) || (m = l.match(/^(.+?)\s+abhaken$/))) {
+      const a = aufgabeFinden(m[1]); if (a) { kartenZeigen([{ typ: 'erledigt', titel: a.titel, aufgabeId: a.id }], `„${a.titel}“ abhaken?`); return true; }
+      posieren('ups'); sagen('Die Aufgabe finde ich gerade nicht.', { dauer: 2400, danach: () => posieren('steht') }); return true;
+    }
+    // Navigation
+    if (/(zeig|öffne|oeffne|geh|wechsel|bring mich|spring|navigier)/.test(l)) {
+      const ans = /\bwoche\b/.test(l) ? 'woche' : /\bmonat\b/.test(l) ? 'monat' : /\bjahr\b/.test(l) ? 'jahr' : /\btag\b/.test(l) ? 'tag' : null;
+      const naechst = /(nächst|naechst|kommend)/.test(l) ? 1 : /(vorig|letzt|vorherig)/.test(l) ? -1 : 0;
+      if (ans && AS.kalenderZeigen && (/kalender|termin/.test(l) || !seiteAus(l))) {
+        let datum = datumAus(l) || Z.heute();
+        if (naechst) { const d = Z.datum(Z.heute()); datum = ans === 'monat' ? Z.iso(new Date(d.getFullYear(), d.getMonth() + naechst, 1)) : ans === 'jahr' ? Z.iso(new Date(d.getFullYear() + naechst, 0, 1)) : Z.plusTage(Z.heute(), (ans === 'woche' ? 7 : 1) * naechst); }
+        AS.kalenderZeigen({ ansicht: ans, datum }); sagen(`Hier ${ans === 'woche' ? 'ist die Woche' : ans === 'monat' ? 'ist der Monat' : ans === 'jahr' ? 'ist das Jahr' : 'ist der Tag'}.`, { dauer: 1600 }); posieren('zeigtL'); return true;
+      }
+      const s = seiteAus(l); if (s) { location.hash = '#/' + s; posieren('zeigtL'); sagen(`Bitte schön, ${AS.alleSeiten().find(x => x[0] === s)?.[1] || s}.`, { dauer: 1600, danach: () => posieren(st.offen ? 'steht' : 'sitzt') }); return true; }
+      const a = aufgabeFinden(l.replace(/^(zeig|öffne|oeffne)\s+(mir\s+)?/, '')); if (a) { location.hash = '#/aufgaben'; setTimeout(() => zeigenAuf(document.querySelector(`[data-id="${a.id}"]`)), 650); sagen(`Hier ist „${a.titel}“.`, { dauer: 2000 }); return true; }
+    }
+    // Aufgabe
+    if ((m = l.match(/^(?:erinner(?:e)? mich(?: daran)?,?\s*(?:dass ich\s+|an\s+)?|ich muss(?: noch)?\s+|aufgabe:?\s+|neue aufgabe:?\s+|nicht vergessen:?\s+|todo:?\s+)(.+)/))) {
+      let rest = ' ' + m[1] + ' '; const d = datumAus(rest);
+      rest = rest.replace(/\s(heute|morgen|übermorgen|bis|am|zum|spätestens|nächste woche)\s/gi, ' ').replace(/\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\s/gi, ' ').replace(/\s\d{1,2}\.\d{1,2}\.?(\d{2,4})?\s/g, ' ').replace(/\s(muss|soll|sollte)\s*$/i, ' ').trim();
+      const titel = gross(ohneArtikel(rest)); if (titel.length < 2) return false;
+      kartenZeigen([{ typ: 'aufgabe', titel, faellig: d || null }], `Soll ich „${titel}“ als Aufgabe eintragen?`); return true;
+    }
+    // Termin
+    if (/(trag|termin|eintragen|plan mir|notier|jeden|jede woche)/.test(l) && AS.terminLesen) {
+      const jeden = l.match(/jede[nr]?\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)/);
+      const sauber = ' ' + text.replace(/^(bitte\s+)?(trag|notier|plan)\w*\s+(mir|uns)?\s*/i, '').replace(/\s(ein|eintragen)[.!]?$/i, '').replace(/\b(einen|einen termin|termin|bitte|am)\b/gi, ' ').replace(/jede[nr]?\s+/i, '') + ' ';
+      const t = AS.terminLesen(sauber); if (!t.titel || t.titel.length < 2) return false;
+      t.titel = gross(ohneArtikel(t.titel.replace(/\s+(ein|eintragen)$/i, '')));
+      if (jeden) { const karten = [0, 1, 2, 3].map(w => ({ typ: 'termin', titel: t.titel, datum: Z.plusTage(t.datum, 7 * w), start: t.start, ende: t.ende, kat: t.kat })); kartenZeigen(karten, `${t.titel} für die nächsten 4 ${gross(jeden[1])}e. Passt das?`); return true; }
+      kartenZeigen([{ typ: 'termin', titel: t.titel, datum: t.datum, start: t.start, ende: t.ende, kat: t.kat }], 'So eintragen?'); return true;
+    }
+    return false;
+  }
+  function tagSagen(d) {
+    const t = termineAm(d), a = S.d.aufgaben.filter(x => !x.erledigt && x.faellig === d);
+    AS.kalenderZeigen && AS.kalenderZeigen({ ansicht: 'tag', datum: d });
+    sagen(`${gross(datumText(d))}: ` + (t.length ? `${t.length} Termin${t.length > 1 ? 'e' : ''}, ${aufzaehlen(t.slice(0, 4).map(x => `${x.start ? uhr(x.start) : 'ganztägig'} ${x.titel}`))}.` : 'nichts eingetragen.') + (a.length ? ` Fällig: ${aufzaehlen(a.map(x => x.titel))}.` : ''));
+  }
+
+  /* ---------- Claude Haiku ---------- */
+  const PREIS = { ein: 0.10 / 1e6, aus: 0.50 / 1e6 }; // US-Dollar pro Token laut Anthropic (Prompts bis 100.000 Token)
+  const WERKZEUGE = [
+    { name: 'vorschlagen', description: 'Schlägt Rafa Einträge als Karten vor. Er bestätigt sie selbst. Bei Änderungen an offenen Karten die komplette neue Liste mit ersetzen=true senden.', input_schema: { type: 'object', properties: { ersetzen: { type: 'boolean' }, karten: { type: 'array', items: { type: 'object', properties: { typ: { type: 'string', enum: ['termin', 'aufgabe', 'einkauf'] }, titel: { type: 'string' }, datum: { type: 'string', description: 'JJJJ-MM-TT, bei Terminen' }, start: { type: 'string', description: 'HH:MM' }, ende: { type: 'string', description: 'HH:MM' }, faellig: { type: 'string', description: 'JJJJ-MM-TT, bei Aufgaben' }, grund: { type: 'string', description: 'kurze Begründung, optional' } }, required: ['typ', 'titel'] } } }, required: ['karten'] } },
+    { name: 'navigieren', description: 'Öffnet eine Seite der App, beim Kalender optional mit Ansicht und Datum.', input_schema: { type: 'object', properties: { seite: { type: 'string', enum: Object.keys(SEITEN) }, ansicht: { type: 'string', enum: ['jahr', 'monat', 'woche', 'tag'] }, datum: { type: 'string' } }, required: ['seite'] } },
+    { name: 'merken', description: 'Merkt sich eine dauerhafte Info über Rafa (Vorlieben, Pläne, wiederkehrende Dinge, Personen).', input_schema: { type: 'object', properties: { text: { type: 'string' }, wichtig: { type: 'boolean' } }, required: ['text'] } },
+    { name: 'vergessen', description: 'Löscht gemerkte Infos, die zu einem Stichwort passen.', input_schema: { type: 'object', properties: { stichwort: { type: 'string' } }, required: ['stichwort'] } }
+  ];
+  function systemText() {
+    const heute = Z.heute(), tage = [...Array(14)].map((_, i) => Z.plusTage(heute, i));
+    const termine = tage.flatMap(d => termineAm(d).map(t => `${d} ${t.start || 'ganztägig'} ${t.titel}`)).slice(0, 60).join('\n') || 'keine';
+    const aufgaben = S.d.aufgaben.filter(a => !a.erledigt).slice(0, 40).map(a => `- ${a.titel}${a.faellig ? ' (fällig ' + a.faellig + ')' : ''}`).join('\n') || 'keine';
+    const gb = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })).filter(x => x.n.tage <= 30).map(x => `${x.g.name} am ${x.n.iso}`).join(', ') || 'keine';
+    const merk = N().gedaechtnis.map(g => `- ${g.text}`).join('\n') || 'nichts';
+    const karten = st.karten.length ? JSON.stringify(st.karten.map(({ id, ...k }) => k)) : 'keine';
+    return `Du bist Nox, der Assistent in der App „Alltags-Studio“ von ${name()} (Azubi zum Verwaltungsfachangestellten in Sachsen-Anhalt, Torwart beim SV Kaiserpfalz, Fan vom 1. FC Magdeburg). Sprich Deutsch, duze ihn, antworte kurz (höchstens drei Sätze), locker und freundlich, ohne Aufzählungszeichen und ohne lange Bindestriche. Erfinde keine Termine oder Fakten.
+Jetzt: ${Z.lang()}, ${Z.jetztHM()} Uhr (${heute}).
+Du trägst nie selbst etwas ein. Wenn er etwas eintragen will oder du etwas Sinnvolles erkennst, nutze das Werkzeug „vorschlagen“, er bestätigt dann. Nutze „merken“, wenn er dir etwas Dauerhaftes über sich erzählt. Antworte immer zusätzlich mit einem kurzen Satz Text.
+Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}`;
+  }
+  async function claude(text) {
+    const c = E().claude; if (!c.key) return false;
+    const heute = Z.heute(), z = c.zaehler, monat = heute.slice(0, 7), b = E().budget;
+    if (z.datum === heute && z.anzahl >= c.limit) { posieren('ups'); sagen(`Mein Tageslimit von ${c.limit} Anfragen ist erreicht. Einfache Sachen wie Eintragen und Navigieren gehen trotzdem.`); return true; }
+    if (b.monat === monat && b.claude + b.stimme >= b.limit) { posieren('ups'); sagen('Das Monatsbudget ist aufgebraucht. Du kannst es im Studio erhöhen.'); return true; }
+    posieren('denkt'); status('denkt nach …'); st.panel.classList.add('denkt');
+    const verlaufNachrichten = N().verlauf.slice(-8).map(v => ({ role: v.r, content: v.t }));
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 800, system: systemText(), tools: WERKZEUGE, messages: [...verlaufNachrichten, { role: 'user', content: text }] }) });
+      st.panel.classList.remove('denkt'); status('bereit');
+      if (!r.ok) { posieren('ups'); sagen(r.status === 401 ? 'Der Claude-Schlüssel stimmt nicht. Schau mal im Studio unter Claude.' : r.status === 429 ? 'Claude ist gerade überlastet oder das Guthaben ist leer.' : `Claude hat nicht geantwortet (${r.status}).`); return true; }
+      const j = await r.json(), u = j.usage || {}, euro = ((u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus) * 0.92;
+      S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; const bb = d.einstellungen.budget; if (bb.monat !== monat) { bb.monat = monat; bb.claude = 0; bb.stimme = 0; } bb.claude = +(bb.claude + euro).toFixed(5); }, 'profil');
+      const antwort = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim();
+      let karten = null, ersetzen = false;
+      (j.content || []).filter(x => x.type === 'tool_use').forEach(x => {
+        const i = x.input || {};
+        if (x.name === 'vorschlagen' && Array.isArray(i.karten)) { karten = i.karten; ersetzen = !!i.ersetzen; }
+        if (x.name === 'navigieren') { if (i.seite === 'kalender' && (i.ansicht || i.datum) && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: i.ansicht, datum: i.datum }); else location.hash = '#/' + i.seite; }
+        if (x.name === 'merken' && i.text) S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: i.text, am: heute, wichtig: !!i.wichtig }), 'still');
+        if (x.name === 'vergessen' && i.stichwort) { const w = norm(i.stichwort); S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !norm(g.text).includes(w)), 'still'); }
+      });
+      S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: antwort || '(Vorschlag gemacht)' }); d.nox.verlauf = d.nox.verlauf.slice(-20); }, 'still');
+      if (karten && karten.length) {
+        const sauber = karten.map(k => ({ typ: k.typ, titel: k.titel, datum: k.datum, start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), faellig: k.faellig || null, grund: k.grund }));
+        if (ersetzen && st.karten.length) { sauber.forEach((k, i) => { const alt = st.karten[i]; if (alt) { Object.assign(alt, k); karteAktualisieren(alt, true); } }); st.karten.slice(sauber.length).forEach(k => karteWeg(k.id, true)); posieren('zeigtL'); if (antwort) sagen(antwort, { bleibt: true }); }
+        else kartenZeigen(sauber, antwort || 'Soll ich das eintragen?');
+      } else { posieren('steht'); sagen(antwort || 'Okay.'); }
+    } catch (x) { st.panel.classList.remove('denkt'); status('bereit'); posieren('ups'); sagen('Ich komme gerade nicht zu Claude durch. Ist das Internet an?'); }
+    return true;
+  }
+
+  /* ---------- Verarbeiten ---------- */
+  async function verarbeiten(text) {
+    aktiv(); verlauf('du', text); blaseZu();
+    const l = text.toLowerCase().replace(/[!?.]+$/g, '').trim();
+    if (st.karten.length && kartenBefehl(l)) return;
+    if (lokal(text)) return;
+    if (await claude(text)) return;
+    posieren('ups'); sagen('Das habe ich nicht verstanden. Einfache Befehle gehen auch ohne Schlüssel, für richtige Gespräche brauche ich den Claude-Schlüssel im Studio.', { danach: () => setTimeout(() => posieren('steht'), 1500) });
+  }
+
+  /* ---------- Erinnerungen: Nox kommt vorbei und führt hin ---------- */
+  async function erinnern(o) {
+    if (!st.el || !E().figur.an) return false;
+    await auftreten(o.wichtig ? 'staunt' : 'steht'); AS.ton('hinweis');
+    const kn = [];
+    if (o.seite) kn.push({ t: 'Zeig mal', voll: true, fn: async () => { location.hash = '#/' + o.seite; await new Promise(r => setTimeout(r, 700)); const el = o.sel ? document.querySelector(o.sel) : null; if (el) await zeigenAuf(el); setTimeout(async () => { await heimgehen(); if (N().versteckt) abtreten(); }, 4200); } });
+    kn.push({ t: 'Später', fn: () => { setTimeout(() => erinnern(o), 10 * 60000); abtreten(); } });
+    kn.push({ t: 'Okay', fn: () => abtreten() });
+    sagen(o.text, { knoepfe: kn });
+    return true;
+  }
+
+  /* ---------- Reaktionen auf Ereignisse ---------- */
+  function reagieren(moment) {
+    if (!st.el || !E().figur.an || !E().figur.momente[moment]) return false;
+    if (moment === 'erledigt') {
+      const rest = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === 'heute').length;
+      if (N().versteckt) return false;
+      posieren(rest ? 'daumen' : 'jubel');
+      const l = rest ? ['Stark, abgehakt!', 'Läuft bei dir.', 'Eine weniger!', 'Sauber gemacht.'] : ['Alles erledigt für heute!'];
+      sagen(l[Math.floor(Math.random() * l.length)], { sprechen: false, mitText: true, verlauf: false, dauer: 2200, danach: () => setTimeout(() => posieren(st.offen ? 'steht' : 'sitzt'), 1600) });
+      return true;
+    }
+    return false;
+  }
+
+  AS.nox = { bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
+
+  /* Gedächtnis: Unwichtiges nach 90 Tagen vergessen */
+  function aufraeumen() { const grenze = Z.plusTage(Z.heute(), -90); if (N().gedaechtnis.some(g => !g.wichtig && g.am < grenze)) S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => g.wichtig || g.am >= grenze), 'still'); }
+  setTimeout(() => { aufraeumen(); bauen(); }, 0);
+})();

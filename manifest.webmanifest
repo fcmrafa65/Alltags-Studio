@@ -1,0 +1,17 @@
+{
+  "name": "Alltags-Studio",
+  "short_name": "Alltag",
+  "description": "Rafas persönliches Alltags-Studio",
+  "lang": "de",
+  "start_url": "./#/heute",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060a16",
+  "theme_color": "#070d1c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

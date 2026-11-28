@@ -1,0 +1,84 @@
+/* Start, Navigation zwischen den Seiten, Tastenkürzel, Offline-Modus */
+(function () {
+  const S = AS.store;
+  const app = document.getElementById('app');
+  let aktiv = null;
+
+  function seite(id) { return AS.seiten[id] || AS.platzhalter(id); }
+
+  function rahmen() {
+    const leiste = document.getElementById('leiste');
+    leiste.innerHTML = AS.seitenleiste(aktiv) + AS.tableiste(aktiv);
+  }
+
+  function zeigen(id, mitTon) {
+    if (!AS.alleSeiten().some(s => s[0] === id)) id = 'heute';
+    const wechsel = id !== aktiv;
+    aktiv = id;
+    rahmen();
+    if (AS.hintergrund) AS.hintergrund(id);
+    const main = document.getElementById('haupt');
+    if (wechsel) main.onclick = main.oninput = main.onkeydown = main.onchange = main.ondblclick = main.ontouchstart = main.ontouchend = main.onpointerdown = main.onpointermove = main.onpointerup = main.onpointercancel = main.onpointerover = main.ondragover = main.ondragleave = main.ondrop = null;
+    const tiefe = wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
+    seite(id).render(main);
+    if (wechsel) {
+      if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      window.scrollTo(0, 0);
+      if (mitTon) AS.ton('klick');
+      const s = AS.alleSeiten().find(x => x[0] === id);
+      document.title = (s ? s[1] + ' · ' : '') + 'Alltags-Studio';
+    }
+  }
+
+  function route(mitTon) { zeigen((location.hash.replace('#/', '') || 'heute'), mitTon); }
+
+  /* Klicks im Rahmen */
+  document.addEventListener('click', e => {
+    const geh = e.target.closest('[data-geh]');
+    if (geh) { const ziel = '#/' + geh.dataset.geh; const blatt = AS.$('.mehr-blatt'); if (blatt) blatt.remove(); if (location.hash !== ziel) location.hash = ziel; else route(); return; }
+    const b = e.target.closest('[data-aktion]'); if (!b || b.closest('#haupt')) return;
+    const a = b.dataset.aktion;
+    if (a === 'sb-zu') { S.aendern(d => d.einstellungen.sbEingeklappt = !d.einstellungen.sbEingeklappt, 'still'); document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt); AS.ton('klick'); }
+    else if (a === 'mehr') { e.stopPropagation(); AS.mehrBlatt(); }
+    else if (a === 'suche') { AS.ton('hinweis'); AS.hinweis('Die Suche kommt in einem der nächsten Schritte.'); }
+    else if (a === 'neue-seite') { AS.ton('hinweis'); AS.hinweis('Eigene Seiten baust du bald mit dem Baukasten.'); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); AS.hinweis('Die Suche kommt in einem der nächsten Schritte.'); }
+  });
+
+  /* Neu zeichnen, wenn sich Daten ändern */
+  S.an('alles', () => {});
+  ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'profil', 'alles'].forEach(b => S.an(b, () => {
+    if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) p.render(document.getElementById('haupt')); }
+  }));
+  S.an('alles', () => { /* nach Import oder Zurücksetzen */ });
+  const altMelden = S.melden;
+  S.melden = function (b) { altMelden(b); if (/-still$/.test(b) && b !== 'widgets-still') rahmen(); if (b === 'alles') { if (AS.aussehenAnwenden) AS.aussehenAnwenden(); rahmen(); seite(aktiv).render(document.getElementById('haupt')); } };
+
+  /* Gerätewechsel (z. B. Tablet drehen): eigene Anordnung laden */
+  let geraet = AS.geraet();
+  addEventListener('resize', () => { const g = AS.geraet(); if (g !== geraet) { geraet = g; if (aktiv === 'heute') seite('heute').render(document.getElementById('haupt')); } });
+
+  /* Uhr: Heute alle 60 Sekunden aktualisieren, um Mitternacht neu laden */
+  let tag = AS.zeit.heute();
+  setInterval(() => {
+    if (AS.zeit.heute() !== tag) { tag = AS.zeit.heute(); S.archiv_aufraeumen(); route(); }
+    else if (aktiv === 'heute' && !document.querySelector('.bearbeiten') && !document.activeElement.matches('input,textarea')) rahmen();
+  }, 60000);
+
+  /* Start */
+  document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt);
+  document.body.classList.toggle('wenig-bewegung', S.d.einstellungen.wenigBewegung);
+  if (AS.aussehenAnwenden) AS.aussehenAnwenden();
+  if (AS.mitteilungenPlanen) { AS.mitteilungenPlanen(); S.an('termine', AS.mitteilungenPlanen); }
+  S.archiv_aufraeumen();
+  addEventListener('hashchange', () => route(true));
+  route();
+
+  /* Offline-Modus (nur wenn als Website ausgeliefert) */
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.AS_EINZELDATEI) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();

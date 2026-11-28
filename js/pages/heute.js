@@ -1,0 +1,342 @@
+/* Seite: Heute (Widgets, Bearbeiten-Modus, Begrüßung) */
+(function () {
+  const S = AS.store;
+  let bearbeiten = false;
+
+  /* ---------- Widget-Verzeichnis ---------- */
+  const W = {
+    termine: { name: 'Termine heute', icon: 'calendar-blank', w: 2, h: 2, render: wTermine },
+    aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 1, h: 2, render: wAufgaben },
+    wetter: { name: 'Wetter', icon: 'cloud-sun', w: 1, h: 1, m: 1, render: wWetter },
+    spiel: { name: 'Nächstes Spiel', icon: 'soccer-ball', w: 1, h: 1, m: 1, render: wSpiel },
+    getraenke: { name: 'Getränke', icon: 'drop', w: 1, h: 1, render: wGetraenke },
+    geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag },
+    notiz: { name: 'Notiz', icon: 'note', w: 2, h: 1, render: wNotiz }
+  };
+
+  AS.WIDGETS = W;
+
+  /* ---------- Termine ---------- */
+  function plusMin(hm, n) { const [h, m] = hm.split(':').map(Number), t = Math.min(23 * 60 + 59, h * 60 + m + n); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+  function wTermine() {
+    const heute = AS.zeit.heute(), jetzt = AS.zeit.jetztHM();
+    const liste = S.d.termine.filter(t => t.datum === heute).concat(AS.ausbildungTermine ? AS.ausbildungTermine(heute) : []).concat(AS.sportTermine ? AS.sportTermine(heute) : []).concat(AS.projektTermine ? AS.projektTermine(heute) : []).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    const zeilen = liste.map(t => {
+      const k = S.kat(t.kat);
+      const ende = t.ende || (t.start ? plusMin(t.start, 60) : '');
+      const lauft = t.start && t.start <= jetzt && ende > jetzt;
+      const vorbei = ende && ende <= jetzt;
+      return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'jetzt' : ''}" style="--k:${k.farbe}">
+        <div class="zeit">${t.start || 'ganzt.'}${t.ende ? `<small>bis ${t.ende}</small>` : ''}</div>
+        <div class="ti">${AS.esc(t.titel)}</div><span class="kat-chip">${AS.esc(k.name)}</span>
+        ${t.virtuell ? '<span style="width:34px"></span>' : `<button class="rund" data-aktion="termin-weg" data-id="${t.id}" title="Löschen">${AS.i('x')}</button>`}</div>`;
+    }).join('');
+    return `<h3>${AS.i('calendar-blank')}Termine heute<span class="mini">${liste.length ? liste.length + ' Termin' + (liste.length > 1 ? 'e' : '') : ''}</span><button class="rund" data-aktion="termin-neu" title="Termin hinzufügen">${AS.i('plus')}</button></h3>
+      ${zeilen || `<div class="leer">${AS.i('calendar-plus')}Heute ist noch nichts eingetragen.<button class="btn klein" data-aktion="termin-neu">${AS.i('plus')}Termin</button></div>`}`;
+  }
+
+  function terminFenster() {
+    const kats = S.d.kategorien;
+    AS.fenster(`<h2 class="disp">Neuer Termin</h2>
+      <div class="feld"><label>Was?</label><input id="f-titel" placeholder="z. B. Training" maxlength="80"></div>
+      <div class="zeile"><div class="feld"><label>Datum</label><input id="f-datum" type="date" value="${AS.zeit.heute()}"></div>
+      <div class="feld"><label>Von</label><input id="f-start" type="time"></div><div class="feld"><label>Bis</label><input id="f-ende" type="time"></div></div>
+      <div class="feld"><label>Kategorie</label><div class="chips" id="f-kat">${kats.map((k, i) => `<button class="chip ${i === 0 ? 'an' : ''}" data-k="${k.id}" style="--k:${k.farbe}"><i></i>${AS.esc(k.name)}</button>`).join('')}</div></div>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="f-ok">${AS.i('check')}Speichern</button></div>`,
+      (el, zu) => {
+        let kat = kats[0].id;
+        el.querySelector('#f-kat').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; AS.ton('klick'); kat = b.dataset.k; el.querySelectorAll('.chip').forEach(c => c.classList.toggle('an', c === b)); };
+        const ok = () => {
+          const titel = el.querySelector('#f-titel').value.trim();
+          if (!titel) { AS.ton('fehler'); el.querySelector('#f-titel').focus(); return; }
+          S.aendern(d => d.termine.push({ id: S.id(), titel, datum: el.querySelector('#f-datum').value || AS.zeit.heute(), start: el.querySelector('#f-start').value, ende: el.querySelector('#f-ende').value, kat }), 'termine');
+          AS.ton('erledigt'); zu();
+        };
+        el.querySelector('#f-ok').onclick = ok;
+        el.querySelector('#f-titel').onkeydown = e => { if (e.key === 'Enter') ok(); };
+      });
+  }
+
+  /* ---------- Aufgaben ---------- */
+  function aufgabenHeute() {
+    const heute = AS.zeit.heute();
+    return S.d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute)));
+  }
+  function wAufgaben() {
+    const heute = AS.zeit.heute(), liste = aufgabenHeute();
+    const zeilen = liste.map(a => {
+      const ueber = a.faellig && a.faellig < heute ? -AS.zeit.tageBis(a.faellig) : 0;
+      return `<div class="af" data-id="${a.id}"><button class="cb" data-aktion="abhaken" data-id="${a.id}" aria-label="Erledigt">${AS.i('check')}</button>
+        <div class="t">${AS.esc(a.titel)}${ueber ? `<span class="ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</span>` : ''}</div></div>`;
+    }).join('');
+    return `<h3>${AS.i('check-square')}Aufgaben<span class="mini">${liste.length} offen</span></h3>
+      <div style="flex:1">${zeilen || `<div class="leer" style="min-height:120px">${AS.i('sparkle')}Alles erledigt für heute.</div>`}</div>
+      <label class="eingabe">${AS.i('plus')}<input data-eingabe="aufgabe" placeholder="Neue Aufgabe für heute" maxlength="120"></label>`;
+  }
+  function abhaken(id, el) {
+    AS.ton('erledigt');
+    const zeile = el.closest('.af'); zeile.classList.add('fertig');
+    setTimeout(() => zeile.classList.add('weg'), 450);
+    setTimeout(() => {
+      let titel = '';
+      S.aendern(d => { const a = d.aufgaben.find(x => x.id === id); if (a) { a.erledigt = true; a.erledigtAm = AS.zeit.heute(); titel = a.titel; } }, 'aufgaben');
+      if (AS.figurZeigen) AS.figurZeigen('erledigt');
+      AS.hinweis('Erledigt: ' + AS.esc(titel), 'Rückgängig', () => S.aendern(d => { const a = d.aufgaben.find(x => x.id === id); if (a) { a.erledigt = false; a.erledigtAm = null; } }, 'aufgaben'));
+    }, 800);
+  }
+
+  /* ---------- Wetter (Open-Meteo, ohne Schlüssel) ---------- */
+  const WETTER = { 0: ['Klar', 'sun'], 1: ['Überwiegend klar', 'sun'], 2: ['Teils bewölkt', 'cloud-sun'], 3: ['Bewölkt', 'cloud'], 45: ['Nebel', 'cloud-fog'], 48: ['Nebel', 'cloud-fog'], 51: ['Niesel', 'cloud-rain'], 53: ['Niesel', 'cloud-rain'], 55: ['Niesel', 'cloud-rain'], 61: ['Regen', 'cloud-rain'], 63: ['Regen', 'cloud-rain'], 65: ['Starker Regen', 'cloud-rain'], 71: ['Schnee', 'cloud-snow'], 73: ['Schnee', 'cloud-snow'], 75: ['Starker Schnee', 'cloud-snow'], 80: ['Schauer', 'cloud-rain'], 81: ['Schauer', 'cloud-rain'], 82: ['Starke Schauer', 'cloud-rain'], 95: ['Gewitter', 'cloud-lightning'], 96: ['Gewitter', 'cloud-lightning'], 99: ['Gewitter', 'cloud-lightning'] };
+  let wetterCache = null, wetterLaedt = false;
+  function wWetter() {
+    const ort = S.d.einstellungen.wetter;
+    if (!ort) return `<h3>${AS.i('cloud-sun')}Wetter</h3><div class="leer">${AS.i('map-pin')}Für das Wetter brauche ich deinen Standort.<button class="btn klein" data-aktion="standort">${AS.i('map-pin')}Standort verwenden</button></div>`;
+    if (!wetterCache && !wetterLaedt) ladeWetter(ort);
+    if (!wetterCache) return `<h3>${AS.i('cloud-sun')}Wetter</h3><div class="leer">${wetterLaedt ? 'Lädt …' : 'Wetter gerade nicht erreichbar.'}</div>`;
+    const c = wetterCache, [txt, ic] = WETTER[c.code] || ['', 'cloud'];
+    return `<h3>${AS.i('cloud-sun')}Wetter<span class="mini">${AS.esc(ort.ort || 'Dein Standort')}</span></h3>
+      <div class="wt">${AS.i(ic)}<div><div class="disp gross">${Math.round(c.temp)}°</div><div class="wt-info">${txt}<br>${Math.round(c.min)}° bis ${Math.round(c.max)}°</div></div></div>`;
+  }
+  function ladeWetter(ort) {
+    wetterLaedt = true;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ort.lat}&longitude=${ort.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)
+      .then(r => r.json()).then(j => {
+        wetterCache = { temp: j.current.temperature_2m, code: j.current.weather_code, max: j.daily.temperature_2m_max[0], min: j.daily.temperature_2m_min[0] };
+      }).catch(() => { wetterCache = null; }).finally(() => { wetterLaedt = false; neuZeichnen('wetter'); });
+  }
+  function standort() {
+    if (!navigator.geolocation) { AS.hinweis('Dein Gerät gibt keinen Standort frei.'); return; }
+    navigator.geolocation.getCurrentPosition(p => {
+      const lat = +p.coords.latitude.toFixed(3), lon = +p.coords.longitude.toFixed(3);
+      wetterCache = null;
+      S.aendern(d => d.einstellungen.wetter = { lat, lon, ort: '' }, 'wetter');
+    }, () => { AS.ton('fehler'); AS.hinweis('Standort nicht erlaubt. Du kannst ihn später im Studio freigeben.'); }, { timeout: 10000 });
+  }
+
+  /* ---------- Nächstes Spiel ---------- */
+  function wSpiel() {
+    const jetzt = new Date(), sp = S.d.sport || {};
+    const kand = S.d.termine.filter(t => t.typ === 'spiel' || ((t.kat === 'sport' || t.kat === 'fcm') && /spiel|\bvs\b|gegen/i.test(t.titel))).map(t => ({ titel: t.titel, datum: t.datum, start: t.start, kat: t.kat }))
+      .concat((sp.spiele || []).filter(s => s.tore == null).map(s => ({ titel: (s.heim ? sp.verein.kurz + ' gegen ' : 'Auswärts bei ') + s.gegner, datum: s.datum, start: s.zeit, kat: 'sport' })))
+      .concat(((sp.fanCache || {}).spiele || []).filter(s => !s.fertig).map(s => { const d = new Date(s.zeit); return { titel: sp.fan.kurz + (s.heim ? ' gegen ' : ' bei ') + s.gegner, datum: AS.zeit.iso(d), start: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), kat: 'fcm' }; }));
+    const spiele = kand.map(t => ({ t, d: new Date(t.datum + 'T' + (t.start || '12:00')) })).filter(x => x.d > jetzt).sort((a, b) => a.d - b.d);
+    if (!spiele.length) return `<h3>${AS.i('soccer-ball')}Nächstes Spiel</h3><div class="leer">${AS.i('timer')}Kein Spiel eingetragen.<span class="mini">Spiele planst du auf der Seite Sport.</span></div>`;
+    const { t, d } = spiele[0], ms = d - jetzt, tage = Math.floor(ms / 864e5), std = Math.floor(ms / 36e5) % 24;
+    const k = S.kat(t.kat);
+    return `<h3>${AS.i('soccer-ball')}Nächstes Spiel</h3>
+      <div class="cd" style="--k:${k.farbe}"><div class="cd-z"><span class="disp">${tage}</span><span>Tag${tage === 1 ? '' : 'e'}</span><span class="disp">${String(std).padStart(2, '0')}</span><span>Std</span></div><div class="ti">${AS.esc(t.titel)}</div><span class="mini">${AS.zeit.kurz(t.datum)}${t.start ? ' · ' + t.start + ' Uhr' : ''}</span></div>`;
+  }
+
+  /* ---------- Getränke ---------- */
+  function wGetraenke() {
+    const heute = S.d.journal[AS.zeit.heute()] || {}, g = heute.getraenke || {};
+    return `<h3>${AS.i('drop')}Getränke<span class="mini">heute</span></h3>
+      ${S.d.getraenke.filter(x => !x.aus).map(x => `<div class="gt" style="--k:${x.farbe}"><span class="sy">${AS.i(x.icon)}</span><b>${AS.esc(x.name)}</b>
+        <button class="rund" data-aktion="trinken" data-g="${x.id}" data-n="-1" aria-label="weniger"><svg viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span class="wert" data-wert="${x.id}">${g[x.id] || 0}</span>
+        <button class="rund" data-aktion="trinken" data-g="${x.id}" data-n="1" aria-label="mehr"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`).join('')}`;
+  }
+
+  /* ---------- Geburtstag ---------- */
+  function wGeburtstag() {
+    const liste = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })).sort((a, b) => a.n.tage - b.n.tage);
+    if (!liste.length) return `<h3>${AS.i('cake')}Nächster Geburtstag</h3><div class="leer">${AS.i('gift')}Noch keine Geburtstage.<button class="btn klein" data-aktion="geburtstag-neu">${AS.i('plus')}Geburtstag</button></div>`;
+    const { g, n } = liste[0];
+    return `<h3>${AS.i('cake')}Nächster Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
+      <div class="cd" style="--k:#FF6FB0"><div class="cd-z"><span class="disp">${n.tage === 0 ? 'Heute' : n.tage}</span>${n.tage ? `<span>Tag${n.tage > 1 ? 'e' : ''}</span>` : ''}</div>
+      <div class="ti">${AS.esc(g.name)}${n.alter ? ` <span class="mini">wird ${n.alter}</span>` : ''}</div></div>`;
+  }
+  function geburtstagFenster() {
+    AS.fenster(`<h2 class="disp">Geburtstag</h2>
+      <div class="feld"><label>Name</label><input id="g-name" maxlength="60"></div>
+      <div class="zeile"><div class="feld"><label>Tag</label><input id="g-datum" type="date"></div><div class="feld"><label>Gruppe</label><select id="g-gruppe"><option>Familie</option><option>Freunde</option><option>Team</option><option>Arbeit</option></select></div></div>
+      <p class="mini" style="margin:0">Das Jahr nutze ich nur, um das Alter auszurechnen. Weißt du es nicht, nimm einfach irgendein Jahr und lass „Alter zeigen“ aus.</p>
+      <label class="st-zeile" style="border:0"><span class="l">Alter zeigen</span><input type="checkbox" id="g-alter"></label>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="g-ok">${AS.i('check')}Speichern</button></div>`,
+      (el, zu) => el.querySelector('#g-ok').onclick = () => {
+        const name = el.querySelector('#g-name').value.trim(), dat = el.querySelector('#g-datum').value;
+        if (!name || !dat) { AS.ton('fehler'); return; }
+        S.aendern(d => d.geburtstage.push({ id: S.id(), name, tag: dat.slice(5), jahr: el.querySelector('#g-alter').checked ? +dat.slice(0, 4) : null, gruppe: el.querySelector('#g-gruppe').value }), 'geburtstage');
+        AS.ton('erledigt'); zu();
+      });
+  }
+
+  /* ---------- Notiz ---------- */
+  function wNotiz() {
+    return `<h3>${AS.i('note')}Notiz<span class="mini" data-gespeichert></span></h3><textarea class="notiz" data-eingabe="notiz" placeholder="Schnell was festhalten …">${AS.esc(S.d.notiz)}</textarea>`;
+  }
+
+  /* ---------- Raster ---------- */
+  function liste() { return S.d.widgets[AS.geraet()] || S.d.widgets.pc; }
+  const SPALTEN = () => ({ pc: 4, tablet: 2, handy: 2 })[AS.geraet()];
+  function groesse(id) { const g = ((S.d.widgetGroesse || {})[AS.geraet()] || {})[id]; return g || null; }
+  function groesseStil(id) { const g = groesse(id); if (!g) return ''; return `grid-column:span ${Math.min(g.w, SPALTEN())};grid-row:span ${g.h};`; }
+  function widgetHtml(id, i) {
+    const w = W[id]; if (!w) return '';
+    return `<section class="wg glas" data-wid="${id}" data-w="${w.w}" data-h="${w.h}" ${w.m ? 'data-m="1"' : ''} style="${groesseStil(id)}animation-delay:${i * 60}ms">
+      <button class="weg" data-aktion="widget-weg" data-id="${id}" aria-label="Widget entfernen">−</button><span class="wg-gr" aria-label="Größe ändern"></span>${w.render()}</section>`;
+  }
+  function neuZeichnen(id) {
+    const el = document.querySelector(`[data-wid="${id}"]`);
+    if (el) { el.innerHTML = `<button class="weg" data-aktion="widget-weg" data-id="${id}" aria-label="Widget entfernen">−</button><span class="wg-gr" aria-label="Größe ändern"></span>` + W[id].render(); el.style.animation = 'none'; }
+  }
+
+  function render(main) {
+    const ids = liste();
+    main.innerHTML = `<header class="kopf"><h1 class="disp" id="kopf-titel">Heute</h1><div class="datum">${AS.zeit.lang()}</div>
+        <div class="rechts"><button class="btn" data-aktion="bearbeiten">${bearbeiten ? AS.i('check') + 'Fertig' : AS.i('pencil-simple') + 'Bearbeiten'}</button></div></header>
+      <div class="raster ${bearbeiten ? 'bearbeiten' : ''}" id="raster">${ids.map(widgetHtml).join('')}
+        <button class="wg-neu" data-aktion="widget-neu">${AS.i('plus')}Widget</button></div>`;
+    if (bearbeiten) ziehenAktivieren(main.querySelector('#raster')); else langDruecken(main);
+  }
+
+  /* Lange drücken öffnet den Bearbeiten-Modus wie am iPhone */
+  let uebernahme = null;
+  function langDruecken(main) {
+    const raster = main.querySelector('#raster'); let t = null, start = null;
+    raster.onpointerdown = e => {
+      if (bearbeiten || e.button > 0) return;
+      const w = e.target.closest('.wg'); if (!w || e.target.closest('button,input,textarea,select,a,label,[contenteditable]')) return;
+      start = { x: e.clientX, y: e.clientY, id: w.dataset.wid, p: e.pointerId };
+      w.classList.add('drueckt');
+      t = setTimeout(() => {
+        w.classList.remove('drueckt'); if (navigator.vibrate && S.d.einstellungen.bedienung.haptik) navigator.vibrate(12);
+        bearbeiten = true; uebernahme = start; AS.ton('auf'); render(main); start = null;
+      }, 480);
+    };
+    const abbrechen = e => { if (!start) return; if (e.type === 'pointermove' && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return; clearTimeout(t); main.querySelectorAll('.wg.drueckt').forEach(x => x.classList.remove('drueckt')); start = null; };
+    raster.onpointermove = abbrechen; raster.onpointerup = abbrechen; raster.onpointercancel = abbrechen;
+  }
+
+  /* Ziehen zum Sortieren und an der Ecke Größe ändern (Maus und Finger) */
+  function ziehenAktivieren(raster) {
+    const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
+    let z = null;
+    const flip = fn => { const v = {}; AS.$$('.wg', raster).forEach(x => v[x.dataset.wid] = x.getBoundingClientRect()); fn(); if (tempo() < 1) return; AS.$$('.wg', raster).forEach(x => { if (z && x === z.el) return; const a = v[x.dataset.wid], n = x.getBoundingClientRect(); if (a && (Math.abs(a.left - n.left) + Math.abs(a.top - n.top) > 2 || Math.abs(a.width - n.width) > 2)) x.animate([{ transform: `translate(${a.left - n.left}px,${a.top - n.top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.8,.2,1)', composite: 'add' }); }); };
+    const starten = (el, x, y, p, art) => {
+      const r = el.getBoundingClientRect();
+      z = { el, art, x, y, gx: x - r.left, gy: y - r.top, w0: r.width, h0: r.height };
+      el.classList.add(art === 'gr' ? 'groesse' : 'zieht'); document.body.classList.add('zieht-gerade');
+      try { el.setPointerCapture(p); } catch (e) { }
+      if (art === 'gr') { const cs = getComputedStyle(raster), gap = parseFloat(cs.columnGap) || 18; z.gap = gap; z.zelle = (raster.clientWidth - gap * (SPALTEN() - 1)) / SPALTEN(); z.reihe = (parseFloat(cs.gridAutoRows) || 150); }
+      AS.ton('klick');
+    };
+    raster.onpointerdown = e => {
+      if (e.target.closest('.weg')) return;
+      const el = e.target.closest('.wg'); if (!el) { if (e.target === raster) { bearbeiten = false; AS.ton('zu'); render(raster.closest('#haupt') || document.getElementById('haupt')); } return; }
+      starten(el, e.clientX, e.clientY, e.pointerId, e.target.closest('.wg-gr') ? 'gr' : 'zieh');
+    };
+    raster.onpointermove = e => {
+      if (!z) return;
+      if (z.art === 'gr') {
+        const w = Math.max(1, Math.min(SPALTEN(), Math.round((z.w0 + e.clientX - z.x + z.gap) / (z.zelle + z.gap)))), h = Math.max(1, Math.min(3, Math.round((z.h0 + e.clientY - z.y + z.gap) / (z.reihe + z.gap))));
+        if (z.w !== w || z.h !== h) { z.w = w; z.h = h; flip(() => { z.el.style.gridColumn = `span ${w}`; z.el.style.gridRow = `span ${h}`; }); z.el.dataset.groesse = `${w} × ${h}`; }
+        return;
+      }
+      const basis = () => { const r = z.el.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(z.el).transform); return [r.left - m.m41, r.top - m.m42]; };
+      const setzen = () => { const [bx, by] = basis(); z.el.style.transform = `translate(${e.clientX - z.gx - bx}px,${e.clientY - z.gy - by}px) scale(1.04) rotate(1.2deg)`; };
+      setzen();
+      const unter = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains('wg') && x !== z.el);
+      if (!unter) return;
+      const kinder = AS.$$('.wg', raster), von = kinder.indexOf(z.el), nach = kinder.indexOf(unter);
+      flip(() => { if (nach > von) unter.after(z.el); else unter.before(z.el); }); setzen();
+    };
+    raster.onpointerup = raster.onpointercancel = () => {
+      if (!z) return; const zz = z; z = null; document.body.classList.remove('zieht-gerade');
+      zz.el.classList.remove('zieht', 'groesse');
+      if (zz.art === 'gr') { if (zz.w) { S.aendern(d => { d.widgetGroesse = d.widgetGroesse || { pc: {}, tablet: {}, handy: {} }; d.widgetGroesse[AS.geraet()] = d.widgetGroesse[AS.geraet()] || {}; d.widgetGroesse[AS.geraet()][zz.el.dataset.wid] = { w: zz.w, h: zz.h }; }, 'widgets-still'); AS.ton('erledigt'); } delete zz.el.dataset.groesse; return; }
+      const t = zz.el.style.transform; zz.el.style.transform = '';
+      if (tempo() === 1 && t) zz.el.animate([{ transform: t }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+      AS.ton('klick');
+      S.aendern(d => d.widgets[AS.geraet()] = AS.$$('.wg', raster).map(x => x.dataset.wid), 'widgets-still');
+    };
+    if (uebernahme) { const u = uebernahme; uebernahme = null; const el = raster.querySelector(`[data-wid="${u.id}"]`); if (el) starten(el, u.x, u.y, u.p, 'zieh'); }
+  }
+
+  function widgetAuswahl() {
+    const da = liste(), frei = Object.keys(W).filter(k => !da.includes(k));
+    AS.fenster(`<h2 class="disp">Widget hinzufügen</h2>${frei.length ? `<div class="chips">${frei.map(k => `<button class="chip" data-neu="${k}">${AS.i(W[k].icon)}${W[k].name}</button>`).join('')}</div>` : '<p class="mini">Alle Widgets sind schon drauf. Bald gibt es hier auch Widgets aus anderen Seiten.</p>'}
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Schließen</button></div>`,
+      (el, zu) => el.onclick = e => { const b = e.target.closest('[data-neu]'); if (!b) return; S.aendern(d => d.widgets[AS.geraet()].push(b.dataset.neu), 'widgets'); AS.ton('erledigt'); zu(); });
+  }
+
+  /* ---------- Aktionen ---------- */
+  function klick(e, main) {
+    const b = e.target.closest('[data-aktion]'); if (!b) return;
+    const a = b.dataset.aktion;
+    if (a === 'bearbeiten') { bearbeiten = !bearbeiten; AS.ton(bearbeiten ? 'auf' : 'zu'); render(main); }
+    else if (a === 'termin-neu') terminFenster();
+    else if (a === 'termin-weg') { const id = b.dataset.id; const t = S.d.termine.find(x => x.id === id); AS.ton('zu'); S.aendern(d => { d.termine = d.termine.filter(x => x.id !== id); S.ins_archiv('Termine', t.titel, AS.zeit.kurz(t.datum), t); }, 'termine'); AS.hinweis('Termin gelöscht', 'Rückgängig', () => S.aendern(d => { d.termine.push(t); d.archiv = d.archiv.filter(x => x.daten !== t); }, 'termine')); }
+    else if (a === 'abhaken') abhaken(b.dataset.id, b);
+    else if (a === 'standort') standort();
+    else if (a === 'trinken') {
+      const gid = b.dataset.g, n = +b.dataset.n, tag = AS.zeit.heute();
+      S.aendern(d => { const j = d.journal[tag] = d.journal[tag] || {}; j.getraenke = j.getraenke || {}; j.getraenke[gid] = Math.max(0, (j.getraenke[gid] || 0) + n); }, 'journal-still');
+      const w = main.querySelector(`[data-wert="${gid}"]`); if (AS.rollen) AS.rollen(w, S.d.journal[tag].getraenke[gid]); else w.textContent = S.d.journal[tag].getraenke[gid];
+      AS.ton('klick');
+    }
+    else if (a === 'geburtstag-neu') (AS.geburtstagNeu || geburtstagFenster)();
+    else if (a === 'widget-weg') { const id = b.dataset.id; AS.ton('zu'); S.aendern(d => d.widgets[AS.geraet()] = d.widgets[AS.geraet()].filter(x => x !== id), 'widgets'); }
+    else if (a === 'widget-neu') widgetAuswahl();
+  }
+
+  let notizTimer;
+  function eingabe(e) {
+    const t = e.target;
+    if (t.dataset.eingabe === 'notiz') {
+      clearTimeout(notizTimer);
+      notizTimer = setTimeout(() => { S.aendern(d => d.notiz = t.value, 'notiz-still'); const m = document.querySelector('[data-gespeichert]'); if (m) m.textContent = 'gespeichert'; AS.glanz && AS.glanz(t.closest('.wg')); }, 500);
+    }
+  }
+  function taste(e) {
+    const t = e.target;
+    if (t.dataset.eingabe === 'aufgabe' && e.key === 'Enter' && t.value.trim()) {
+      S.aendern(d => d.aufgaben.push({ id: S.id(), titel: t.value.trim(), faellig: AS.zeit.heute(), spalte: 'heute', erledigt: false }), 'aufgaben');
+      AS.ton('klick');
+      setTimeout(() => { const n = document.querySelector('[data-eingabe="aufgabe"]'); if (n) n.focus(); }, 30);
+    }
+  }
+
+  /* ---------- Begrüßung (einmal am Tag) ---------- */
+  function begruessung() {
+    const d = S.d, heute = AS.zeit.heute();
+    if (d.einstellungen.begruessungAm === heute) return;
+    const ter = d.termine.filter(t => t.datum === heute).length, auf = aufgabenHeute().length;
+    const teile = [ter ? `${ter} Termin${ter > 1 ? 'e' : ''}` : 'keine Termine', auf ? `${auf} Aufgabe${auf > 1 ? 'n' : ''}` : 'keine offenen Aufgaben'];
+    const g = document.createElement('div');
+    g.className = 'gruss';
+    const fig = d.einstellungen.figur, pose = fig.an && AS.posePassend ? AS.posePassend() : null;
+    g.innerHTML = `${pose ? `<img class="gruss-figur" src="${AS.pose(pose)}" alt="">` : ''}<h2 class="disp">${AS.zeit.gruss()},<span>${AS.esc(d.profil.name)}</span></h2><p>${AS.zeit.lang()} · heute ${teile.join(' und ')}</p><div class="tipp">Tippen oder scrollen</div>`;
+    document.body.appendChild(g);
+    let fertig = false;
+    const weiter = () => {
+      if (fertig) return; fertig = true;
+      const h2 = g.querySelector('h2'), ziel = document.getElementById('kopf-titel');
+      if (ziel) {
+        const a = h2.getBoundingClientRect(), z = ziel.getBoundingClientRect();
+        const s = z.height / a.height;
+        h2.style.transform = `translate(${z.left + z.width / 2 - (a.left + a.width / 2)}px,${z.top + z.height / 2 - (a.top + a.height / 2)}px) scale(${Math.max(.2, s)})`;
+        h2.style.opacity = '0';
+      }
+      g.classList.add('weg'); AS.ton('auf');
+      setTimeout(() => g.remove(), 900);
+      S.aendern(x => x.einstellungen.begruessungAm = heute, 'still');
+      if (AS.nox && d.nox.briefing && d.nox.briefingAm !== heute) setTimeout(() => AS.nox.briefing(), 900);
+    };
+    g.addEventListener('click', weiter);
+    g.addEventListener('wheel', weiter, { passive: true });
+    g.addEventListener('touchmove', weiter, { passive: true });
+    setTimeout(weiter, 3200);
+  }
+
+  AS.seiten.heute = {
+    render(main) {
+      render(main);
+      main.onclick = e => klick(e, main);
+      main.oninput = eingabe;
+      main.onkeydown = taste;
+      begruessung();
+    },
+    neu: ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'alles'],
+    begruessungZeigen() { S.aendern(d => d.einstellungen.begruessungAm = '', 'still'); begruessung(); }
+  };
+})();

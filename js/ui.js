@@ -1,0 +1,142 @@
+/* Bausteine: Zeit, Symbole, Seitenleiste, Handy-Leiste, Fenster, Hinweise */
+window.AS = window.AS || {};
+
+(function () {
+  /* ---------- Zeit ---------- */
+  const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const zwei = n => String(n).padStart(2, '0');
+  AS.zeit = {
+    TAGE, MONATE,
+    iso(d) { return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()); },
+    heute() { return AS.zeit.iso(new Date()); },
+    datum(iso) { const [j, m, t] = iso.split('-').map(Number); return new Date(j, m - 1, t); },
+    plusTage(iso, n) { const d = AS.zeit.datum(iso); d.setDate(d.getDate() + n); return AS.zeit.iso(d); },
+    lang(d = new Date()) { return TAGE[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()]; },
+    kurz(iso) { const d = AS.zeit.datum(iso); return TAGE[d.getDay()].slice(0, 2) + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; },
+    jetztHM() { const d = new Date(); return zwei(d.getHours()) + ':' + zwei(d.getMinutes()); },
+    gruss(d = new Date()) {
+      const h = d.getHours();
+      if (h < 5) return 'Gute Nacht';
+      if (h < 11) return 'Guten Morgen';
+      if (h < 14) return 'Mahlzeit';
+      if (h < 18) return 'Guten Tag';
+      return 'Guten Abend';
+    },
+    tageBis(iso) { return Math.round((AS.zeit.datum(iso) - AS.zeit.datum(AS.zeit.heute())) / 864e5); }
+  };
+
+  /* ---------- Helfer ---------- */
+  AS.i = name => AS.ICONS[name] || AS.ICONS['dots-three'];
+  AS.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  AS.$ = (sel, el = document) => el.querySelector(sel);
+  AS.$$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+  AS.geraet = () => innerWidth <= 760 ? 'handy' : innerWidth <= 1180 ? 'tablet' : 'pc';
+
+  /* ---------- Seiten-Verzeichnis ---------- */
+  AS.seiten = {};
+  AS.NAV = [
+    { gruppe: 'Täglich', seiten: [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil'], ['ausbildung', 'Ausbildung', 'student']] },
+    { gruppe: 'Mehr', seiten: [['sport', 'Sport', 'soccer-ball'], ['essen', 'Essen', 'fork-knife'], ['ideen', 'Ideen', 'lightbulb'], ['projekte', 'Projekte', 'kanban'], ['geburtstage', 'Geburtstage', 'cake']] },
+    { gruppe: 'Eigene Seiten', plus: true, seiten: [['geschenkideen', 'Geschenkideen', null, '#FF9B6A']] }
+  ];
+  AS.UNTEN = [['studio', 'Studio', 'squares-four'], ['archiv', 'Archiv', 'archive']];
+  AS.alleSeiten = () => [...AS.NAV.flatMap(g => g.seiten), ...AS.UNTEN];
+
+  /* ---------- Badges ---------- */
+  function badges() {
+    const d = AS.store.d, heute = AS.zeit.heute();
+    const auf = d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute))).length;
+    const ter = d.termine.filter(t => t.datum === heute).length;
+    const geb = d.geburtstage.filter(g => { const n = AS.naechsterGeburtstag(g); return n.tage <= 7; }).length;
+    return { aufgaben: auf, kalender: ter, geburtstage: geb };
+  }
+
+  AS.naechsterGeburtstag = function (g) {
+    const heute = AS.zeit.heute(), jahr = +heute.slice(0, 4);
+    let iso = jahr + '-' + g.tag;
+    if (iso < heute) iso = (jahr + 1) + '-' + g.tag;
+    return { iso, tage: AS.zeit.tageBis(iso), alter: g.jahr ? +iso.slice(0, 4) - g.jahr : null };
+  };
+
+  /* ---------- Seitenleiste ---------- */
+  AS.seitenleiste = function (aktiv) {
+    const b = badges(), d = AS.store.d, c = d.einstellungen.claude;
+    const verbraucht = c.zaehler.datum === AS.zeit.heute() ? c.zaehler.anzahl : 0;
+    const rest = Math.max(0, c.limit - verbraucht);
+    const bg = d.einstellungen.budget, diesMonat = bg.monat === AS.zeit.heute().slice(0, 7);
+    const ausgegeben = diesMonat ? (bg.claude + bg.stimme) : 0;
+    const euro = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const budgetRest = Math.max(0, 1 - ausgegeben / bg.limit);
+    const it = ([id, name, icon, farbe]) => `<button class="sb-it ${id === aktiv ? 'an' : ''}" data-geh="${id}" title="${name}">
+      ${icon ? AS.i(icon) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
+    return `<aside class="sb glas" aria-label="Seitenleiste">
+      <div class="sb-kopf"><div class="sb-av">${AS.esc(d.profil.name.slice(0, 1).toUpperCase())}</div><div class="sb-name"><b>${AS.esc(d.profil.name)}</b><span>Alltags-Studio</span></div></div>
+      <button class="sb-suche" data-aktion="suche">${AS.i('magnifying-glass')}<span>Suchen</span><kbd>Strg K</kbd></button>
+      <div class="sb-scroll">${AS.navGefiltert().map(g => `<div class="sb-gruppe">${g.gruppe}${g.plus ? '<button data-aktion="neue-seite" title="Neue Seite">+</button>' : ''}</div>${g.seiten.map(it).join('')}`).join('')}</div>
+      <div class="sb-fuss">
+        <button class="akku" data-geh="studio" title="Claude heute: ${rest} von ${c.limit} Anfragen übrig · Budget: ${euro(ausgegeben)} von ${euro(bg.limit)} verbraucht">
+          <div class="akku-z">${AS.i('battery-medium')}<span class="lbl" style="margin:0;color:var(--text);font-size:13px;font-weight:600">Claude</span><span>${rest} von ${c.limit}</span></div>
+          <div class="akku-b"><b style="width:${(rest / c.limit) * 100}%"></b></div>
+          <div class="akku-z akku-geld lbl"><span style="margin:0">Budget</span><span>${euro(ausgegeben)} von ${euro(bg.limit)}</span></div>
+          <div class="akku-b duenn"><b style="width:${budgetRest * 100}%;${budgetRest < .2 ? 'background:linear-gradient(90deg,#FF6B6B,#FFB36B)' : ''}"></b></div></button>
+        ${AS.UNTEN.map(it).join('')}
+      </div>
+      <button class="sb-zu" data-aktion="sb-zu" aria-label="Seitenleiste ein- oder ausklappen">${AS.i('caret-left')}</button>
+    </aside>`;
+  };
+
+  /* ---------- Handy-Leiste ---------- */
+  AS.tableiste = function (aktiv) {
+    const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil']];
+    const inTabs = tabs.some(t => t[0] === aktiv);
+    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.i(ic)}${n}</button>`).join('')}
+      <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.i('dots-three')}Mehr</button></nav>`;
+  };
+  AS.mehrBlatt = function () {
+    AS.ton('auf');
+    const alt = AS.$('.mehr-blatt'); if (alt) { alt.remove(); return; }
+    const el = document.createElement('div');
+    el.className = 'mehr-blatt glas';
+    const liste = [...AS.navGefiltert().flatMap(g => g.seiten), ...AS.UNTEN].filter(s => !['heute', 'kalender', 'aufgaben', 'journal'].includes(s[0]));
+    el.innerHTML = liste.map(([id, n, ic, farbe]) => `<button data-geh="${id}">${ic ? AS.i(ic) : `<i class="punkt" style="width:14px;height:14px;border-radius:50%;background:${farbe}"></i>`}${n}</button>`).join('');
+    document.body.appendChild(el);
+    setTimeout(() => document.addEventListener('click', function weg(e) { if (!el.contains(e.target)) { el.remove(); document.removeEventListener('click', weg); } }), 0);
+  };
+
+  /* ---------- Fenster ---------- */
+  AS.fenster = function (html, beimOeffnen) {
+    AS.ton('auf');
+    const s = document.createElement('div');
+    s.className = 'schleier';
+    s.innerHTML = `<div class="fenster glas" role="dialog" aria-modal="true">${html}</div>`;
+    const zu = () => { AS.ton('zu'); s.remove(); document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') zu(); };
+    s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-zu]')) zu(); });
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(s);
+    const erstes = s.querySelector('input,textarea,select');
+    if (erstes && AS.geraet() !== 'handy') setTimeout(() => erstes.focus(), 60);
+    if (beimOeffnen) beimOeffnen(s.firstElementChild, zu);
+    return zu;
+  };
+
+  AS.fragen = function (titel, text, knopf, beiJa) {
+    AS.fenster(`<h2 class="disp">${titel}</h2><p style="color:var(--text2);line-height:1.6;margin:0">${text}</p>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" data-ja>${knopf}</button></div>`,
+      (el, zu) => el.querySelector('[data-ja]').onclick = () => { zu(); beiJa(); });
+  };
+
+  /* ---------- Hinweis ---------- */
+  let toastTimer;
+  AS.hinweis = function (text, knopf, aktion) {
+    AS.$$('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<span>${text}</span>${knopf ? `<button>${knopf}</button>` : ''}`;
+    if (knopf) t.querySelector('button').onclick = () => { aktion(); t.remove(); };
+    document.body.appendChild(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.remove(), knopf ? 5000 : 2600);
+  };
+})();

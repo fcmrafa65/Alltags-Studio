@@ -1,0 +1,193 @@
+/* Datenspeicher
+   Speichert alles lokal im Gerät (localStorage).
+   Später hängt hier der Supabase-Sync dran (AS.store.sync), ohne dass sich die Seiten ändern müssen. */
+window.AS = window.AS || {};
+
+(function () {
+  const SCHLUESSEL = 'alltags-studio-v1';
+  const ARCHIV_TAGE = 90;
+
+  const KATEGORIEN = [
+    { id: 'amt', name: 'Amt', farbe: '#3B8CFF', icon: 'briefcase' },
+    { id: 'schule', name: 'Berufsschule', farbe: '#9B8CFF', icon: 'graduation-cap' },
+    { id: 'sport', name: 'Sport', farbe: '#5FD39A', icon: 'soccer-ball' },
+    { id: 'privat', name: 'Privat', farbe: '#FF9B6A', icon: 'house' },
+    { id: 'geb', name: 'Geburtstag', farbe: '#FF6FB0', icon: 'cake' },
+    { id: 'fcm', name: 'FCM', farbe: '#4FD1E8', icon: 'soccer-ball' }
+  ];
+
+  const STANDARD = () => ({
+    version: 1,
+    profil: { name: 'Rafa' },
+    einstellungen: {
+      sounds: true,
+      sbEingeklappt: false,
+      wenigBewegung: false,
+      begruessungAm: '',
+      wetter: null, // { lat, lon, ort }
+      claude: { key: '', modell: 'claude-haiku-5-5', limit: 30, zaehler: { datum: '', anzahl: 0 } },
+      budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // Euro pro Monat, getrennt nach Claude und OpenAI-Stimme
+      figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },
+      stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false },
+      mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },
+      bedienung: { kuerzel: true, wischen: true, haptik: true }
+    },
+    bibliothek: { schriften: [], icons: [] },
+    widgetGroesse: { pc: {}, tablet: {}, handy: {} },
+    nox: { versteckt: false, weckwort: false, vorlesen: true, text: false, openaiHoeren: true, briefing: true, woche: true, muster: true, gedaechtnis: [], verlauf: [], abgelehnt: [], briefingAm: '' },  // eigene Dateien liegen im Dateispeicher
+    kategorien: KATEGORIEN,
+    termine: [],    // { id, titel, datum:'JJJJ-MM-TT', start:'HH:MM', ende:'HH:MM', kat }
+    aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
+    geburtstage: [],// { id, name, tag:'MM-TT', jahr:null|JJJJ, gruppe }
+    journal: {},    // { 'JJJJ-MM-TT': { getraenke:{ wasser:2 } } }
+    getraenke: [
+      { id: 'wasser', name: 'Wasser', icon: 'drop', farbe: '#4FD1E8' },
+      { id: 'spezi', name: 'Spezi', icon: 'pint-glass', farbe: '#FF9B6A' },
+      { id: 'kaffee', name: 'Kaffee', icon: 'coffee', farbe: '#C08A5B' }
+    ],
+    journalBereiche: [
+      { id: 'stimmung', typ: 'stimmung', name: 'Stimmung', icon: 'sparkle', breit: 1 },
+      { id: 'energie', typ: 'regler', name: 'Energie', icon: 'lightning' },
+      { id: 'schlaf', typ: 'schlaf', name: 'Schlaf', icon: 'moon' },
+      { id: 'stress', typ: 'regler', name: 'Stress', icon: 'warning', umgekehrt: 1 },
+      { id: 'getraenke', typ: 'getraenke', name: 'Getränke', icon: 'drop' },
+      { id: 'bewegung', typ: 'auswahl', name: 'Bewegung', icon: 'barbell', optionen: ['Training', 'Spiel', 'Laufen', 'Spazieren', 'Fitness', 'Rad'] },
+      { id: 'essen', typ: 'auswahl', name: 'Essen', icon: 'fork-knife', optionen: ['Selbst gekocht', 'Kantine', 'Ausgewogen', 'Fast Food', 'Süßes'] },
+      { id: 'bildschirm', typ: 'zahl', name: 'Bildschirmzeit', icon: 'clock', einheit: 'Std', schritt: 0.5 },
+      { id: 'wetter', typ: 'einzeln', name: 'Wetter', icon: 'cloud-sun', optionen: ['Sonnig', 'Bewölkt', 'Regen', 'Schnee', 'Nebel'] },
+      { id: 'mitwem', typ: 'auswahl', name: 'Mit wem', icon: 'users', optionen: ['Familie', 'Freunde', 'Team', 'Kollegen', 'Allein'] },
+      { id: 'gemacht', typ: 'auswahl', name: 'Was gemacht', icon: 'check-square', breit: 1, optionen: ['Arbeit', 'Berufsschule', 'Edit', 'Website', 'Zocken', 'Lernen', 'Ausgehen', 'Serie'] },
+      { id: 'satz', typ: 'text', name: 'Satz zum Tag', icon: 'note', breit: 1 }
+    ],
+    ausbildung: {
+      beruf: 'Verwaltungsfachangestellter', start: '', ende: '', zwischen: '', abschluss: '',
+      stationen: [],   // { id, name, bereich, von, bis, person, rolle, telefon, mail, raum, zeiten, notiz, dateien:[{id,name,typ,groesse}] }
+      bloecke: [],     // { id, name, von, bis }
+      faecher: [],     // { id, name, farbe }
+      noten: [],       // { id, fach, note, gewicht, art, datum }
+      pruefungen: [],  // { id, titel, datum, fach }
+      plan: { zeiten: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']], zellen: {} }
+    },
+    sport: {
+      verein: { name: 'SV Kaiserpfalz', kurz: 'SVK', farbe: '#5FD39A', liga: '', platz: '', punkte: '', spieleTab: '', widget: '', widgetTyp: 'table' },
+      fan: { name: '1. FC Magdeburg', kurz: 'FCM', farbe: '#4FD1E8', suche: 'Magdeburg', liga: 'bl2', auto: true },
+      spiele: [],      // eigener Verein: { id, datum, zeit, gegner, heim, tore, gegentoreTeam, gespielt, gk:{ gegentore, paraden, elfer, zuNull, notiz } }
+      trainingsExtra: 0,
+      fanCache: null   // { zeit, spiele:[], tabelle:[], fehler }
+    },
+    essen: {
+      auto: true,
+      plan: {},        // { 'JJJJ-MM-TT': { frueh:{ rezept|text }, mittag:{…}, abend:{…} } }
+      rezepte: [],     // { id, name, icon, farbe, dauer, portionen, fav, zutaten:[{name,menge,einheit,kat,da}], schritte:[{text,min}], notiz }
+      laeden: [
+        { id: 'super', name: 'Supermarkt', icon: 'storefront', farbe: '#3B8CFF' },
+        { id: 'baecker', name: 'Bäcker', icon: 'bread', farbe: '#FFB86A' },
+        { id: 'drogerie', name: 'Drogerie', icon: 'drop-half', farbe: '#FF6FB0' }
+      ],
+      kategorien: [
+        { id: 'obst', name: 'Obst & Gemüse', icon: 'carrot', laden: 'super' },
+        { id: 'kuehl', name: 'Kühlregal', icon: 'cheese', laden: 'super' },
+        { id: 'vorrat', name: 'Vorrat', icon: 'basket', laden: 'super' },
+        { id: 'tk', name: 'Tiefkühl', icon: 'snowflake', laden: 'super' },
+        { id: 'getraenke', name: 'Getränke', icon: 'pint-glass', laden: 'super' },
+        { id: 'brot', name: 'Brot & Backwaren', icon: 'bread', laden: 'baecker' },
+        { id: 'haushalt', name: 'Haushalt', icon: 'broom', laden: 'drogerie' },
+        { id: 'pflege', name: 'Pflege', icon: 'drop-half', laden: 'drogerie' },
+        { id: 'sonst', name: 'Sonstiges', icon: 'tag', laden: 'super' }
+      ],
+      liste: [],       // { id, name, einheit, kat, erledigt, anteile:[{ key, menge, rezept }] }
+      gelernt: {}      // Name → Kategorie, damit die App sich merkt, wo du etwas einsortierst
+    },
+    ideen: {
+      ansicht: 'wand',
+      themen: [
+        { id: 'web', name: 'Website', farbe: '#3B8CFF', icon: 'globe' },
+        { id: 'edit', name: 'Edits', farbe: '#9B8CFF', icon: 'video-camera' },
+        { id: 'stk', name: 'Aufkleber', farbe: '#5FD39A', icon: 'sticker' },
+        { id: 'des', name: 'Design', farbe: '#FF6FB0', icon: 'palette' },
+        { id: 'son', name: 'Sonstiges', farbe: '#FFD36A', icon: 'lightbulb' }
+      ],
+      karten: []       // { id, typ:'text'|'bild'|'link'|'farben'|'sprache', titel, text, url, farben:[], bild, thema, pin, datum, r, aufgabe }
+    },
+    projekte: {
+      karten: []       // { id, titel, farbe, status:'idee'|'laeuft'|'pause'|'fertig', deadline, schritte:[{id,text,erledigt,am}], material:[{id,text,da}], ideen:[kartenIds], notiz, erstellt, fertigAm }
+    },
+    aussehen: { look: 'mitternacht', akzent: '', blur: 30, milch: 10, ecken: 26, schrift: 'schmal', hg: { standard: { typ: 'look' }, seiten: {} } },
+    seiten: { reihenfolge: {}, aus: [] },
+    notiz: '',
+    archiv: [],     // { id, quelle, titel, info, am:'JJJJ-MM-TT', daten }
+    widgets: {
+      pc: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz'],
+      tablet: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz'],
+      handy: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz']
+    }
+  });
+
+  let speicherOk = true;
+  function lesen() {
+    try { const t = localStorage.getItem(SCHLUESSEL); return t ? JSON.parse(t) : null; }
+    catch (e) { speicherOk = false; return null; }
+  }
+  function schreiben(d) {
+    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(d)); }
+    catch (e) { speicherOk = false; }
+  }
+  function mischen(basis, neu) {
+    for (const k in basis) {
+      if (neu[k] === undefined) neu[k] = basis[k];
+      else if (basis[k] && typeof basis[k] === 'object' && !Array.isArray(basis[k])) mischen(basis[k], neu[k]);
+    }
+    return neu;
+  }
+
+  const hoerer = {};
+  let daten = mischen(STANDARD(), lesen() || {});
+  let speicherTimer = null;
+
+  const store = {
+    get d() { return daten; },
+    get speicherOk() { return speicherOk; },
+    kat(id) { return daten.kategorien.find(k => k.id === id) || daten.kategorien[0]; },
+    id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
+
+    /* Ändern: store.aendern(d => { d.aufgaben.push(...) }, 'aufgaben') */
+    aendern(fn, bereich) {
+      fn(daten);
+      clearTimeout(speicherTimer);
+      speicherTimer = setTimeout(() => schreiben(daten), 150);
+      store.melden(bereich || 'alles');
+      if (store.sync) store.sync(bereich);
+    },
+    an(bereich, fn) { (hoerer[bereich] = hoerer[bereich] || []).push(fn); },
+    melden(bereich) {
+      (hoerer[bereich] || []).forEach(f => f());
+      if (bereich !== 'alles') (hoerer.alles || []).forEach(f => f());
+    },
+
+    ins_archiv(quelle, titel, info, daten_) {
+      daten.archiv.unshift({ id: store.id(), quelle, titel, info, am: AS.zeit.heute(), daten: daten_ });
+    },
+    archiv_aufraeumen() {
+      const grenze = AS.zeit.plusTage(AS.zeit.heute(), -ARCHIV_TAGE);
+      const vorher = daten.archiv.length;
+      daten.archiv = daten.archiv.filter(e => e.am >= grenze);
+      if (daten.archiv.length !== vorher) schreiben(daten);
+    },
+
+    exportieren() { return JSON.stringify(daten, null, 2); },
+    importieren(text) {
+      const neu = JSON.parse(text);
+      daten = mischen(STANDARD(), neu);
+      schreiben(daten);
+      store.melden('alles');
+    },
+    alles_loeschen() {
+      daten = STANDARD();
+      schreiben(daten);
+      store.melden('alles');
+    },
+    sync: null
+  };
+
+  AS.store = store;
+})();

@@ -1,1 +1,186 @@
 # Alltags-Studio
+
+Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
+
+**Stand:** Version 0.15, alle Seiten, das komplette Studio und Nox
+
+## Was schon drin ist
+
+- **Seitenleiste:**
+  - Alle Seiten, Badges für offene Aufgaben, heutige Termine und anstehende Geburtstage.
+  - Einklappbar, Claude-Akku unten.
+- **Handy:** Leiste unten mit Heute, Kalender, Aufgaben, Journal und Mehr.
+- **Begrüßung:** Einmal am Tag. Tippen oder Scrollen lässt sie in die Überschrift schrumpfen.
+- **Heute-Seite mit Widgets:**
+  - Termine heute
+  - Aufgaben mit Abhaken, Rückgängig und Überfällig-Hinweis
+  - Wetter über Open-Meteo, kostenlos und ohne Schlüssel
+  - Nächstes Spiel als Countdown
+  - Getränke-Zähler
+  - Nächster Geburtstag
+  - Notiz
+- **Bearbeiten-Modus:** Widgets wackeln, lassen sich verschieben, entfernen und hinzufügen. Die Anordnung wird getrennt für PC, Tablet und Handy gespeichert.
+- **Leise Töne:** Klick, Öffnen, Schließen, Erledigt, Hinweis, Fehler. Im Studio abschaltbar.
+- **Studio (Teil 1):**
+  - Aussehen: 6 Looks (Mitternacht, Eis, Graphit, Violett, Abendrot, Wald), Akzentfarbe, Glas-Unschärfe, Milchigkeit, Ecken, drei Überschrift-Stile, Live-Vorschau.
+  - Hintergründe pro Seite: wie Standard, Look-Verlauf, Farbe oder eigenes Foto mit Unschärfe und Abdunkeln.
+  - Widgets für PC, Tablet und Handy getrennt anordnen, ein- und ausblenden.
+  - Seiten in der Seitenleiste umsortieren und ausblenden.
+  - Profil, Töne und Bewegung, Claude-Schlüssel, Limit und Budget, Sicherung und Zurücksetzen.
+- **Studio (Teil 2):**
+  - Figur und Stimme: 8 Posen, Figur in der Begrüßung und bei erledigten Aufgaben, Momente einzeln schaltbar, Größe.
+  - OpenAI-Stimme (gpt-4o-mini-tts): Schlüssel, 13 Stimmen, Sprechart, Tempo, Hörprobe mit Klangwelle. Kosten zählen zum Monatsbudget. Ohne Schlüssel liest die Gerätestimme als Probe.
+  - Bibliotheken: eigene Schriften hochladen und für Überschriften nutzen, eigene Symbole, alle eingebauten Symbole durchsuchen.
+  - Benachrichtigungen für Termine, Aufgaben und Geburtstage mit Vorlauf und Ruhezeit (solange die App offen ist, Push folgt mit Supabase).
+  - Bedienung: Tastenkürzel (Alt + 1 bis 9, Alt + S, Strg + K), Wischen zwischen den Hauptseiten auf dem Handy, Vibration.
+  - Konto und Sync: Speicheranzeige, Supabase-Anmeldung folgt beim Online-Stellen.
+- **Offline-Modus:** Die App startet auch ohne Internet.
+- **Archiv:** Einträge werden nach 90 Tagen automatisch gelöscht.
+
+- **Kalender:**
+  - Ansichten Jahr, Monat, Woche und Tag, mit Zoom-Übergängen.
+  - Klick wählt den Tag aus, Doppelklick zoomt rein. Auf dem Handy reicht nochmal Tippen.
+  - Schnelleingabe mit Live-Vorschau, z. B. „Fr 18 Uhr Training“, „morgen 9:30 Zahnarzt“ oder „3.12. Geburtstag Max“.
+  - Termine im Monat auf einen anderen Tag ziehen. In der Tagesansicht verschieben und die Dauer ändern, in 15-Minuten-Schritten.
+  - Filter nach Kategorie, eigene Kategorien mit Farbe und Symbol, eigenes Symbol pro Termin.
+
+- **Aufgaben:**
+  - Board mit Heute, Diese Woche und Später. Fällige Aufgaben rutschen automatisch nach vorn.
+  - Abhaken: Die Karte fliegt ins Erledigt darunter, mit Rückgängig. Montags wandert Erledigtes ins Archiv.
+  - Karten zwischen Spalten ziehen und sortieren. Neue Aufgaben direkt in jeder Spalte eintippen.
+  - Detailfenster mit Fälligkeit, Erinnerung, verknüpftem Termin, Teilaufgaben mit Fortschrittsbalken und Notiz.
+- **Journal:**
+  - Tagesseite zum Antippen: Stimmung, Energie, Schlaf, Stress, Getränke, Bewegung, Essen, Bildschirmzeit, Wetter, Mit wem, Was gemacht, Satz zum Tag.
+  - Jeder Bereich lässt sich anpassen (Name, Optionen, Reihenfolge, Breite, ausblenden), dazu eigene Bereiche in fünf Arten.
+  - Tag abschließen, zurückblättern zu früheren Tagen.
+  - Auswertung: Stimmung im Jahr, Schlaf, Energie und Stress, Getränke, Aktivitäten und Erkenntnisse ab 7 Tagen.
+- **Ausbildung:**
+  - Zeitstrahl mit Stationen, Schulblöcken, Zwischen- und Abschlussprüfung und „Du bist hier“.
+  - Amt: Stationen als 3D-Rad (wischen, Mausrad), Visitenkarte mit Kontakt, Dokumente (vorerst bis 1,5 MB im Gerät), Notizen, Restzeit der Station.
+  - Berufsschule: Blockwochen, Stundenplan mit eigenen Zeiten, Fächer, Noten mit Gewichtung und Gesamtschnitt, Prüfungen.
+  - Blockwochen und Prüfungen erscheinen automatisch im Kalender und auf „Heute“.
+- **Sport:**
+  - Eigener Verein und Lieblingsverein nebeneinander, Countdown mit Klapp-Ziffern, Form-Reihe, letzte Spiele, Tabelle.
+  - Lieblingsverein automatisch über OpenLigaDB (kostenlos, ohne Schlüssel), alle 3 Stunden aktualisiert.
+  - Eigener Verein: Spiele planen und eintragen, Tabellenplatz von Hand, optional das offizielle fussball.de-Widget.
+  - Torwart-Saison: Spiele, Zu null, Gegentore, Paraden, gehaltene Elfer, Trainings (aus dem Journal).
+  - Spiel eintragen per Sprache oder getipptem Satz, z. B. „2 zu 1 gewonnen, sechs Paraden, einen Elfer gehalten“.
+  - Spiele beider Vereine erscheinen im Kalender und auf „Heute“.
+- **Essen:**
+  - Wochenplan mit Früh, Mittag und Abend. Rezepte per Ziehen oder Antippen einplanen, auch Freitext wie „Kantine“.
+  - Fehlende Zutaten kommen automatisch auf die Einkaufsliste (abschaltbar), ohne Doppelte, Mengen werden zusammengezählt.
+  - Einkaufsliste nach Laden und Kategorie, eigene Läden und Kategorien, die App merkt sich, wo du etwas einsortierst.
+  - „Was esse ich heute?“ aus deinen Favoriten, Rezepte mit Portionen, „hab ich da / fehlt“, Kochmodus mit Timer.
+- **Ideen:**
+  - Pinnwand mit Karten: Satz, Link (z. B. Instagram, YouTube), Farbcodes, Bild oder Sprachnotiz.
+  - Thema wird aus Stichworten erraten (Website, Edits, Aufkleber, Design, Sonstiges), Themen frei anpassbar.
+  - Karten anpinnen, verschieben, nach Thema filtern, als Liste ansehen.
+  - „Zur Aufgabe machen“ legt eine Aufgabe unter „Später“ an, „Zu Projekt hinzufügen“ verknüpft die Idee mit einem Projekt.
+- **Projekte:**
+  - Projektkarten in den Spalten Idee, Läuft, Pausiert und Fertig, per Ziehen verschiebbar (Handy: kurz gedrückt halten).
+  - Fortschrittsring aus den Schritten, nächster Schritt direkt auf der Karte abhakbar.
+  - Material mit „da / fehlt“, verknüpfte Ideen von der Pinnwand, Deadline erscheint im Kalender und auf „Heute“.
+  - Sind alle Schritte erledigt, wandert das Projekt automatisch nach „Fertig“ (mit Rückgängig).
+- **Geburtstage:**
+  - Countdown zum nächsten Geburtstag als Wendezähler, am Tag selbst mit Konfetti.
+  - Jahresring mit allen Geburtstagen und einem Zeiger auf heute, Personen-Karten nach Monaten sortiert.
+  - Gruppen (Familie, Freunde, Team, Arbeit), Erinnerungen, Geschenkideen zum Abhaken, Notiz.
+  - Glückwunsch-Hilfe mit Vorlagen (herzlich, locker, lustig, kurz), später persönlich über Claude.
+  - Familienbezeichnungen (Mama, Papa, Oma, Opa, Tante, Onkel, Bruder, Cousine, Freundin …) und dein eigener Geburtstag mit Wunschliste.
+  - Geburtstage erscheinen im Kalender.
+- **Archiv:**
+  - Erledigtes und Gelöschtes nach Herkunft (Aufgaben, Termine, Ideen, Projekte, Geburtstage), gruppiert nach Alter.
+  - Jeder Eintrag zeigt, wie lange er noch bleibt. Nach 90 Tagen räumt die App automatisch auf.
+  - Wiederherstellen legt den Eintrag zurück auf seine Seite, endgültig löschen mit Rückfrage.
+- **Nox (Assistent):**
+  - Sitzt unten rechts auf seiner Kante, schläft bei Ruhe ein, gähnt abends. Zur Seite ziehen oder „Nox, Pause“ versteckt ihn, für Erinnerungen kommt er trotzdem.
+  - Morgens nach der Begrüßung: Nox tritt groß in die Mitte, die Punkte (Termine, fällige Aufgaben, Geburtstage, montags die Woche, ein persönlicher Satz) erscheinen nacheinander als Karten, er zeigt darauf und liest vor.
+  - Standard ist nur Sprache. Text gibt es per Klick auf Nox, über den Knopf „Text“ im Briefing oder dauerhaft im Studio.
+  - Mit OpenAI-Schlüssel versteht er dich über OpenAI (gpt-4o-mini-transcribe), auch auf iPhone und iPad.
+  - Erkennt wiederkehrende Termine, die diese Woche fehlen, und fragt nach.
+  - Vorschläge erscheinen als 3D-Karten: bestätigen per Knopf oder „passt“, einzelne abwählen („den zweiten nicht“), ändern („ändere den ersten auf 19 Uhr“) oder per Stift bearbeiten.
+  - Versteht ohne Kosten: Termine (auch „jeden Donnerstag“), Aufgaben, Einkauf per Zuruf, Abhaken, Seiten öffnen, Kalender-Ansicht, „Was steht morgen an?“, Merken und Vergessen.
+  - Alles andere und freie Gespräche über Claude Haiku (Schlüssel im Studio), Kosten laufen ins Monatsbudget.
+  - „Hey Nox“ als Weckwort (am Laptop), Erinnerungen mit „Zeig mal“: Nox läuft hin und zeigt auf den Eintrag.
+  - Gedächtnis: merkt sich, was du erzählst, Unwichtiges vergisst er nach 90 Tagen.
+- **Bedienung und Effekte:**
+  - Widget gedrückt halten: Bearbeiten wie am iPhone, verschieben und an der Ecke größer oder kleiner ziehen (pro Gerät).
+  - Karten neigen sich zur Maus mit Lichtreflex, Fenster rücken den Rest nach hinten, Seiten kippen beim Wechsel weg.
+  - Kalender blättert Monate wie ein Wandkalender um, das Journal blättert Tage wie Buchseiten.
+  - Rollende Zahlen, Glanz beim Speichern, Überschriften schärfen sich beim Scrollen, Hintergrund mit Scroll-Tiefe.
+- **Claude-Akku:** zeigt übrige Anfragen heute und das verbrauchte Monatsbudget in Euro (im Studio einstellbar).
+
+Alle anderen Seiten zeigen vorerst „Im Bau“.
+
+## Wo die Daten liegen
+
+Im Moment nur auf dem jeweiligen Gerät (Browser-Speicher). Der Abgleich zwischen PC, Tablet und Handy kommt mit Supabase.
+
+Der Datenspeicher (`js/store.js`) hat dafür schon einen Anschluss (`AS.store.sync`).
+
+## Lokal ausprobieren
+
+Im Ordner ein Terminal öffnen und starten:
+
+```
+python -m http.server 8000
+```
+
+Dann im Browser `http://localhost:8000` öffnen.
+
+## Online stellen mit GitHub Pages
+
+1. Auf github.com ein neues Repository anlegen, z. B. `alltags-studio` (öffentlich).
+2. Alle Dateien aus diesem Ordner hochladen: „Add file“, dann „Upload files“, alles reinziehen und „Commit changes“ klicken.
+3. Unter **Settings, Pages** bei „Source“ den Punkt **Deploy from a branch** wählen, Branch `main`, Ordner `/ (root)`, dann **Save**.
+4. Nach etwa einer Minute ist die App unter `https://DEINNAME.github.io/alltags-studio/` erreichbar.
+
+Updates: Geänderte Dateien einfach erneut hochladen. Die App holt sich die neue Version beim nächsten Öffnen.
+
+## Installieren
+
+- **iPhone und iPad:** Die Adresse in **Safari** öffnen, auf „Teilen“ tippen und **Zum Home-Bildschirm** wählen.
+- **Windows:** Die Adresse in **Edge** oder Chrome öffnen, dann in der Adressleiste auf das App-Symbol klicken und „Installieren“ wählen.
+
+## Aufbau
+
+```
+index.html              Startseite
+manifest.webmanifest    App-Name, Symbol, Farben
+sw.js                   Offline-Modus
+css/app.css             Aussehen (Glas-Look, Raster, Handy und Tablet)
+js/icons.js             Symbole (Phosphor Icons, MIT-Lizenz)
+js/store.js             Datenspeicher
+js/sound.js             Töne
+js/ui.js                Bausteine (Seitenleiste, Fenster, Hinweise, Datum)
+js/aussehen.js          Looks, Hintergründe, Reihenfolge der Seiten
+js/figur.js             Figur, Stimme, Mitteilungen, Tastenkürzel, Wischen, eigene Schriften
+js/effekte.js           3D-Effekte, rollende Zahlen, Glanz, Seitenwechsel
+js/nox.js               Nox: Briefing, Vorschlagskarten, Befehle, Claude, Gedächtnis, Erinnerungen
+img/figur/              die 17 Posen als WebP
+js/app.js               Start und Navigation
+js/pages/heute.js       Heute-Seite mit Widgets und Begrüßung
+js/pages/kalender.js    Kalender
+js/pages/aufgaben.js    Aufgaben
+js/pages/journal.js     Journal
+js/pages/ausbildung.js  Ausbildung
+js/pages/sport.js       Sport
+js/pages/essen.js       Essen
+js/pages/ideen.js       Ideen
+js/pages/projekte.js    Projekte
+js/pages/geburtstage.js Geburtstage
+js/pages/archiv.js      Archiv
+js/pages/studio.js      Studio
+js/pages/platzhalter.js Seiten im Bau
+fonts/                  Archivo und Inter (SIL Open Font License)
+icons/                  App-Symbole
+```
+
+Kein Build-Schritt nötig: reines HTML, CSS und JavaScript. So lässt sich der Code auch in jedem anderen Werkzeug weiterbearbeiten.
+
+## Nächste Schritte
+
+1. Online stellen auf GitHub Pages
+2. Supabase: Anmeldung, Sync zwischen Geräten, Schlüssel sicher auf dem Server
+3. Benachrichtigungen auf dem Sperrbildschirm
+4. Später, wenn du magst: eigene Seiten mit Baukasten
