@@ -1503,3 +1503,15 @@ body.fenster-offen .nox{filter:blur(2px) brightness(.8);transition:filter .4s}
   .nb-figur{height:30vh}.nb-rechts{max-height:none}.nb-k{padding:12px 14px}.nb-k .nk-ic{width:40px;height:40px}
   .nb-fuss{left:16px;right:16px;justify-content:flex-end}
 }
+
+/* ===== Briefing-Start v0.16 ===== */
+.nox-buehne{animation-duration:calc(.9s*var(--tempo))}
+.nb-licht{position:absolute;left:50%;bottom:8%;width:min(46vw,560px);aspect-ratio:1;margin-left:calc(min(46vw,560px)/-2);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--akzent) 45%,transparent),color-mix(in srgb,var(--akzent) 12%,transparent) 60%,transparent);opacity:0;pointer-events:none;will-change:transform,opacity}
+.nox-buehne.da .nb-licht{opacity:1}
+.nb-figur img{position:relative;will-change:transform}
+.nb-kopf{display:none;flex-direction:column;gap:6px;margin-bottom:6px;perspective:800px}
+.nb-kopf.da{display:flex}
+.nb-kopf small{font-size:14px;color:var(--akzent-hell);font-weight:600}
+.nb-kopf h2{margin:0;font-family:Archivo,Inter,sans-serif;font-stretch:62%;text-transform:uppercase;font-size:clamp(36px,4.4vw,64px);line-height:.95;letter-spacing:.01em}
+.nb-kopf h2 span{display:inline-block;transform-origin:50% 100%}
+@media (max-width:760px){.nb-licht{width:60vw;margin-left:-30vw}.nb-kopf h2{font-size:34px}}

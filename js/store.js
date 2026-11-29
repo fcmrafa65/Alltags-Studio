@@ -26,9 +26,10 @@ window.AS = window.AS || {};
       begruessungAm: '',
       wetter: null, // { lat, lon, ort }
       claude: { key: '', modell: 'claude-haiku-5-5', limit: 30, zaehler: { datum: '', anzahl: 0 } },
+      gehirn: 'auto', openaiModell: 'gpt-4o-mini', // auto = Claude, wenn Schlüssel da, sonst OpenAI
       budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // Euro pro Monat, getrennt nach Claude und OpenAI-Stimme
       figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },
-      stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false },
+      stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false, anbieter: 'openai', el: { key: '', stimme: '', stimmeName: '', modell: 'eleven_flash_v2_5', stimmen: [] } },
       mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },
       bedienung: { kuerzel: true, wischen: true, haptik: true }
     },
@@ -36,7 +37,8 @@ window.AS = window.AS || {};
     widgetGroesse: { pc: {}, tablet: {}, handy: {} },
     nox: { versteckt: false, weckwort: false, vorlesen: true, text: false, openaiHoeren: true, briefing: true, woche: true, muster: true, gedaechtnis: [], verlauf: [], abgelehnt: [], briefingAm: '' },  // eigene Dateien liegen im Dateispeicher
     kategorien: KATEGORIEN,
-    termine: [],    // { id, titel, datum:'JJJJ-MM-TT', start:'HH:MM', ende:'HH:MM', kat }
+    termine: [],    // { id, titel, datum:'JJJJ-MM-TT', bis:'JJJJ-MM-TT' (mehrtägig), start:'HH:MM', ende:'HH:MM', kat }
+    tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
     aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
     geburtstage: [],// { id, name, tag:'MM-TT', jahr:null|JJJJ, gruppe }
     journal: {},    // { 'JJJJ-MM-TT': { getraenke:{ wasser:2 } } }

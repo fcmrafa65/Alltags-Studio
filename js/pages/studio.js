@@ -11,7 +11,7 @@
   const BEREICHE = [
     { gruppe: 'Gestaltung', liste: [['aussehen', 'Aussehen', 'palette', 'Looks, Farbe, Glas, Schrift'], ['hintergruende', 'Hintergründe', 'image', 'Pro Seite, eigene Fotos'], ['widgets', 'Widgets', 'squares-four', 'PC, Tablet und Handy getrennt'], ['seiten', 'Seiten', 'list', 'Reihenfolge, ein- und ausblenden'], ['bibliotheken', 'Bibliotheken', 'books', 'Schriften und Symbole']] },
     { gruppe: 'Figur', liste: [['figur', 'Nox und Stimme', 'user-sound', 'Assistent, Posen, OpenAI-Stimme']] },
-    { gruppe: 'Allgemein', liste: [['profil', 'Profil', 'user', 'Name und Begrüßung'], ['mitteilungen', 'Benachrichtigungen', 'bell', 'Termine, Aufgaben, Geburtstage'], ['bedienung', 'Bedienung', 'hand-pointing', 'Tastenkürzel, Wischen'], ['toene', 'Töne und Bewegung', 'speaker-high', 'Klicks, weniger Bewegung'], ['claude', 'Claude', 'sparkle', 'Schlüssel, Limit, Budget'], ['konto', 'Konto und Sync', 'cloud', 'Alle Geräte, Speicher'], ['daten', 'Daten', 'download-simple', 'Sichern, einspielen, zurücksetzen']] }
+    { gruppe: 'Allgemein', liste: [['profil', 'Profil', 'user', 'Name und Begrüßung'], ['mitteilungen', 'Benachrichtigungen', 'bell', 'Termine, Aufgaben, Geburtstage'], ['bedienung', 'Bedienung', 'hand-pointing', 'Tastenkürzel, Wischen'], ['toene', 'Töne und Bewegung', 'speaker-high', 'Klicks, weniger Bewegung'], ['claude', 'Gehirn von Nox', 'sparkle', 'Claude oder OpenAI, Budget'], ['konto', 'Konto und Sync', 'cloud', 'Alle Geräte, Speicher'], ['daten', 'Daten', 'download-simple', 'Sichern, einspielen, zurücksetzen']] }
   ];
   const ALLE = BEREICHE.flatMap(g => g.liste);
   const handy = () => innerWidth <= 760;
@@ -422,8 +422,11 @@
   }
   function pClaude() {
     const e = S.d.einstellungen, c = e.claude;
-    return kopf('Claude', 'Für Sprachsteuerung, Glückwünsche und die Figur. Die Anbindung kommt nach dem Design.') + `<div class="glas stp-k2">
-      <div class="feld"><label>API-Schlüssel (Anthropic Console)</label><input data-feld="key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${AS.esc(c.key)}"></div>
+    const g = e.gehirn || 'auto', aktiv = c.key && g !== 'openai' ? 'Claude' : e.stimme.key && g !== 'claude' ? 'OpenAI' : 'nur einfache Befehle';
+    return kopf('Gehirn von Nox', 'Damit Nox dich frei versteht und Änderungen übernimmt. Ohne Schlüssel versteht er nur einfache Befehle.') + `<div class="glas stp-k2">
+      <div class="feld"><label>Wer denkt für Nox</label><select data-feld="gehirn"><option value="auto" ${g === 'auto' ? 'selected' : ''}>Automatisch (Claude, sonst OpenAI)</option><option value="claude" ${g === 'claude' ? 'selected' : ''}>Claude Haiku</option><option value="openai" ${g === 'openai' ? 'selected' : ''}>OpenAI (gleicher Schlüssel wie die Stimme)</option></select><p class="mini" style="margin:6px 0 0">Gerade aktiv: <b>${aktiv}</b></p></div>
+      <div class="feld"><label>OpenAI-Modell fürs Denken</label><input data-feld="oamodell" value="${AS.esc(e.openaiModell || 'gpt-4o-mini')}"></div>
+      <div class="feld"><label>Claude-Schlüssel (Anthropic Console, optional)</label><input data-feld="key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${AS.esc(c.key)}"></div>
       <div class="zeile"><div class="feld"><label>Modell</label><input data-feld="modell" value="${AS.esc(c.modell)}"></div><div class="feld"><label>Anfragen pro Tag</label><input data-feld="limit" type="number" min="1" max="500" value="${c.limit}"></div></div>
       <div class="feld"><label>Budget pro Monat in Euro (Claude und Stimme zusammen)</label><input data-feld="budget" type="number" min="1" max="200" step="1" value="${e.budget.limit}"></div>
       <p class="mini" style="margin:0">Der Akku in der Seitenleiste zeigt beides: übrige Anfragen heute und wie viel vom Monatsbudget verbraucht ist. Später liegt der Schlüssel sicher bei Supabase statt im Gerät.</p></div>`;
@@ -524,6 +527,8 @@
     const t = e.target, f = t.dataset.feld, v = t.value;
     if (f === 'name') S.aendern(d => d.profil.name = v.trim() || 'Rafa', 'profil');
     if (f === 'key') S.aendern(d => d.einstellungen.claude.key = v.trim(), 'still');
+    if (f === 'gehirn') S.aendern(d => d.einstellungen.gehirn = v, 'still');
+    if (f === 'oamodell') S.aendern(d => d.einstellungen.openaiModell = v.trim() || 'gpt-4o-mini', 'still');
     if (f === 'modell') S.aendern(d => d.einstellungen.claude.modell = v.trim(), 'still');
     if (f === 'limit') S.aendern(d => d.einstellungen.claude.limit = Math.max(1, +v || 30), 'profil');
     if (f === 'budget') S.aendern(d => d.einstellungen.budget.limit = Math.max(1, +v || 5), 'profil');

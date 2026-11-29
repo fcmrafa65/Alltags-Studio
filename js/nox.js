@@ -170,25 +170,38 @@
     r.onend = () => { st.erkenner = null; st.panel.classList.remove('hoert'); st.el.classList.remove('hoert'); status('bereit'); const t = (fertig || inp.value).trim(); inp.value = ''; if (t) verarbeiten(t); else posieren('steht'); weckwortStarten(); };
     try { r.start(); } catch (x) { st.erkenner = null; }
   }
+  /* Mikrofon einmal pro Sitzung öffnen, nach 10 Minuten Ruhe wieder freigeben */
+  async function mikro() {
+    clearTimeout(st.stromZu);
+    if (st.strom && st.strom.getAudioTracks().some(t => t.readyState === 'live')) return st.strom;
+    st.strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    return st.strom;
+  }
+  function mikroSpaeterZu() { clearTimeout(st.stromZu); st.stromZu = setTimeout(() => { if (st.aufnahme) return; st.strom && st.strom.getTracks().forEach(t => t.stop()); st.strom = null; }, 10 * 60000); }
+  /* Wörter, die die Spracherkennung kennen soll */
+  function woerter() {
+    const namen = S.d.geburtstage.map(g => g.name).slice(0, 15), aufg = S.d.aufgaben.filter(a => !a.erledigt).map(a => a.titel).slice(0, 10), kats = (S.d.kategorien || []).map(k => k.name);
+    return ['Nox', 'Termin', 'Aufgabe', 'Einkaufsliste', 'Berufsschule', 'Amt', 'Training', 'Kalender', 'Journal'].concat(kats, namen, aufg).join(', ').slice(0, 800);
+  }
   /* Aufnahme bis zur Sprechpause, dann Text über OpenAI (gpt-4o-mini-transcribe) */
   async function hoerenOpenAI() {
     if (st.aufnahme) { st.aufnahme.stop(); return; }
     weckwortStopp();
-    let strom; try { strom = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { status('Mikrofon nicht erlaubt'); return; }
+    let strom; try { strom = await mikro(); } catch (e) { status('Mikrofon nicht erlaubt'); AS.hinweis('Bitte erlaube das Mikrofon für die App.'); return; }
     const typ = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(strom, typ ? { mimeType: typ } : {}), teile = []; st.aufnahme = rec;
-    const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser(); ctx.createMediaStreamSource(strom).connect(an); an.fftSize = 512;
+    const ctx = st.actx || (st.actx = new (window.AudioContext || window.webkitAudioContext)()); if (ctx.state === 'suspended') ctx.resume(); const an = ctx.createAnalyser(), quelle = ctx.createMediaStreamSource(strom); quelle.connect(an); an.fftSize = 512;
     const daten = new Uint8Array(an.fftSize); let gesprochen = false, stillSeit = 0; const start = Date.now();
     st.panel.classList.add('hoert'); st.el.classList.add('hoert'); posieren('hoert'); status('hört zu …'); AS.ton('auf');
     const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000)) rec.stop(); else requestAnimationFrame(pruefen); };
     rec.ondataavailable = e => e.data.size && teile.push(e.data);
     rec.onstop = async () => {
-      st.aufnahme = null; strom.getTracks().forEach(t => t.stop()); ctx.close(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
+      st.aufnahme = null; try { quelle.disconnect(); } catch (x) { } mikroSpaeterZu(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
       const dauer = (Date.now() - start) / 1000;
       if (!gesprochen) { status('bereit'); posieren('steht'); weckwortStarten(); return; }
       status('verstehe …'); posieren('denkt');
       const blob = new Blob(teile, { type: rec.mimeType || 'audio/webm' }), fd = new FormData();
-      fd.append('file', blob, 'sprache.' + ((rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm')); fd.append('model', 'gpt-4o-mini-transcribe'); fd.append('language', 'de');
+      fd.append('file', blob, 'sprache.' + ((rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm')); fd.append('model', 'gpt-4o-mini-transcribe'); fd.append('language', 'de'); fd.append('prompt', woerter());
       try {
         const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + E().stimme.key }, body: fd });
         if (!r.ok) throw new Error(r.status);
@@ -312,27 +325,56 @@
     if (!st.el || !E().figur.an || st.buehne) return;
     panelZu(); blaseZu();
     const bu = document.createElement('div'); bu.className = 'nox-buehne'; st.buehne = bu;
-    bu.innerHTML = `<div class="nb-figur"><img src="${AS.pose(P.brett)}" alt=""><i></i></div><div class="nb-rechts"><div class="nb-liste"></div><div class="nb-vor"></div></div>
+    bu.innerHTML = `<div class="nb-figur"><b class="nb-licht"></b><img src="${AS.pose(P.brett)}" alt=""><i></i></div><div class="nb-rechts"><div class="nb-kopf"><small></small><h2></h2></div><div class="nb-liste"></div><div class="nb-vor"></div></div>
       <div class="nb-fuss"><button class="btn" data-nb="ueberspringen">Überspringen</button><button class="btn" data-nb="text">${AS.i('chat-circle-text')}Text</button></div>`;
     document.body.appendChild(bu); st.auftritt = true; st.el.hidden = true;
-    const img = AS.$('.nb-figur img', bu), liste = AS.$('.nb-liste', bu);
+    const img = AS.$('.nb-figur img', bu), liste = AS.$('.nb-liste', bu), kopf = AS.$('.nb-kopf', bu), figur = img.parentNode;
     bu.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; if (b.dataset.nb === 'ueberspringen') { AS.ton('zu'); buehneZu(); } if (b.dataset.nb === 'text') { bu.classList.toggle('mit-text'); AS.ton('klick'); } };
     if (N().text) bu.classList.add('mit-text');
     const bild = id => { img.src = AS.pose(id); };
-    if (tempo() === 1) { img.parentNode.animate([{ transform: 'translateX(-40vw)' }, { transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.3,.8,.3,1)' }); let f = 0; const takt = setInterval(() => bild(LAUF[f++ % 4]), 160); await new Promise(r => setTimeout(r, 1100)); clearInterval(takt); }
-    bild(P.brett); bu.classList.add('da');
-    const punkte = briefingPunkte(art || 'tag');
+    const warte = ms => new Promise(r => setTimeout(r, ms));
+    const punkte = briefingPunkte(art || 'tag'), gruss = punkte[0] && punkte[0].typ === 'gruss' ? punkte.shift() : null;
+    const bewegt = tempo() === 1;
+    /* 1. Licht geht an, Nox läuft gemütlich herein */
+    if (bewegt) {
+      AS.$('.nb-licht', bu).animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+      await warte(350);
+      const lauf = figur.animate([{ transform: 'translateX(-46vw)' }, { transform: 'translateX(-6vw)', offset: .85 }, { transform: 'none' }], { duration: 2300, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'both' });
+      img.animate([{ translate: '0 0' }, { translate: '0 -2.2%' }, { translate: '0 0' }], { duration: 340, iterations: 6, easing: 'ease-in-out' });
+      let f = 0; const takt = setInterval(() => bild(LAUF[f++ % 4]), 170);
+      await lauf.finished.catch(() => { }); clearInterval(takt); lauf.commitStyles && lauf.cancel();
+      if (st.buehne !== bu) return;
+      bild(P.steht);
+      img.animate([{ transform: 'scale(1.04,.95)' }, { transform: 'scale(.98,1.03)', offset: .5 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.3,.8,.3,1)' });
+      await warte(380);
+    }
+    bild(P.winkt); bu.classList.add('da');
+    /* 2. Begrüßung Wort für Wort */
+    if (gruss) {
+      AS.$('small', kopf).textContent = gruss.info || '';
+      AS.$('h2', kopf).innerHTML = gruss.titel.split(' ').map((w, i) => `<span style="--i:${i}">${AS.esc(w)}</span>`).join(' ');
+      kopf.classList.add('da');
+      if (bewegt) {
+        AS.$$('h2 span', kopf).forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(.5em) rotateX(-70deg)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 760, delay: 180 + i * 150, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' }));
+        AS.$('small', kopf).animate([{ opacity: 0, letterSpacing: '.3em' }, { opacity: 1, letterSpacing: '0' }], { duration: 900, delay: 100, easing: 'ease-out', fill: 'both' });
+      }
+      await sagen(gruss.text, { verlauf: false, bleibt: true });
+      await warte(bewegt ? 450 : 100);
+    }
     for (const [i, pt] of punkte.entries()) {
       if (st.buehne !== bu) return;
       const [ic, f] = PUNKT_IC[pt.typ] || PUNKT_IC.gruss, k = document.createElement('div');
       k.className = 'nb-k nb-' + pt.typ + (pt.warn ? ' warn' : ''); k.style.setProperty('--c', f);
       k.innerHTML = `<span class="nk-ic" style="--c:${f}">${AS.i(ic)}</span><span class="nb-t"><b>${AS.esc(pt.titel)}</b>${pt.info ? `<span>${AS.esc(pt.info)}</span>` : ''}<em>${AS.esc(pt.text)}</em></span>`;
       liste.appendChild(k);
-      if (tempo() === 1) k.animate([{ opacity: 0, transform: 'perspective(900px) translateX(60px) translateZ(-160px) rotateY(-35deg)' }, { opacity: 1, transform: 'perspective(900px) translateX(-4px) rotateY(3deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      if (bewegt) {
+        k.animate([{ opacity: 0, transform: 'perspective(900px) translate3d(80px,10px,-220px) rotateY(-40deg)' }, { opacity: 1, transform: 'perspective(900px) translate3d(-6px,0,0) rotateY(4deg)', offset: .65 }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)' });
+        AS.$('.nk-ic', k).animate([{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.15) rotate(6deg)', offset: .7 }, { transform: 'none' }], { duration: 700, delay: 260, easing: 'cubic-bezier(.3,1.4,.4,1)', fill: 'backwards' });
+      }
       AS.$$('.nb-k', liste).forEach(x => x.classList.toggle('aktiv', x === k));
-      bild(i === 0 ? P.winkt : pt.typ === 'persoenlich' ? P.daumen : pt.typ === 'geburtstag' ? P.staunt : P.zeigtR);
+      bild(pt.typ === 'persoenlich' ? P.daumen : pt.typ === 'geburtstag' ? P.staunt : pt.typ === 'leer' ? P.steht : i % 2 ? P.zeigtR : P.brett);
       await sagen(pt.text, { verlauf: false, bleibt: true });
-      await new Promise(r => setTimeout(r, 250));
+      await warte(bewegt ? 420 : 120);
     }
     if (st.buehne !== bu) return;
     AS.$$('.nb-k', liste).forEach(x => x.classList.remove('aktiv'));
@@ -350,11 +392,12 @@
   function datumText(iso) { if (!iso) return ''; const t = Z.tageBis(iso); return t === 0 ? 'heute' : t === 1 ? 'morgen' : t === -1 ? 'gestern' : Z.kurz(iso); }
   function kartenInhalt(k) {
     const [ic, typName, f] = TYP[k.typ] || TYP.aufgabe;
-    const info = k.typ === 'termin' ? `${datumText(k.datum)}${k.start ? ' · ' + k.start + (k.ende ? ' bis ' + k.ende : '') : ' · ganztägig'}` : k.typ === 'aufgabe' ? (k.faellig ? 'fällig ' + datumText(k.faellig) : 'ohne Datum') : k.typ === 'einkauf' ? (AS.einkaufKat ? AS.einkaufKat(k.titel) : 'Einkaufsliste') : 'als erledigt markieren';
+    const kn = k.kat && S.d.kategorien.find(x => x.id === k.kat);
+    const info = k.typ === 'termin' ? `${datumText(k.datum)}${k.bis ? ' bis ' + datumText(k.bis) : ''}${k.start ? ' · ' + k.start + (k.ende ? ' bis ' + k.ende : '') : ' · ganztägig'}${kn ? ' · ' + kn.name : ''}` : k.typ === 'aufgabe' ? (k.faellig ? 'fällig ' + datumText(k.faellig) : 'ohne Datum') + (k.zeit ? ' · Erinnerung ' + k.zeit : '') + (kn ? ' · ' + kn.name : '') : k.typ === 'einkauf' ? (AS.einkaufKat ? AS.einkaufKat(k.titel) : 'Einkaufsliste') : 'als erledigt markieren';
     return `<span class="nk-ic" style="--c:${f}">${AS.i(ic)}</span><span class="nk-t"><small>${typName}</small><b>${AS.esc(k.titel)}</b><span>${AS.esc(info)}</span>${k.grund ? `<em>${AS.esc(k.grund)}</em>` : ''}</span><span class="nk-a"><button class="rund" data-nk-ed title="Ändern">${AS.i('pencil-simple')}</button><button class="rund" data-nk-weg title="Weglassen">${AS.i('x')}</button></span>`;
   }
   function kartenRueckseite(k) {
-    return `<label>Titel<input data-f="titel" value="${AS.esc(k.titel)}"></label>${k.typ === 'termin' ? `<div class="nk-z"><label>Datum<input type="date" data-f="datum" value="${k.datum || ''}"></label><label>Beginn<input type="time" data-f="start" value="${k.start || ''}"></label><label>Ende<input type="time" data-f="ende" value="${k.ende || ''}"></label></div>` : k.typ === 'aufgabe' ? `<label>Fällig<input type="date" data-f="faellig" value="${k.faellig || ''}"></label>` : ''}<button class="btn klein voll" data-nk-ok>${AS.i('check')}Übernehmen</button>`;
+    return `<label>Titel<input data-f="titel" value="${AS.esc(k.titel)}"></label>${k.typ === 'termin' ? `<div class="nk-z"><label>Datum<input type="date" data-f="datum" value="${k.datum || ''}"></label><label>Beginn<input type="time" data-f="start" value="${k.start || ''}"></label><label>Ende<input type="time" data-f="ende" value="${k.ende || ''}"></label><label>Bis (mehrtägig)<input type="date" data-f="bis" value="${k.bis || ''}"></label></div>` : k.typ === 'aufgabe' ? `<div class="nk-z"><label>Fällig<input type="date" data-f="faellig" value="${k.faellig || ''}"></label><label>Erinnerung<input type="time" data-f="zeit" value="${k.zeit || ''}"></label></div>` : ''}<button class="btn klein voll" data-nk-ok>${AS.i('check')}Übernehmen</button>`;
   }
   function kartenZeigen(liste, text, ziel) {
     st.karten = liste.map(k => Object.assign({ id: S.id() }, k));
@@ -409,8 +452,8 @@
     const neu = { termine: [], aufgaben: [] }, ziele = [];
     S.aendern(d => {
       st.karten.forEach(k => {
-        if (k.typ === 'termin') { const t = { id: S.id(), titel: k.titel, datum: k.datum || Z.heute(), start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), kat: k.kat || ((AS.terminLesen && AS.terminLesen(k.titel).kat) || 'privat') }; d.termine.push(t); neu.termine.push(t.id); }
-        if (k.typ === 'aufgabe') { const f = k.faellig || null, t = Z.heute(), sp = !f ? 'woche' : f <= t ? 'heute' : Z.tageBis(f) <= 7 ? 'woche' : 'spaeter'; const a = { id: S.id(), titel: k.titel, faellig: f, spalte: sp, erledigt: false, teile: [], notiz: '' }; d.aufgaben.push(a); neu.aufgaben.push(a.id); }
+        if (k.typ === 'termin') { const t = { id: S.id(), titel: k.titel, datum: k.datum || Z.heute(), start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), kat: k.kat || ((AS.terminLesen && AS.terminLesen(k.titel).kat) || 'privat') }; if (k.bis && k.bis > t.datum) t.bis = k.bis; d.termine.push(t); neu.termine.push(t.id); }
+        if (k.typ === 'aufgabe') { const f = k.faellig || null, t = Z.heute(), sp = !f ? 'woche' : f <= t ? 'heute' : Z.tageBis(f) <= 7 ? 'woche' : 'spaeter'; const a = { id: S.id(), titel: k.titel, faellig: f, spalte: sp, erledigt: false, teile: [], notiz: '', kat: k.kat || (AS.aufgabeKat ? AS.aufgabeKat(k.titel) : null), erinnerung: k.zeit ? { datum: f || t, zeit: k.zeit } : '' }; d.aufgaben.push(a); neu.aufgaben.push(a.id); }
         if (k.typ === 'erledigt') { const a = d.aufgaben.find(x => x.id === k.aufgabeId); if (a) { a.erledigt = true; a.erledigtAm = Z.heute(); } }
       });
     }, 'alles-still');
@@ -434,18 +477,93 @@
   }
 
   /* Sprache während Karten offen sind: bestätigen, abwählen, ändern */
+  /* Antworten auf offene Karten: bestätigen, verwerfen, einzelne weglassen oder ändern */
+  const JA = /^(ja|jo|jap|jup|yes|passt|ok|okay|genau|eintragen|trag (sie |es |das |die |alle )?ein|mach (das|mal|so)|bestätig\w*|alles klar|super|perfekt|gerne|gern|richtig|stimmt|so ist gut)\b/;
+  const NEIN = /^(nein|nee|ne|nö|abbrechen|lass (es|das|mal)|doch nicht|vergiss es|nichts|stopp?)\b/;
+  const FUELL = /^(ja|jo|jap|jup|yes|passt|ok|okay|genau|eintragen|trag|ein|sie|es|das|die|alle|alles|mach|mal|so|bestätig\w*|klar|super|perfekt|gerne|gern|richtig|stimmt|ist|gut|bitte|danke|dankeschön|nox|prima|top|cool|sehr|schön|einfach|jetzt|beide|dann|und)$/;
+  const zweistellig = (h, m) => String(Math.min(23, +h)).padStart(2, '0') + ':' + String(Math.min(59, +(m || 0))).padStart(2, '0');
+  function uhrzeitWort(t) { // "halb 8" -> 07:30, "viertel nach 7" -> 07:15, "viertel vor 8" -> 07:45
+    let m;
+    if ((m = t.match(/halb\s+(\d{1,2})/))) return zweistellig(+m[1] - 1, 30);
+    if ((m = t.match(/viertel nach\s+(\d{1,2})/))) return zweistellig(m[1], 15);
+    if ((m = t.match(/viertel vor\s+(\d{1,2})/))) return zweistellig(+m[1] - 1, 45);
+    return null;
+  }
+  function aenderungenLesen(l) {
+    const a = {}; let m;
+    // Alte Werte nach "statt/anstatt/nicht" ignorieren
+    let t = ' ' + l.replace(/(statt|anstatt|nicht mehr|nicht)\s+(um\s+|am\s+)?(\d{1,2}([:.]\d{2})?(\s*uhr)?|heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d{1,2}\.\d{1,2}\.?)/g, ' ') + ' ';
+    if ((m = t.match(/(?:von|ab)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr\s*)?(?:bis|-)\s*(\d{1,2})(?:[:.](\d{2}))?/))) { a.start = zweistellig(m[1], m[2]); a.ende = zweistellig(m[3], m[4]); }
+    else {
+      const w = uhrzeitWort(t);
+      if (w) a.start = w;
+      else if ((m = t.match(/(?:^|\s)(?!bis\s)(?:\b(?:auf|um|zu|ab|gegen|so um|sondern|lieber|eher)\b)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*uhr/)) && !/bis\s+\d{1,2}([:.]\d{2})?\s*uhr/.test(t.slice(Math.max(0, m.index - 4), m.index + m[0].length))) a.start = zweistellig(m[1], m[2]);
+      else if ((m = t.match(/\b(?:auf|um|gegen|ab)\s+(\d{1,2})(?:[:.](\d{2}))?(?=\s|$)(?!\s*\.)/)) && !/\d{1,2}\.\d{1,2}/.test(m[0])) a.start = zweistellig(m[1], m[2]);
+      if ((m = t.match(/bis\s+(\d{1,2})(?:[:.](\d{2}))?\s*uhr/))) a.ende = zweistellig(m[1], m[2]);
+    }
+    if ((m = t.match(/(?:dauert|für)\s+(\d)\s*stunden?/))) a.dauer = +m[1];
+    if ((m = t.match(/(?:ganztägig|ganzen tag|ohne uhrzeit)/))) { a.start = ''; a.ende = ''; }
+    if (/(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|nächste woche|\d{1,2}\.\d{1,2}|\d{1,2}\.\s*(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember))/.test(t) && AS.terminLesen) {
+      const tl = t.replace(/bis\s+(zum\s+|einschließlich\s+)?\S+\s*$/, ' ').replace(/\b(sondern|sonst|so|um\s+\d{1,2}([:.]\d{2})?(\s*uhr)?)\b/g, ' ');
+      if (/(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|nächste woche|\d{1,2}\.\d{1,2}|\d{1,2}\.\s*[a-zä]{3,})/.test(tl)) { const r = AS.terminLesen(' ' + tl + ' '); if (r.datum) a.datum = r.datum; }
+    }
+    if ((m = t.match(/bis (?:zum |einschließlich )?(\d{1,2}\.\d{1,2}\.?(?:\d{2,4})?|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?!\s*\d|\s*uhr)/)) && AS.terminLesen) { const r = AS.terminLesen(' ' + m[1] + ' '); if (r.datum) a.bis = r.datum; }
+    if ((m = l.match(/(?:nenn (?:es|ihn|sie|das|den termin|die aufgabe)|der titel (?:ist|soll)|titel|heißt|heisst|umbenennen in|benenn \w+ um in)\s*:?\s*[„"]?(.+?)[“"]?$/))) a.titel = gross(m[1].replace(/\s+(heißen|sein)$/, '').trim());
+    return a;
+  }
+  function kartenZiele(l) {
+    if (/\b(alle|beide|jeweils|überall|jede)\b/.test(l)) return st.karten.slice();
+    const ord = ORDNUNG.findIndex(o => l.includes(o)); if (ord >= 0) return st.karten[ord] ? [st.karten[ord]] : [];
+    const nr = l.match(/\b(?:nummer|karte)\s*([1-6])\b/); if (nr) return st.karten[+nr[1] - 1] ? [st.karten[+nr[1] - 1]] : [];
+    const titel = st.karten.filter(k => norm(k.titel).split(' ').some(w => w.length > 3 && norm(l).includes(w)));
+    if (titel.length && titel.length < st.karten.length) return titel;
+    // Gleicher Titel (z. B. "jeden Montag"): Änderung gilt für alle
+    if (st.karten.every(k => k.titel === st.karten[0].titel)) return st.karten.slice();
+    return [st.karten[0]];
+  }
+  function aenderungAnwenden(k, a) {
+    if (a.titel) k.titel = a.titel;
+    if (k.typ === 'termin') {
+      if (a.datum) { const diff = k.bis && k.datum ? Z.tageBis(k.bis) - Z.tageBis(k.datum) : 0; k.datum = a.datum; if (diff) k.bis = Z.plusTage(a.datum, diff); }
+      if (a.bis) k.bis = a.bis > (k.datum || '') ? a.bis : '';
+      if ('start' in a) { const dauer = k.start && k.ende ? minuten(k.ende) - minuten(k.start) : 60; k.start = a.start; k.ende = a.ende !== undefined ? a.ende : a.start ? plusMin(a.start, dauer > 0 ? dauer : 60) : ''; }
+      else if (a.ende) k.ende = a.ende;
+      if (a.dauer && k.start) k.ende = plusMin(k.start, a.dauer * 60);
+    }
+    if (k.typ === 'aufgabe' && a.datum) k.faellig = a.datum;
+    if (k.typ === 'aufgabe' && a.start) k.zeit = a.start;
+    delete k.grund;
+  }
+  const minuten = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const plusMin = (hm, n) => { const t = Math.min(23 * 60 + 59, minuten(hm) + n); return zweistellig(Math.floor(t / 60), t % 60); };
+  function zusammenfassen(k) { return k.typ === 'termin' ? `${k.titel}, ${datumText(k.datum)}${k.bis ? ' bis ' + datumText(k.bis) : ''}${k.start ? ', ' + uhr(k.start) : ''}` : k.titel; }
+  /* Rückgabe: true = erledigt, 'claude' = Claude soll es machen, false = kein Kartenbefehl */
   function kartenBefehl(l) {
-    if (/^(ja|jo|jap|passt|ok|okay|genau|eintragen|trag (sie |es |das )?ein|mach (das|mal)|bestätig|alles klar|super|perfekt|gerne)\b/.test(l)) { eintragen(); return true; }
-    if (/^(nein|nee|ne|abbrechen|lass (es|das|mal)|doch nicht|vergiss es|nichts)\b/.test(l)) { kartenEnde('Okay, dann lassen wir das.'); return true; }
-    const ord = ORDNUNG.findIndex(o => l.includes(o)), nr = ord >= 0 ? ord : (l.match(/\b([1-6])\b/) ? +l.match(/\b([1-6])\b/)[1] - 1 : -1);
-    if (/(nicht|weg|raus|streich|weglassen|lass .* weg|ohne)/.test(l) && (nr >= 0 || st.karten.length === 1)) { const k = st.karten[nr >= 0 ? nr : 0]; if (k) { karteWeg(k.id); sagen('Okay, den lasse ich weg.', { dauer: 1800 }); return true; } }
-    if (/(änder|aender|mach|stell|verschieb|lieber|besser)/.test(l)) {
-      const k = st.karten[nr >= 0 ? nr : 0]; if (!k) return false;
-      const neuTermin = AS.terminLesen ? AS.terminLesen(' ' + l + ' ') : {};
-      let geaendert = false;
-      const zeit = l.match(/(?:auf|um|zu)\s+(\d{1,2})(?:[:.](\d{2}))?\s*uhr/); if (zeit && k.typ === 'termin') { k.start = String(+zeit[1]).padStart(2, '0') + ':' + (zeit[2] || '00'); k.ende = plusStunde(k.start); geaendert = true; }
-      if (/(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d{1,2}\.\d{1,2})/.test(l) && neuTermin.datum) { if (k.typ === 'termin') k.datum = neuTermin.datum; if (k.typ === 'aufgabe') k.faellig = neuTermin.datum; geaendert = true; }
-      if (geaendert) { delete k.grund; karteAktualisieren(k, true); posieren('daumen'); sagen('So besser?', { dauer: 1800, danach: () => posieren('zeigtL') }); return true; }
+    const ja = JA.test(l), nein = NEIN.test(l);
+    const rest = l.replace(JA, '').replace(NEIN, '').replace(/^[\s,]*(aber|nur|doch|bitte|und)?[\s,]*/, '').trim();
+    const nurFuell = !rest || rest.split(/[\s,]+/).every(w => !w || FUELL.test(w));
+    // Einzelne Karte weglassen
+    if (/(nicht|weg|raus|streich|weglassen|lass .* weg|ohne|lösch)/.test(rest || l) && !/(uhr|statt|sondern|\d)/.test(rest || l)) {
+      const ziele = kartenZiele(rest || l);
+      if (ziele.length && ziele.length < st.karten.length || st.karten.length === 1) { ziele.forEach(k => karteWeg(k.id)); if (!st.karten.length) return true; sagen(ziele.length > 1 ? 'Okay, die lasse ich weg.' : 'Okay, die lasse ich weg. Der Rest passt?', { dauer: 2000 }); return true; }
+    }
+    // Änderung, auch in "Ja, aber ..." oder "Nein, um 19 Uhr"
+    const a = aenderungenLesen(rest || l);
+    if (Object.keys(a).length) {
+      const ziele = kartenZiele(rest || l);
+      ziele.forEach(k => { aenderungAnwenden(k, a); karteAktualisieren(k, true); });
+      posieren('daumen');
+      const z = ziele.length === 1 ? zusammenfassen(ziele[0]) : `${ziele.length} Karten angepasst`;
+      sagen(`Okay: ${z}. Passt es so?`, { dauer: 2600, danach: () => posieren('zeigtL') });
+      return true;
+    }
+    if (ja && nurFuell) { eintragen(); return true; }
+    if (nein && nurFuell) { kartenEnde('Okay, dann lassen wir das.'); return true; }
+    // Klingt nach Änderung, ist aber lokal nicht lesbar
+    if (ja || nein || /(änder|aender|verschieb|lieber|besser|statt|sondern|doch|eigentlich|korrigier|falsch|anders|heißen|später|früher|eher|dazu|noch ein|auch noch)/.test(l)) {
+      if (gehirn()) return 'claude';
+      if (/(später|früher)/.test(l)) { const n = /später/.test(l) ? 60 : -60; const ziele = kartenZiele(l).filter(k => k.start); if (ziele.length) { ziele.forEach(k => { k.start = plusMin(k.start, n); k.ende = k.ende ? plusMin(k.ende, n) : plusMin(k.start, 60); karteAktualisieren(k, true); }); sagen('Eine Stunde ' + (n > 0 ? 'später' : 'früher') + '. Passt es so?', { dauer: 2200 }); return true; } }
+      posieren('denkt'); sagen('Das habe ich nicht ganz verstanden. Sag zum Beispiel „um 19 Uhr“, „am Freitag“ oder „nenn es Training“. Oder tipp auf den Stift.', { mitText: true, dauer: 5000 }); return true;
     }
     return false;
   }
@@ -456,7 +574,7 @@
   function seiteAus(l) { for (const [id, w] of Object.entries(SEITEN)) if (w.some(x => new RegExp('\\b' + x + (x.length > 5 ? '' : '\\b')).test(l))) return id; return null; }
   function datumAus(l) { if (!AS.terminLesen) return null; const r = AS.terminLesen(' ' + l + ' '); return /(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\bmo\b|\bdi\b|\bmi\b|\bdo\b|\bfr\b|\bsa\b|\bso\b|\d{1,2}\.\d{1,2})/.test(l) ? r.datum : null; }
   function aufgabeFinden(text) { const n = norm(text); let best = null, punkte = 0; S.d.aufgaben.filter(a => !a.erledigt).forEach(a => { const w = norm(a.titel).split(' ').filter(x => x.length > 2), p = w.filter(x => n.includes(x)).length / Math.max(1, w.length); if (p > punkte) { punkte = p; best = a; } }); return punkte >= .5 ? best : null; }
-  function lokal(text) {
+  function lokal(text, nurSchnell) {
     const l = text.toLowerCase().replace(/[!?.]+$/g, '').replace(/^(nox|hey nox)[, ]+/, '').trim();
     if (/^(nox,? )?(pause|versteck dich|geh weg|sei (mal )?ruhig|ruhe)$/.test(l)) { verstecken(); return true; }
     if (/^(komm (zurück|her|raus)|zeig dich)$/.test(l)) { zeigen(); return true; }
@@ -478,11 +596,6 @@
     // Zurück
     if (/^(geh |bitte )?zurück$/.test(l)) { history.back(); posieren('zeigtL'); return true; }
     if (/zurück (zu|zur|nach) heute/.test(l)) { location.hash = '#/heute'; sagen('Zurück auf Heute.', { dauer: 1600 }); return true; }
-    // Einkauf per Zuruf
-    if ((m = l.match(/^(.+?)\s+(ist|sind)\s+(alle|leer|aus|aufgebraucht)$/)) || (m = l.match(/^(?:setz|schreib|pack|tu|pack mir)\s+(.+?)\s+auf (?:die |meine )?(?:einkaufs)?liste$/)) || (m = l.match(/^(?:wir brauchen|ich brauche|kauf|kaufen)\s+(?:noch\s+)?(.+)$/))) {
-      const sachen = m[1].split(/\s*(?:,| und )\s*/).map(x => gross(ohneArtikel(x))).filter(Boolean);
-      kartenZeigen(sachen.map(x => ({ typ: 'einkauf', titel: x })), sachen.length > 1 ? 'Kommt alles auf die Einkaufsliste?' : `${sachen[0]} auf die Einkaufsliste?`); return true;
-    }
     // Abhaken
     if ((m = l.match(/^(.+?)\s+(ist|sind|hab ich|habe ich)\s+(erledigt|fertig|gemacht|abgehakt)$/)) || (m = l.match(/^(?:hak|hake)\s+(.+?)\s+ab$/)) || (m = l.match(/^(.+?)\s+abhaken$/))) {
       const a = aufgabeFinden(m[1]); if (a) { kartenZeigen([{ typ: 'erledigt', titel: a.titel, aufgabeId: a.id }], `„${a.titel}“ abhaken?`); return true; }
@@ -500,6 +613,12 @@
       const s = seiteAus(l); if (s) { location.hash = '#/' + s; posieren('zeigtL'); sagen(`Bitte schön, ${AS.alleSeiten().find(x => x[0] === s)?.[1] || s}.`, { dauer: 1600, danach: () => posieren(st.offen ? 'steht' : 'sitzt') }); return true; }
       const a = aufgabeFinden(l.replace(/^(zeig|öffne|oeffne)\s+(mir\s+)?/, '')); if (a) { location.hash = '#/aufgaben'; setTimeout(() => zeigenAuf(document.querySelector(`[data-id="${a.id}"]`)), 650); sagen(`Hier ist „${a.titel}“.`, { dauer: 2000 }); return true; }
     }
+    if (nurSchnell) return false;
+    // Einkauf per Zuruf
+    if ((m = l.match(/^(.+?)\s+(ist|sind)\s+(alle|leer|aus|aufgebraucht)$/)) || (m = l.match(/^(?:setz|schreib|pack|tu|pack mir)\s+(.+?)\s+auf (?:die |meine )?(?:einkaufs)?liste$/)) || (m = l.match(/^(?:wir brauchen|ich brauche|kauf|kaufen)\s+(?:noch\s+)?(.+)$/))) {
+      const sachen = m[1].split(/\s*(?:,| und )\s*/).map(x => gross(ohneArtikel(x))).filter(Boolean);
+      kartenZeigen(sachen.map(x => ({ typ: 'einkauf', titel: x })), sachen.length > 1 ? 'Kommt alles auf die Einkaufsliste?' : `${sachen[0]} auf die Einkaufsliste?`); return true;
+    }
     // Aufgabe
     if ((m = l.match(/^(?:erinner(?:e)? mich(?: daran)?,?\s*(?:dass ich\s+|an\s+)?|ich muss(?: noch)?\s+|aufgabe:?\s+|neue aufgabe:?\s+|nicht vergessen:?\s+|todo:?\s+)(.+)/))) {
       let rest = ' ' + m[1] + ' '; const d = datumAus(rest);
@@ -508,13 +627,19 @@
       kartenZeigen([{ typ: 'aufgabe', titel, faellig: d || null }], `Soll ich „${titel}“ als Aufgabe eintragen?`); return true;
     }
     // Termin
-    if (/(trag|termin|eintragen|plan mir|notier|jeden|jede woche)/.test(l) && AS.terminLesen) {
+    if (/(trag|termin|eintragen|plan mir|notier|jeden|jede woche|urlaub|lehrgang|reise|bin vom|bin von)/.test(l) && AS.terminLesen) {
       const jeden = l.match(/jede[nr]?\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)/);
       const sauber = ' ' + text.replace(/^(bitte\s+)?(trag|notier|plan)\w*\s+(mir|uns)?\s*/i, '').replace(/\s(ein|eintragen)[.!]?$/i, '').replace(/\b(einen|einen termin|termin|bitte|am)\b/gi, ' ').replace(/jede[nr]?\s+/i, '') + ' ';
-      const t = AS.terminLesen(sauber); if (!t.titel || t.titel.length < 2) return false;
+      // Mehrtägig: "vom 22.12. bis 28.12." oder "von Montag bis Freitag"
+      const TAGW = '\\d{1,2}\\.\\d{1,2}\\.?(?:\\d{2,4})?|\\d{1,2}\\.\\s*(?:januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|heute|morgen';
+      const spanne = sauber.match(new RegExp('\\s(?:vom|von|ab)\\s+(?:dem\\s+)?(' + TAGW + ')\\s*(?:bis|-)\\s*(?:zum\\s+|einschließlich\\s+)?(' + TAGW + ')', 'i'));
+      let bis = '', vonD = '';
+      if (spanne) { vonD = AS.terminLesen(' ' + spanne[1] + ' ').datum; bis = AS.terminLesen(' ' + spanne[2] + ' ').datum; if (bis && vonD && bis < vonD) bis = Z.plusTage(bis, 7); }
+      const t = AS.terminLesen(spanne ? sauber.replace(spanne[0], ' ') : sauber); if (!t.titel || t.titel.length < 2) return false;
+      if (spanne && vonD) { t.datum = vonD; t.bis = bis > vonD ? bis : ''; if (!/\d{1,2}\s*uhr|\d{1,2}:\d{2}/i.test(sauber.replace(spanne[0], ' '))) { t.start = ''; t.ende = ''; } }
       t.titel = gross(ohneArtikel(t.titel.replace(/\s+(ein|eintragen)$/i, '')));
       if (jeden) { const karten = [0, 1, 2, 3].map(w => ({ typ: 'termin', titel: t.titel, datum: Z.plusTage(t.datum, 7 * w), start: t.start, ende: t.ende, kat: t.kat })); kartenZeigen(karten, `${t.titel} für die nächsten 4 ${gross(jeden[1])}e. Passt das?`); return true; }
-      kartenZeigen([{ typ: 'termin', titel: t.titel, datum: t.datum, start: t.start, ende: t.ende, kat: t.kat }], 'So eintragen?'); return true;
+      kartenZeigen([{ typ: 'termin', titel: t.titel, datum: t.datum, bis: t.bis || '', start: t.start, ende: t.ende, kat: t.kat }], t.bis ? `${t.titel} vom ${Z.kurz(t.datum)} bis ${Z.kurz(t.bis)}. So eintragen?` : 'So eintragen?'); return true;
     }
     return false;
   }
@@ -527,7 +652,9 @@
   /* ---------- Claude Haiku ---------- */
   const PREIS = { ein: 0.10 / 1e6, aus: 0.50 / 1e6 }; // US-Dollar pro Token laut Anthropic (Prompts bis 100.000 Token)
   const WERKZEUGE = [
-    { name: 'vorschlagen', description: 'Schlägt Rafa Einträge als Karten vor. Er bestätigt sie selbst. Bei Änderungen an offenen Karten die komplette neue Liste mit ersetzen=true senden.', input_schema: { type: 'object', properties: { ersetzen: { type: 'boolean' }, karten: { type: 'array', items: { type: 'object', properties: { typ: { type: 'string', enum: ['termin', 'aufgabe', 'einkauf'] }, titel: { type: 'string' }, datum: { type: 'string', description: 'JJJJ-MM-TT, bei Terminen' }, start: { type: 'string', description: 'HH:MM' }, ende: { type: 'string', description: 'HH:MM' }, faellig: { type: 'string', description: 'JJJJ-MM-TT, bei Aufgaben' }, grund: { type: 'string', description: 'kurze Begründung, optional' } }, required: ['typ', 'titel'] } } }, required: ['karten'] } },
+    { name: 'vorschlagen', description: 'Schlägt Rafa Einträge als Karten vor. Er bestätigt sie selbst. Bei Änderungen an offenen Karten die komplette neue Liste mit ersetzen=true senden.', input_schema: { type: 'object', properties: { ersetzen: { type: 'boolean' }, karten: { type: 'array', items: { type: 'object', properties: { typ: { type: 'string', enum: ['termin', 'aufgabe', 'einkauf'] }, titel: { type: 'string' }, datum: { type: 'string', description: 'JJJJ-MM-TT, bei Terminen' }, start: { type: 'string', description: 'HH:MM' }, ende: { type: 'string', description: 'HH:MM' }, faellig: { type: 'string', description: 'JJJJ-MM-TT, bei Aufgaben' }, bis: { type: 'string', description: 'JJJJ-MM-TT, letzter Tag bei mehrtägigen Terminen' }, zeit: { type: 'string', description: 'HH:MM Erinnerungszeit bei Aufgaben' }, kategorie: { type: 'string', description: 'Name einer vorhandenen Kategorie' }, grund: { type: 'string', description: 'kurze Begründung, optional' } }, required: ['typ', 'titel'] } } }, required: ['karten'] } },
+    { name: 'eintragen', description: 'Trägt die gerade offenen Vorschlagskarten ein, wenn Rafa eindeutig zustimmt.', input_schema: { type: 'object', properties: {} } },
+    { name: 'verwerfen', description: 'Verwirft alle offenen Vorschlagskarten, wenn Rafa sie nicht will.', input_schema: { type: 'object', properties: {} } },
     { name: 'navigieren', description: 'Öffnet eine Seite der App, beim Kalender optional mit Ansicht und Datum.', input_schema: { type: 'object', properties: { seite: { type: 'string', enum: Object.keys(SEITEN) }, ansicht: { type: 'string', enum: ['jahr', 'monat', 'woche', 'tag'] }, datum: { type: 'string' } }, required: ['seite'] } },
     { name: 'merken', description: 'Merkt sich eine dauerhafte Info über Rafa (Vorlieben, Pläne, wiederkehrende Dinge, Personen).', input_schema: { type: 'object', properties: { text: { type: 'string' }, wichtig: { type: 'boolean' } }, required: ['text'] } },
     { name: 'vergessen', description: 'Löscht gemerkte Infos, die zu einem Stichwort passen.', input_schema: { type: 'object', properties: { stichwort: { type: 'string' } }, required: ['stichwort'] } }
@@ -541,48 +668,78 @@
     const karten = st.karten.length ? JSON.stringify(st.karten.map(({ id, ...k }) => k)) : 'keine';
     return `Du bist Nox, der Assistent in der App „Alltags-Studio“ von ${name()} (Azubi zum Verwaltungsfachangestellten in Sachsen-Anhalt, Torwart beim SV Kaiserpfalz, Fan vom 1. FC Magdeburg). Sprich Deutsch, duze ihn, antworte kurz (höchstens drei Sätze), locker und freundlich, ohne Aufzählungszeichen und ohne lange Bindestriche. Erfinde keine Termine oder Fakten.
 Jetzt: ${Z.lang()}, ${Z.jetztHM()} Uhr (${heute}).
+Kalender der nächsten 14 Tage: ${tage.map(d => d + ' ' + Z.TAGE[Z.datum(d).getDay()]).join(', ')}. Rechne relative Angaben (morgen, nächsten Freitag, in zwei Wochen, am Wochenende) immer mit dieser Liste aus.
+Kategorien: ${(S.d.kategorien || []).map(k => k.name).join(', ') || 'keine'}.
 Du trägst nie selbst etwas ein. Wenn er etwas eintragen will oder du etwas Sinnvolles erkennst, nutze das Werkzeug „vorschlagen“, er bestätigt dann. Nutze „merken“, wenn er dir etwas Dauerhaftes über sich erzählt. Antworte immer zusätzlich mit einem kurzen Satz Text.
+Wichtig bei offenen Vorschlagskarten: Will er etwas ändern (Uhrzeit, Tag, Titel, Dauer, eine Karte mehr oder weniger), sende IMMER „vorschlagen“ mit ersetzen=true und der kompletten neuen Liste in derselben Reihenfolge, auch unveränderte Karten. „Ja, aber …“ oder „Nein, lieber …“ ist eine Änderung, keine Bestätigung. Nur bei klarer Zustimmung ohne Änderung nutzt du „eintragen“, bei klarer Ablehnung „verwerfen“.
+Termine ohne Endzeit dauern eine Stunde. Mehrtägige Termine (Urlaub, Lehrgang, Reise, Berufsschulblock): datum ist der erste Tag, bis der letzte. Aufgaben mit Uhrzeit („erinner mich Donnerstag um 17 Uhr“) bekommen faellig und zeit. Wenn er nur nebenbei erzählt, frag kurz nach, statt zu raten.
 Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}`;
   }
+  /* Welches Gehirn: Claude Haiku, sonst OpenAI mit dem Stimmen-Schlüssel */
+  function gehirn() { const w = E().gehirn || 'auto'; if ((w === 'auto' || w === 'claude') && E().claude.key) return 'claude'; if ((w === 'auto' || w === 'openai') && E().stimme.key) return 'openai'; return null; }
+  const PREIS_OAI = { ein: 0.15 / 1e6, aus: 0.60 / 1e6 }; // gpt-4o-mini laut OpenAI
+  async function frageGehirn(art, text, verlaufN) {
+    if (art === 'claude') {
+      const c = E().claude;
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 900, system: systemText(), tools: WERKZEUGE, messages: [...verlaufN, { role: 'user', content: text }] }) });
+      if (!r.ok) return { fehler: r.status };
+      const j = await r.json(), u = j.usage || {};
+      return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ name: x.name, input: x.input || {} })), euro: ((u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus) * 0.92 };
+    }
+    const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + E().stimme.key, 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: 900, messages: [{ role: 'system', content: systemText() }, ...verlaufN, { role: 'user', content: text }], tools: WERKZEUGE.map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
+    if (!r.ok) return { fehler: r.status };
+    const j = await r.json(), m = (j.choices && j.choices[0] && j.choices[0].message) || {}, u = j.usage || {};
+    return { antwort: (m.content || '').trim(), werkzeuge: (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { name: t.function.name, input: i }; }), euro: ((u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus) * 0.92 };
+  }
   async function claude(text) {
-    const c = E().claude; if (!c.key) return false;
-    const heute = Z.heute(), z = c.zaehler, monat = heute.slice(0, 7), b = E().budget;
+    const art = gehirn(); if (!art) return false;
+    const c = E().claude, heute = Z.heute(), z = c.zaehler, monat = heute.slice(0, 7), b = E().budget;
     if (z.datum === heute && z.anzahl >= c.limit) { posieren('ups'); sagen(`Mein Tageslimit von ${c.limit} Anfragen ist erreicht. Einfache Sachen wie Eintragen und Navigieren gehen trotzdem.`); return true; }
     if (b.monat === monat && b.claude + b.stimme >= b.limit) { posieren('ups'); sagen('Das Monatsbudget ist aufgebraucht. Du kannst es im Studio erhöhen.'); return true; }
     posieren('denkt'); status('denkt nach …'); st.panel.classList.add('denkt');
-    const verlaufNachrichten = N().verlauf.slice(-8).map(v => ({ role: v.r, content: v.t }));
-    try {
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 800, system: systemText(), tools: WERKZEUGE, messages: [...verlaufNachrichten, { role: 'user', content: text }] }) });
-      st.panel.classList.remove('denkt'); status('bereit');
-      if (!r.ok) { posieren('ups'); sagen(r.status === 401 ? 'Der Claude-Schlüssel stimmt nicht. Schau mal im Studio unter Claude.' : r.status === 429 ? 'Claude ist gerade überlastet oder das Guthaben ist leer.' : `Claude hat nicht geantwortet (${r.status}).`); return true; }
-      const j = await r.json(), u = j.usage || {}, euro = ((u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus) * 0.92;
-      S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; const bb = d.einstellungen.budget; if (bb.monat !== monat) { bb.monat = monat; bb.claude = 0; bb.stimme = 0; } bb.claude = +(bb.claude + euro).toFixed(5); }, 'profil');
-      const antwort = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim();
-      let karten = null, ersetzen = false;
-      (j.content || []).filter(x => x.type === 'tool_use').forEach(x => {
-        const i = x.input || {};
-        if (x.name === 'vorschlagen' && Array.isArray(i.karten)) { karten = i.karten; ersetzen = !!i.ersetzen; }
-        if (x.name === 'navigieren') { if (i.seite === 'kalender' && (i.ansicht || i.datum) && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: i.ansicht, datum: i.datum }); else location.hash = '#/' + i.seite; }
-        if (x.name === 'merken' && i.text) S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: i.text, am: heute, wichtig: !!i.wichtig }), 'still');
-        if (x.name === 'vergessen' && i.stichwort) { const w = norm(i.stichwort); S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !norm(g.text).includes(w)), 'still'); }
-      });
-      S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: antwort || '(Vorschlag gemacht)' }); d.nox.verlauf = d.nox.verlauf.slice(-20); }, 'still');
-      if (karten && karten.length) {
-        const sauber = karten.map(k => ({ typ: k.typ, titel: k.titel, datum: k.datum, start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), faellig: k.faellig || null, grund: k.grund }));
-        if (ersetzen && st.karten.length) { sauber.forEach((k, i) => { const alt = st.karten[i]; if (alt) { Object.assign(alt, k); karteAktualisieren(alt, true); } }); st.karten.slice(sauber.length).forEach(k => karteWeg(k.id, true)); posieren('zeigtL'); if (antwort) sagen(antwort, { bleibt: true }); }
-        else kartenZeigen(sauber, antwort || 'Soll ich das eintragen?');
-      } else { posieren('steht'); sagen(antwort || 'Okay.'); }
-    } catch (x) { st.panel.classList.remove('denkt'); status('bereit'); posieren('ups'); sagen('Ich komme gerade nicht zu Claude durch. Ist das Internet an?'); }
+    const verlaufN = N().verlauf.slice(-8).map(v => ({ role: v.r, content: v.t }));
+    let erg; try { erg = await frageGehirn(art, text, verlaufN); } catch (x) { erg = { fehler: 'netz' }; }
+    st.panel.classList.remove('denkt'); status('bereit');
+    if (erg.fehler) {
+      if (erg.fehler !== 401 && lokal(text)) return true; // ohne Netz einfache Sachen trotzdem erledigen
+      posieren('ups'); const wer = art === 'claude' ? 'Claude' : 'OpenAI';
+      sagen(erg.fehler === 401 ? `Der ${wer}-Schlüssel stimmt nicht. Schau mal im Studio.` : erg.fehler === 429 ? `${wer} ist gerade überlastet oder das Guthaben ist leer.` : erg.fehler === 'netz' ? `Ich komme gerade nicht zu ${wer} durch. Ist das Internet an?` : `${wer} hat nicht geantwortet (${erg.fehler}).`); return true;
+    }
+    S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; const bb = d.einstellungen.budget; if (bb.monat !== monat) { bb.monat = monat; bb.claude = 0; bb.stimme = 0; } bb.claude = +(bb.claude + erg.euro).toFixed(5); }, 'profil');
+    const antwort = erg.antwort;
+    let karten = null, ersetzen = false, bestaetigt = false, verworfen = false;
+    erg.werkzeuge.forEach(({ name: n, input: i }) => {
+      if (n === 'vorschlagen' && Array.isArray(i.karten)) { karten = i.karten; ersetzen = !!i.ersetzen || st.karten.length > 0; }
+      if (n === 'eintragen') bestaetigt = true;
+      if (n === 'verwerfen') verworfen = true;
+      if (n === 'navigieren') { if (i.seite === 'kalender' && (i.ansicht || i.datum) && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: i.ansicht, datum: i.datum }); else location.hash = '#/' + i.seite; }
+      if (n === 'merken' && i.text) S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: i.text, am: heute, wichtig: !!i.wichtig }), 'still');
+      if (n === 'vergessen' && i.stichwort) { const w = norm(i.stichwort); S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !norm(g.text).includes(w)), 'still'); }
+    });
+    S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: antwort || (karten ? 'Karten: ' + karten.map(k => k.titel).join(', ') : 'Okay.') }); d.nox.verlauf = d.nox.verlauf.slice(-20); }, 'still');
+    if (verworfen && st.karten.length) { kartenEnde(antwort || 'Okay, dann lassen wir das.'); return true; }
+    if (karten && karten.length) {
+      const sauber = karten.map(k => ({ typ: k.typ, titel: k.titel, datum: k.datum, bis: k.bis && k.bis > (k.datum || '') ? k.bis : '', start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), faellig: k.faellig || null, zeit: k.zeit || '', kat: katId(k.kategorie), grund: k.grund }));
+      if (ersetzen && st.karten.length) {
+        sauber.forEach((k, i) => { const alt = st.karten[i]; if (alt) { Object.keys(k).forEach(x => { if (k[x] !== undefined) alt[x] = k[x]; }); if (!k.grund) delete alt.grund; karteAktualisieren(alt, true); } });
+        st.karten.slice(sauber.length).forEach(k => karteWeg(k.id, true));
+        if (sauber.length > st.karten.length) kartenZeigen(sauber.slice(st.karten.length), antwort || 'Passt es so?', st.kartenBox ? st.kartenBox.parentNode : undefined);
+        posieren('zeigtL'); if (bestaetigt) eintragen(); else sagen(antwort || 'So angepasst. Passt es?', { bleibt: true });
+      } else kartenZeigen(sauber, antwort || 'Soll ich das eintragen?');
+    } else if (bestaetigt && st.karten.length) { eintragen(); }
+    else { posieren('steht'); sagen(antwort || 'Okay.'); }
     return true;
   }
+  function katId(name) { if (!name) return undefined; const k = (S.d.kategorien || []).find(x => norm(x.name) === norm(name)); return k ? k.id : undefined; }
 
   /* ---------- Verarbeiten ---------- */
   async function verarbeiten(text) {
     aktiv(); verlauf('du', text); blaseZu();
     const l = text.toLowerCase().replace(/[!?.]+$/g, '').trim();
-    if (st.karten.length && kartenBefehl(l)) return;
-    if (lokal(text)) return;
-    if (await claude(text)) return;
+    if (st.karten.length) { const k = kartenBefehl(l); if (k === true) return; if (k === 'claude') { await claude(text); return; } }
+    // Mit Schlüssel: schnelle Befehle lokal, alles andere (Eintragen, Ändern, Gespräche) versteht das Gehirn
+    if (gehirn()) { if (lokal(text, true)) return; if (await claude(text)) return; }
+    else if (lokal(text)) return;
     posieren('ups'); sagen('Das habe ich nicht verstanden. Einfache Befehle gehen auch ohne Schlüssel, für richtige Gespräche brauche ich den Claude-Schlüssel im Studio.', { danach: () => setTimeout(() => posieren('steht'), 1500) });
   }
 
@@ -612,7 +769,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
     return false;
   }
 
-  AS.nox = { bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
+  AS.nox = { _ae: aenderungenLesen, bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
 
   /* Gedächtnis: Unwichtiges nach 90 Tagen vergessen */
   function aufraeumen() { const grenze = Z.plusTage(Z.heute(), -90); if (N().gedaechtnis.some(g => !g.wichtig && g.am < grenze)) S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => g.wichtig || g.am >= grenze), 'still'); }
