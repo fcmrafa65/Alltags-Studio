@@ -1617,3 +1617,4 @@ html.vt-seite #haupt{view-transition-name:seite}
 .sy-fehler{display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);color:#ffc2bc;font-size:13px;line-height:1.5}
 .sy-fehler svg{width:16px;height:16px;flex:none;margin-top:2px}
 .sy-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sy-erweitert{margin:2px 0 10px}.sy-erweitert summary{cursor:pointer;font-size:13px;color:var(--text2);padding:4px 0}

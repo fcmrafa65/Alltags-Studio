@@ -11,7 +11,10 @@
   const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 
-  const st = { cfg: lies(CFG, { url: '', key: '' }), client: null, nutzer: null, kanal: null, basis: lies(BASIS, { pfade: {}, seit: null, nutzer: null }), status: 'aus', fehler: '', zuletzt: null, timer: null, laeuft: false, nochmal: false, geraet: lies('alltags-studio-geraet', null) };
+  // Rafas Projekt. Der Publishable Key ist öffentlich gedacht, die Daten schützt die Anmeldung (Row Level Security).
+  const STANDARD = { url: 'https://usiydbmxzqifdwbchiwb.supabase.co', key: 'sb_publishable_rGdnmbvne4fqQZxfDjtjsw_xohjFiQe' };
+  const gespeichert = lies(CFG, null);
+  const st = { cfg: gespeichert && gespeichert.url ? gespeichert : STANDARD, client: null, nutzer: null, kanal: null, basis: lies(BASIS, { pfade: {}, seit: null, nutzer: null }), status: 'aus', fehler: '', zuletzt: null, timer: null, laeuft: false, nochmal: false, geraet: lies('alltags-studio-geraet', null) };
   if (!st.geraet) { st.geraet = 'g' + Math.random().toString(36).slice(2, 10); schreib('alltags-studio-geraet', st.geraet); }
   const hoerer = [];
   function melden(status, fehler) { st.status = status; if (fehler !== undefined) st.fehler = fehler; hoerer.forEach(f => { try { f(st); } catch (e) { } }); }
