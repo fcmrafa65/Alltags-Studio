@@ -72,7 +72,7 @@
   document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt);
   document.body.classList.toggle('wenig-bewegung', S.d.einstellungen.wenigBewegung);
   if (AS.aussehenAnwenden) AS.aussehenAnwenden();
-  if (AS.mitteilungenPlanen) { AS.mitteilungenPlanen(); S.an('termine', AS.mitteilungenPlanen); }
+  if (AS.mitteilungenPlanen) { AS.mitteilungenPlanen(); S.an('alles', AS.mitteilungenBald); }
   S.archiv_aufraeumen();
   addEventListener('hashchange', () => route(true));
   route();

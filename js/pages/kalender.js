@@ -472,7 +472,7 @@
         el.onclick = e => {
           const k = e.target.closest('[data-kat]'); if (k) { t.kat = k.dataset.kat; AS.$$('[data-kat]', el).forEach(x => x.classList.toggle('an', x === k)); AS.ton('klick'); }
           const s = e.target.closest('[data-sym]'); if (s) { t.icon = t.icon === s.dataset.sym ? null : s.dataset.sym; AS.$$('[data-sym]', el).forEach(x => x.classList.toggle('an', x.dataset.sym === t.icon)); AS.ton('klick'); }
-          if (e.target.closest('[data-k="neue-kat"]')) neueKategorie(el, t, katHtml);
+          if (e.target.closest('[data-k="neue-kat"]')) AS.kategorieFenster(null, nid => { if (nid) t.kat = nid; AS.$('#t-kats', el).innerHTML = katHtml(); const lst = AS.$('.k-leiste', st.main); if (lst) { const v = AS.$('#schnell', lst).value; lst.outerHTML = leiste(); AS.$('#schnell', st.main).value = v; } });
         };
         const ok = () => {
           t.titel = AS.$('#t-titel', el).value.trim(); if (!t.titel) { AS.ton('fehler'); AS.$('#t-titel', el).focus(); return; }

@@ -1550,3 +1550,40 @@ body.fenster-offen .nox{filter:blur(2px) brightness(.8);transition:filter .4s}
 .wo-ganz .eb{margin:0}
 .wo-ganz .eb.weiter-l{border-radius:0 7px 7px 0;border-left-style:dashed}
 .wo-ganz .eb.weiter-r{border-top-right-radius:0;border-bottom-right-radius:0}
+
+/* ===== Kategorien v0.16 ===== */
+.kat-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 6px;border-radius:999px;font-size:11.5px;font-weight:600;color:color-mix(in srgb,var(--k) 70%,#fff);background:color-mix(in srgb,var(--k) 16%,transparent);border:1px solid color-mix(in srgb,var(--k) 35%,transparent)}
+.kat-chip svg{width:13px;height:13px}
+.ak.mit-kat{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--k) 85%,transparent)}
+.ak .ak-meta .kat-chip{margin-right:2px}
+.af-leiste{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 14px;margin:-4px 0 4px}
+.af-leiste::-webkit-scrollbar{display:none}
+.af-leiste .fchip{flex:none}
+.af-leiste .fchip span{margin-left:4px;font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.af-leiste .fchip.an{background:color-mix(in srgb,var(--k,var(--akzent)) 30%,transparent);border-color:color-mix(in srgb,var(--k,var(--akzent)) 70%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--k,var(--akzent)) 25%,transparent)}
+.af-leiste .fchip.neu{border-style:dashed;opacity:.8}
+.erinn-box{margin:-4px 0 12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.erinn-box .chips{margin-top:2px}
+.ak-erinn{color:var(--akzent-hell)}
+.kf-vorschau{display:flex;align-items:center;gap:14px;padding:16px;margin:0 0 14px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--k) 26%,transparent),rgba(255,255,255,.03));border:1px solid color-mix(in srgb,var(--k) 45%,transparent);transition:background .3s,border-color .3s}
+.kf-vorschau b{font-size:20px}
+.kf-ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 30%,transparent);color:color-mix(in srgb,var(--k) 60%,#fff)}
+.kf-ic svg{width:26px;height:26px}
+.kf-farben{display:flex;flex-wrap:wrap;gap:8px}
+.kf-farben button,.kf-eigen{width:34px;height:34px;border-radius:50%;border:2px solid transparent;background:var(--f);cursor:pointer;transition:transform .2s cubic-bezier(.3,1.4,.4,1),border-color .2s;padding:0}
+.kf-farben button:hover,.kf-eigen:hover{transform:scale(1.1)}
+.kf-farben button.an{border-color:#fff;transform:scale(1.12);box-shadow:0 0 0 3px color-mix(in srgb,var(--f) 40%,transparent)}
+.kf-farben button:focus-visible,.kf-symbole button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.kf-eigen{display:grid;place-items:center;position:relative;color:#fff;background:conic-gradient(#ff6b6b,#ffd36a,#5fd39a,#4fd1e8,#3b8cff,#c77dff,#ff6b6b)}
+.kf-eigen svg{width:16px;height:16px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.kf-eigen input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.kf-symbole{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px}
+.kf-symbole button{height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--text2);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.kf-symbole button svg{width:20px;height:20px}
+.kf-symbole button.an{background:color-mix(in srgb,var(--akzent) 30%,transparent);color:#fff;border-color:color-mix(in srgb,var(--akzent) 60%,transparent)}
+.kat-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.kat-z{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--k) 30%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--k) 14%,transparent),rgba(255,255,255,.02));color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .25s cubic-bezier(.3,.8,.2,1),border-color .2s;animation:balken calc(.4s*var(--tempo)) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--v)*40ms)}
+.kat-z:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--k) 60%,transparent)}
+.kat-z:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+.kat-z .kf-ic{width:38px;height:38px;border-radius:12px}.kat-z .kf-ic svg{width:20px;height:20px}
+.kat-z b{flex:1;font-size:15px}.kat-z>svg{width:16px;height:16px;opacity:.5}

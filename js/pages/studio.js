@@ -11,7 +11,7 @@
   const BEREICHE = [
     { gruppe: 'Gestaltung', liste: [['aussehen', 'Aussehen', 'palette', 'Looks, Farbe, Glas, Schrift'], ['hintergruende', 'Hintergründe', 'image', 'Pro Seite, eigene Fotos'], ['widgets', 'Widgets', 'squares-four', 'PC, Tablet und Handy getrennt'], ['seiten', 'Seiten', 'list', 'Reihenfolge, ein- und ausblenden'], ['bibliotheken', 'Bibliotheken', 'books', 'Schriften und Symbole']] },
     { gruppe: 'Figur', liste: [['figur', 'Nox und Stimme', 'user-sound', 'Assistent, Posen, OpenAI-Stimme']] },
-    { gruppe: 'Allgemein', liste: [['profil', 'Profil', 'user', 'Name und Begrüßung'], ['mitteilungen', 'Benachrichtigungen', 'bell', 'Termine, Aufgaben, Geburtstage'], ['bedienung', 'Bedienung', 'hand-pointing', 'Tastenkürzel, Wischen'], ['toene', 'Töne und Bewegung', 'speaker-high', 'Klicks, weniger Bewegung'], ['claude', 'Gehirn von Nox', 'sparkle', 'Claude oder OpenAI, Budget'], ['konto', 'Konto und Sync', 'cloud', 'Alle Geräte, Speicher'], ['daten', 'Daten', 'download-simple', 'Sichern, einspielen, zurücksetzen']] }
+    { gruppe: 'Allgemein', liste: [['profil', 'Profil', 'user', 'Name und Begrüßung'], ['mitteilungen', 'Benachrichtigungen', 'bell', 'Termine, Aufgaben, Geburtstage'], ['bedienung', 'Bedienung', 'hand-pointing', 'Tastenkürzel, Wischen'], ['toene', 'Töne und Bewegung', 'speaker-high', 'Klicks, weniger Bewegung'], ['kategorien', 'Kategorien', 'tag', 'Farben und Symbole'], ['claude', 'Gehirn von Nox', 'sparkle', 'Claude oder OpenAI, Budget'], ['konto', 'Konto und Sync', 'cloud', 'Alle Geräte, Speicher'], ['daten', 'Daten', 'download-simple', 'Sichern, einspielen, zurücksetzen']] }
   ];
   const ALLE = BEREICHE.flatMap(g => g.liste);
   const handy = () => innerWidth <= 760;
@@ -53,6 +53,7 @@
       case 'profil': return pProfil();
       case 'toene': return pToene();
       case 'claude': return pClaude();
+      case 'kategorien': return pKategorien();
       case 'daten': return pDaten();
       case 'figur': return pFigur();
       case 'bibliotheken': return pBibliotheken();
@@ -420,6 +421,12 @@
       <div class="st-zeile"><span class="l">Probe hören</span><div class="chips">${['klick', 'auf', 'zu', 'erledigt', 'hinweis', 'fehler'].map(t => `<button class="chip" data-ton="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
       <div class="st-zeile"><span class="l">Weniger Bewegung</span><button class="schalter ${e.wenigBewegung ? 'an' : ''}" data-aktion="bewegung" aria-label="Weniger Bewegung"></button></div></div>`;
   }
+  function pKategorien() {
+    const n = id => S.d.termine.filter(t => t.kat === id).length + S.d.aufgaben.filter(a => a.kat === id && !a.erledigt).length;
+    return kopf('Kategorien', 'Gelten für Kalender und Aufgaben. Tippe eine an, um Name, Farbe oder Symbol zu ändern.') + `<div class="glas stp-k2"><div class="kat-liste">${S.d.kategorien.map((k, i) => `<button class="kat-z" data-kat-ed="${k.id}" style="--k:${k.farbe};--v:${i}"><span class="kf-ic">${AS.i(k.icon || 'tag')}</span><b>${AS.esc(k.name)}</b><span class="mini">${n(k.id)} Einträge</span>${AS.i('pencil-simple')}</button>`).join('')}</div>
+      <button class="btn" data-kat-neu style="margin-top:12px">${AS.i('plus')}Neue Kategorie</button>
+      <p class="mini" style="margin:12px 0 0">Tipp: In der Aufgaben-Schnelleingabe ordnet <b>#name</b> direkt zu, z. B. „Berichtsheft #schule“. Nox wählt die Kategorie auch selbst.</p></div>`;
+  }
   function pClaude() {
     const e = S.d.einstellungen, c = e.claude;
     const g = e.gehirn || 'auto', aktiv = c.key && g !== 'openai' ? 'Claude' : e.stimme.key && g !== 'claude' ? 'OpenAI' : 'nur einfache Befehle';
@@ -469,6 +476,8 @@
   }
   function klickTeil2(t) {
     const sch = (el, an) => { el.classList.toggle('an', an); if (an && tempo() === 1) el.closest('.st-zeile')?.animate([{ background: 'color-mix(in srgb,var(--akzent) 22%,transparent)' }, { background: 'transparent' }], { duration: 700 }); AS.ton('klick'); };
+    const ke = t.closest('[data-kat-ed]'), kn = t.closest('[data-kat-neu]');
+    if (ke || kn) { AS.kategorieFenster(ke ? ke.dataset.katEd : null, () => { const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane('kategorien'); }); return true; }
     const po = t.closest('[data-pose]'); if (po) { poseWechseln(po.dataset.pose); return true; }
     const ns = t.closest('[data-noxs]'); if (ns) { const k = ns.dataset.noxs; S.aendern(d => d.nox[k] = !d.nox[k], 'still'); sch(ns, S.d.nox[k]); if (k === 'weckwort') { if (S.d.nox.weckwort) AS.nox.weckwortStarten(); else AS.nox.weckwortStopp(); } if (k === 'versteckt') AS.nox.sichtbarkeit(); return true; }
     const nt = t.closest('[data-noxt]'); if (nt) { const k = nt.dataset.noxt; if (k === 'briefing') AS.nox.briefing('tag'); if (k === 'reden') AS.nox.panelAuf(); if (k === 'erinnerung') AS.nox.erinnern({ text: 'Du wolltest heute noch das Berichtsheft schreiben.', seite: 'aufgaben', sel: '[data-spalte="heute"]' }); return true; }

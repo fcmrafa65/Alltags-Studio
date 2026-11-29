@@ -6,7 +6,9 @@
   const SPALTEN = [['heute', 'Heute', 'sun'], ['woche', 'Diese Woche', 'calendar-blank'], ['spaeter', 'Später', 'clock']];
   const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
-  let main = null, ersterBesuch = true;
+  let main = null, ersterBesuch = true, filter = 'alle';
+  const katVon = a => a.kat && S.d.kategorien.find(k => k.id === a.kat);
+  const passt = a => filter === 'alle' || (filter === 'ohne' ? !katVon(a) : a.kat === filter);
 
   function montag(iso) { const d = Z.datum(iso); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return Z.iso(d); }
 
@@ -37,29 +39,36 @@
     const t = a.termin ? S.d.termine.find(x => x.id === a.termin) : null;
     const teile = a.teile || [], fertig = teile.filter(x => x.fertig).length;
     const faellig = a.faellig && !ueber ? (a.faellig === heute ? 'heute' : a.faellig === Z.plusTage(heute, 1) ? 'morgen' : Z.kurz(a.faellig)) : '';
-    return `<article class="ak glas ${ueber ? 'ueberf' : ''}" data-aid="${a.id}" style="--v:${i}">
+    const kat = katVon(a);
+    return `<article class="ak glas ${ueber ? 'ueberf' : ''} ${kat ? 'mit-kat' : ''}" data-aid="${a.id}" style="--v:${i}${kat ? ';--k:' + kat.farbe : ''}">
       <button class="cb" data-a="haken" aria-label="Erledigt">${AS.i('check')}</button>
       <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>
         ${ueber ? `<div class="ak-ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</div>` : ''}
-        <div class="ak-meta">${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span>${AS.i('bell')}${AS.esc(a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}</div>
+        <div class="ak-meta">${kat ? AS.katChip(kat) : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}</div>
         ${teile.length ? `<div class="ak-teile"><div class="ak-bar ${fertig === teile.length ? 'voll' : ''}"><b style="width:${fertig / teile.length * 100}%"></b></div><span>${fertig}/${teile.length}</span></div>` : ''}
       </div></article>`;
   }
   function spalte([id, name, icon]) {
-    const liste = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === id);
+    const liste = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === id && passt(a));
     return `<section class="sp glas" data-spalte="${id}"><h3>${AS.i(icon)}${name}<span class="zahl">${liste.length}</span></h3>
       <div class="sp-liste">${liste.map(karte).join('') || `<div class="sp-leer">${id === 'heute' ? 'Nichts für heute. Stark.' : 'Leer'}</div>`}</div>
-      <label class="eingabe sp-neu">${AS.i('plus')}<input data-neu="${id}" placeholder="Neue Aufgabe" maxlength="120"></label></section>`;
+      <label class="eingabe sp-neu">${AS.i('plus')}<input data-neu="${id}" placeholder="Neue Aufgabe, z. B. Berichtsheft #schule" maxlength="120"></label></section>`;
   }
   function erledigtListe() {
     const liste = S.d.aufgaben.filter(a => a.erledigt).sort((a, b) => (b.erledigtAm || '').localeCompare(a.erledigtAm || ''));
     return `<section class="erl glas" id="erl"><h3>${AS.i('check-square')}Erledigt<span class="zahl" id="erl-zahl">${liste.length}</span><span class="mini">wird jeden Montag ins Archiv geschoben</span></h3>
       <div class="erl-liste">${liste.map(a => `<div class="erl-z" data-aid="${a.id}"><button class="cb an" data-a="zurueck" aria-label="Wieder offen">${AS.i('check')}</button><span>${AS.esc(a.titel)}</span><span class="mini">${a.erledigtAm === Z.heute() ? 'heute' : Z.kurz(a.erledigtAm)}</span></div>`).join('') || '<p class="mini" style="margin:4px 0">Diese Woche noch nichts abgehakt.</p>'}</div></section>`;
   }
+  function filterLeiste() {
+    const offen = S.d.aufgaben.filter(a => !a.erledigt), n = id => offen.filter(a => id === 'ohne' ? !katVon(a) : a.kat === id).length;
+    const kats = S.d.kategorien.filter(k => n(k.id) || k.id === filter || !['geb', 'fcm'].includes(k.id));
+    return `<div class="af-leiste" role="toolbar" aria-label="Nach Kategorie filtern"><button class="fchip ${filter === 'alle' ? 'an' : ''}" data-filter="alle">${AS.i('squares-four')}Alle<span>${offen.length}</span></button>${kats.map(k => `<button class="fchip ${filter === k.id ? 'an' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon || 'tag')}${AS.esc(k.name)}${n(k.id) ? `<span>${n(k.id)}</span>` : ''}</button>`).join('')}${n('ohne') && filter !== 'ohne' ? '' : ''}<button class="fchip neu" data-a="neue-kat" title="Kategorie anlegen">${AS.i('plus')}Kategorie</button></div>`;
+  }
   function render(art) {
     const offen = S.d.aufgaben.filter(a => !a.erledigt).length;
     main.innerHTML = `<header class="kopf"><h1 class="disp" id="kopf-titel">Aufgaben</h1><div class="datum">${offen} offen</div>
       <div class="rechts"><button class="btn" data-a="neu-detail">${AS.i('plus')}Aufgabe</button></div></header>
+      ${filterLeiste()}
       <div class="board ${art || ''}">${SPALTEN.map(spalte).join('')}</div>${erledigtListe()}`;
     if (art === 'auf' && ersterBesuch) {
       AS.$$('.ak.ueberf', main).forEach(k => k.classList.add('blitz'));
@@ -67,6 +76,16 @@
     ziehen();
   }
 
+  /* Filter wechseln: Karten tauchen weich ab und wieder auf */
+  function filterWechsel() {
+    const board = AS.$('.board', main), leiste = AS.$('.af-leiste', main);
+    const neu = () => { const sc = leiste.scrollLeft; leiste.outerHTML = filterLeiste(); AS.$('.af-leiste', main).scrollLeft = sc; SPALTEN.forEach(sp => { const alt = AS.$(`[data-spalte="${sp[0]}"]`, main); const tmp = document.createElement('div'); tmp.innerHTML = spalte(sp); alt.replaceWith(tmp.firstElementChild); }); ziehen(); };
+    if (tempo() !== 1) { neu(); return; }
+    const karten = AS.$$('.ak', board);
+    Promise.all(karten.map((k, i) => k.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.97)' }], { duration: 160, delay: i * 12, easing: 'ease-in', fill: 'forwards' }).finished)).then(() => {
+      neu(); AS.$$('.ak', main).forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: i * 30, easing: WEICH, fill: 'backwards' }));
+    });
+  }
   /* ---------- Abhaken: Haken federt, Karte fliegt ins Erledigt ---------- */
   function abhaken(karteEl) {
     const id = karteEl.dataset.aid;
@@ -98,7 +117,9 @@
 
   /* ---------- Neue Aufgabe rutscht von oben rein ---------- */
   function neueAufgabe(spalteId, titel) {
-    const neu = { id: S.id(), titel, spalte: spalteId, faellig: spalteId === 'heute' ? Z.heute() : null, erledigt: false, teile: [] };
+    const h = AS.katAusHashtag(titel); titel = h.text || titel;
+    const kat = h.kat || (filter !== 'alle' && filter !== 'ohne' ? filter : AS.aufgabeKat(titel));
+    const neu = { id: S.id(), titel, spalte: spalteId, faellig: spalteId === 'heute' ? Z.heute() : null, erledigt: false, teile: [], kat };
     S.aendern(d => d.aufgaben.unshift(neu), 'aufgaben-still');
     render('still');
     const el = AS.$(`.ak[data-aid="${neu.id}"]`, main); if (el) el.classList.add('neu');
@@ -167,12 +188,21 @@
     a.teile = a.teile || [];
     const kommende = S.d.termine.filter(t => t.datum >= Z.plusTage(Z.heute(), -1)).sort((x, y) => (x.datum + (x.start || '')).localeCompare(y.datum + (y.start || ''))).slice(0, 40);
     const teileHtml = () => a.teile.map((t, i) => `<div class="teil ${t.fertig ? 'fertig' : ''}"><button class="cb ${t.fertig ? 'an' : ''}" data-teil="${i}">${AS.i('check')}</button><span>${AS.esc(t.titel)}</span><button class="rund" data-teil-weg="${i}" aria-label="Entfernen">${AS.i('x')}</button></div>`).join('');
+    // Erinnerung: alte Werte (morgens, mittags …) in Tag und Uhrzeit umrechnen
+    const w = a.erinnerung && AS.erinnerungZeit ? AS.erinnerungZeit(a) : null;
+    const er = w ? { datum: Z.iso(w), zeit: String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0') } : { datum: a.faellig || Z.heute(), zeit: new Date().getHours() < 17 ? '18:00' : '08:00' };
+    const SCHNELL = [['Heute 18 Uhr', () => [Z.heute(), '18:00']], ['Morgen 8 Uhr', () => [Z.plusTage(Z.heute(), 1), '08:00']], ['In 1 Stunde', () => { const d = new Date(Date.now() + 36e5); return [Z.iso(d), String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')]; }], ['Am Fälligkeitstag 8 Uhr', () => [AS.$('#d-faellig').value || Z.heute(), '08:00']], ['1 Tag vorher', () => [Z.plusTage(AS.$('#d-faellig').value || Z.plusTage(Z.heute(), 1), -1), '18:00']]];
+    if (!a.kat && !neu) a.kat = null;
+    const katHtml = () => S.d.kategorien.map(k => `<button class="chip ${k.id === a.kat ? 'an' : ''}" data-kat="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon || 'tag')}${AS.esc(k.name)}</button>`).join('') + `<button class="chip" data-kat-neu>${AS.i('plus')}Neu</button>`;
     const balken = () => { const f = a.teile.filter(t => t.fertig).length, n = a.teile.length; return n ? `<div class="ak-teile" style="margin:0 0 10px"><div class="ak-bar gross ${f === n ? 'voll' : ''}"><b style="width:${f / n * 100}%"></b></div><span>${f} von ${n}</span></div>` : ''; };
     AS.fenster(`<h2 class="disp">${neu ? 'Neue Aufgabe' : 'Aufgabe'}</h2>
       <div class="feld"><label>Was?</label><input id="d-titel" value="${AS.esc(a.titel)}" maxlength="120"></div>
       <div class="zeile"><div class="feld"><label>Spalte</label><div class="chips">${SPALTEN.map(([sid, n]) => `<button class="chip ${a.spalte === sid ? 'an' : ''}" data-sp="${sid}" style="--k:#3B8CFF">${n}</button>`).join('')}</div></div></div>
       <div class="zeile"><div class="feld"><label>Fällig</label><input id="d-faellig" type="date" value="${a.faellig || ''}"></div>
-        <div class="feld"><label>Erinnerung</label><select id="d-erinn"><option value="">keine</option>${['morgens', 'mittags', 'abends', '1 Tag vorher'].map(o => `<option ${a.erinnerung === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div></div>
+        <div class="feld"><label>Erinnerung</label><button type="button" class="schalter ${a.erinnerung ? 'an' : ''}" id="d-erinn-an" aria-label="Erinnerung"></button></div></div>
+      <div class="erinn-box" id="d-erinn" ${a.erinnerung ? '' : 'hidden'}><div class="zeile"><div class="feld"><label>Tag</label><input type="date" id="d-e-datum" value="${er.datum}"></div><div class="feld"><label>Uhrzeit</label><input type="time" id="d-e-zeit" value="${er.zeit}"></div></div>
+        <div class="chips">${SCHNELL.map((q, i) => `<button type="button" class="chip" data-e-schnell="${i}">${q[0]}</button>`).join('')}</div></div>
+      <div class="feld"><label>Kategorie</label><div class="chips" id="d-kats">${katHtml()}</div></div>
       <div class="feld"><label>Verknüpfter Termin</label><select id="d-termin"><option value="">keiner</option>${kommende.map(t => `<option value="${t.id}" ${a.termin === t.id ? 'selected' : ''}>${Z.kurz(t.datum)}${t.start ? ' ' + t.start : ''} · ${AS.esc(t.titel)}</option>`).join('')}</select></div>
       <div class="feld"><label>Teilaufgaben</label><div id="d-balken">${balken()}</div><div id="d-teile">${teileHtml()}</div><label class="eingabe" style="margin-top:6px">${AS.i('plus')}<input id="d-neuteil" placeholder="Teilaufgabe hinzufügen" maxlength="100"></label></div>
       <div class="feld"><label>Notiz</label><textarea id="d-notiz" rows="3">${AS.esc(a.notiz || '')}</textarea></div>
@@ -191,14 +221,19 @@
           if (glanz && nb && a.teile.every(t => t.fertig)) b.querySelector('.ak-bar').classList.add('glanz');
         };
         el.onclick = e => {
+          const kc = e.target.closest('[data-kat]'); if (kc) { a.kat = a.kat === kc.dataset.kat ? null : kc.dataset.kat; AS.$('#d-kats', el).innerHTML = katHtml(); AS.ton('klick'); }
+          if (e.target.closest('[data-kat-neu]')) AS.kategorieFenster(null, nid => { if (nid) a.kat = nid; AS.$('#d-kats', el).innerHTML = katHtml(); });
+          if (e.target.closest('#d-erinn-an')) { const b = AS.$('#d-erinn-an', el), an = !b.classList.contains('an'); b.classList.toggle('an', an); const box = AS.$('#d-erinn', el); box.hidden = !an; if (an && tempo() === 1) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: WEICH }); AS.ton('klick'); }
+          const q = e.target.closest('[data-e-schnell]'); if (q) { const [dd, zz] = SCHNELL[+q.dataset.eSchnell][1](); AS.$('#d-e-datum', el).value = dd; AS.$('#d-e-zeit', el).value = zz; AS.$$('[data-e-schnell]', el).forEach(x => x.classList.toggle('an', x === q)); AS.ton('klick'); }
           const s = e.target.closest('[data-sp]'); if (s) { a.spalte = s.dataset.sp; AS.$$('[data-sp]', el).forEach(x => x.classList.toggle('an', x === s)); AS.ton('klick'); }
           const t = e.target.closest('[data-teil]'); if (t) { const i = +t.dataset.teil; a.teile[i].fertig = !a.teile[i].fertig; AS.ton(a.teile[i].fertig ? 'erledigt' : 'klick'); neuZeichnen(true); }
           const w = e.target.closest('[data-teil-weg]'); if (w) { a.teile.splice(+w.dataset.teilWeg, 1); AS.ton('zu'); neuZeichnen(); }
         };
         AS.$('#d-neuteil', el).onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { a.teile.push({ id: S.id(), titel: e.target.value.trim(), fertig: false }); e.target.value = ''; AS.ton('klick'); neuZeichnen(); } };
         const ok = () => {
+          { const h = AS.katAusHashtag(AS.$('#d-titel', el).value); AS.$('#d-titel', el).value = h.text; if (h.kat) a.kat = h.kat; }
           a.titel = AS.$('#d-titel', el).value.trim(); if (!a.titel) { AS.ton('fehler'); AS.$('#d-titel', el).focus(); return; }
-          a.faellig = AS.$('#d-faellig', el).value || null; a.erinnerung = AS.$('#d-erinn', el).value; a.termin = AS.$('#d-termin', el).value || null; a.notiz = AS.$('#d-notiz', el).value.trim();
+          a.faellig = AS.$('#d-faellig', el).value || null; a.erinnerung = AS.$('#d-erinn-an', el).classList.contains('an') && AS.$('#d-e-datum', el).value && AS.$('#d-e-zeit', el).value ? { datum: AS.$('#d-e-datum', el).value, zeit: AS.$('#d-e-zeit', el).value } : ''; a.termin = AS.$('#d-termin', el).value || null; a.notiz = AS.$('#d-notiz', el).value.trim();
           let nid = a.id;
           S.aendern(d => { if (neu) { nid = S.id(); d.aufgaben.unshift({ ...a, id: nid, erledigt: false }); } else Object.assign(d.aufgaben.find(x => x.id === a.id), a); }, 'aufgaben-still');
           AS.ton('erledigt'); zu(); aufraeumen(); render('still');
@@ -227,6 +262,8 @@
       render('still'); const k = AS.$(`.ak[data-aid="${id}"]`, main); if (k) k.classList.add('neu'); return;
     }
     if (a === 'neu-detail') { detail(null); return; }
+    if (a === 'neue-kat') { AS.kategorieFenster(null, nid => { if (nid) filter = nid; render('still'); }); return; }
+    const f = e.target.closest('[data-filter]'); if (f) { const neuF = f.dataset.filter; if (neuF === filter && neuF !== 'alle') { AS.kategorieFenster(neuF, () => render('still')); return; } filter = neuF; AS.ton('klick'); filterWechsel(); return; }
     const k = e.target.closest('.ak'); if (k) detail(k.dataset.aid, k);
   }
   function taste(e) {
