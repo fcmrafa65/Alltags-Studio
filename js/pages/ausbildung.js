@@ -15,9 +15,9 @@
   const fd = iso => iso ? Z.datum(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '[Datum]';
 
   /* ---------- Dateien (vorerst im Gerät, später Supabase Storage) ---------- */
-  function dateienLesen() { try { return JSON.parse(localStorage.getItem(DATEI_KEY) || '{}'); } catch (e) { return {}; } }
-  function dateiSpeichern(id, url) { const d = dateienLesen(); d[id] = url; try { localStorage.setItem(DATEI_KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
-  function dateiLoeschen(id) { const d = dateienLesen(); delete d[id]; try { localStorage.setItem(DATEI_KEY, JSON.stringify(d)); } catch (e) { } }
+  function dateienLesen() { return AS.dateien.alle(); }
+  function dateiSpeichern(id, url) { return AS.dateien.setzen(id, url); }
+  function dateiLoeschen(id) { AS.dateien.loeschen(id); }
   const dateiIcon = t => /pdf/.test(t) ? 'file-pdf' : /image/.test(t) ? 'image' : /word|doc/.test(t) ? 'file-doc' : /text/.test(t) ? 'file-text' : 'file';
 
   /* ---------- Stationen ---------- */

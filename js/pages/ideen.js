@@ -12,7 +12,7 @@
   const st = { main: null, filter: null, suche: '' };
 
   /* Bilder: verkleinert im Gerät gespeichert (später Supabase Storage) */
-  const dateien = () => { try { return JSON.parse(localStorage.getItem(DATEI_KEY) || '{}'); } catch (e) { return {}; } };
+  const dateien = () => AS.dateien.alle();
   function bildSpeichern(datei) {
     return new Promise((ok, fehler) => {
       const r = new FileReader();
@@ -22,7 +22,7 @@
           const max = 900, f = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
           c.width = Math.round(img.width * f); c.height = Math.round(img.height * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           const url = c.toDataURL('image/jpeg', .8), id = S.id(), d = dateien(); d[id] = url;
-          try { localStorage.setItem(DATEI_KEY, JSON.stringify(d)); ok(id); } catch (e) { fehler('voll'); }
+          AS.dateien.alleSchreiben(d); ok(id);
         };
         img.onerror = () => fehler('kein Bild'); img.src = r.result;
       };

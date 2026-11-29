@@ -26,11 +26,11 @@
 
   /* Verlauf eines Looks als CSS-Hintergrund */
   AS.lookVerlauf = (l, klein) => klein ? `radial-gradient(110% 90% at 80% -15%,${l.licht[0].replace(/[\d.]+\)$/, '.75)')},transparent 65%),radial-gradient(90% 80% at -10% 115%,${l.licht[1].replace(/[\d.]+\)$/, '.5)')},transparent 60%),linear-gradient(160deg,${l.hg[0]},${l.hg[1]} 60%,${l.hg[2]})` : `radial-gradient(1200px 800px at 75% -10%,${l.licht[0]},transparent 60%),radial-gradient(900px 700px at -10% 110%,${l.licht[1]},transparent 60%),linear-gradient(160deg,${l.hg[0]},${l.hg[1]} 60%,${l.hg[2]})`;
-  AS.dateiBild = id => { try { return JSON.parse(localStorage.getItem(DATEI_KEY) || '{}')[id] || null; } catch (e) { return null; } };
+  AS.dateiBild = id => AS.dateien ? AS.dateien.bild(id) : null;
   AS.bildSpeichernGross = function (datei, max = 1800) {
     return new Promise((ok, fehler) => {
       const r = new FileReader();
-      r.onload = () => { const img = new Image(); img.onload = () => { const f = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .82), id = S.id(); try { const d = JSON.parse(localStorage.getItem(DATEI_KEY) || '{}'); d[id] = url; localStorage.setItem(DATEI_KEY, JSON.stringify(d)); ok(id); } catch (e) { fehler('voll'); } }; img.onerror = () => fehler('kein Bild'); img.src = r.result; };
+      r.onload = () => { const img = new Image(); img.onload = () => { const f = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .82), id = S.id(); AS.dateien.setzen(id, url); ok(id); }; img.onerror = () => fehler('kein Bild'); img.src = r.result; };
       r.readAsDataURL(datei);
     });
   };

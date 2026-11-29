@@ -2,7 +2,13 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.17, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.18, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.18
+
+- **Push-Erinnerungen bei geschlossener App:** Studio → Benachrichtigungen → „Push auf diesem Gerät“. Ein Supabase-Dienst (`erinnern`) prüft jede Minute Termine, Aufgaben-Erinnerungen, Geburtstage und den Morgenhinweis und schickt Web-Push. Ist die App offen, kommt Nox statt der Mitteilung. Auf iPhone und iPad nur als installierte App (Zum Home-Bildschirm).
+- **Bilder und Dateien in der Cloud:** liegen jetzt im großen Gerätespeicher (IndexedDB) statt in den 5 MB und werden in den privaten Supabase-Speicher hochgeladen. Fehlt ein Bild auf einem Gerät, holt die App es automatisch.
+- **Sync robuster:** vergleicht Einträge unabhängig von der Feldreihenfolge und merkt sich nur kurze Fingerabdrücke.
 
 ## Sync mit Supabase (ab v0.17)
 

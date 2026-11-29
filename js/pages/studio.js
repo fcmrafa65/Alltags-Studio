@@ -365,7 +365,24 @@
           <div class="st-zeile" data-mt-z="ruhe"><span class="l">${AS.i('moon')}Ruhezeit</span><span class="mt-ruhe"><input type="time" data-feld="ruhevon" value="${m.ruhe.von}" class="mt-time"> bis <input type="time" data-feld="ruhebis" value="${m.ruhe.bis}" class="mt-time"></span><button class="schalter ${m.ruhe.an ? 'an' : ''}" data-mt="ruhe" aria-label="Ruhezeit"></button></div>
         </div>
         <div class="fb-ab"><button class="btn" data-mt-test>${AS.i('bell-ringing')}Test-Mitteilung</button></div>
-        <p class="mini" style="margin:12px 0 0;line-height:1.6">Im Moment kommen Mitteilungen, solange die App offen ist, auch im Hintergrund. Echte Push-Mitteilungen aufs gesperrte iPhone und iPad kommen mit Supabase. Auf dem iPhone muss die App dafür über „Teilen“ und „Zum Home-Bildschirm“ installiert sein.</p></div>`;
+      </div>
+      <div class="glas stp-k2" id="push-karte">${pushKarte()}</div>`;
+  }
+  function pushKarte() {
+    const P = AS.push, an = P && P.aktiv, ang = AS.sync && AS.sync.verbunden();
+    const hinweis = !P || !P.unterstuetzt() ? (P && P.istIOS && !P.installiert() ? 'Auf iPhone und iPad: App im Safari über Teilen → „Zum Home-Bildschirm“ installieren und von dort öffnen. Dann geht Push.' : 'Dieser Browser kann keine Push-Mitteilungen.') : !ang ? 'Dafür erst unter „Konto und Sync“ anmelden.' : an ? 'Auf diesem Gerät aktiv. Termine, Aufgaben-Erinnerungen und Geburtstage kommen auch bei geschlossener App, auf jedem Gerät, auf dem du es einschaltest.' : 'Schalte es auf jedem Gerät ein, auf dem du erinnert werden willst.';
+    return `<h3>${AS.i('bell-ringing')}Auch bei geschlossener App</h3>
+      <div class="st-zeile"><span class="l">Push auf diesem Gerät</span><button class="schalter ${an ? 'an' : ''}" data-push="schalter" aria-label="Push auf diesem Gerät" ${!ang || !P || !P.unterstuetzt() ? 'disabled' : ''}></button></div>
+      ${an ? `<div class="fb-ab"><button class="btn" data-push="test">${AS.i('paper-plane-tilt')}Test-Push schicken</button><span class="mini" id="push-status"></span></div>` : '<span class="mini" id="push-status"></span>'}
+      <p class="mini" style="margin:10px 0 0;line-height:1.6">${hinweis} Ist die App gerade offen, kommt stattdessen Nox vorbei.</p>`;
+  }
+  async function pushAktion(was) {
+    const stt = () => AS.$('#push-status', st.main), sag = t => { const x = stt(); if (x) x.textContent = t; };
+    const neu = () => { const k = AS.$('#push-karte', st.main); if (k) k.innerHTML = pushKarte(); };
+    try {
+      if (was === 'schalter') { sag('einen Moment …'); if (AS.push.aktiv) { await AS.push.aus(); AS.ton('zu'); } else { await AS.push.an(); AS.ton('erledigt'); } neu(); }
+      if (was === 'test') { sag('sende …'); const n = await AS.push.test(); AS.ton('erledigt'); sag(n > 1 ? `an ${n} Geräte geschickt` : 'geschickt'); }
+    } catch (e) { AS.ton('fehler'); neu(); sag(e.message || String(e)); }
   }
   function banner(text) {
     const b = AS.$('#mt-banner', st.main); if (!b) return; if (text) AS.$('#mt-text', b).textContent = text;
@@ -401,7 +418,7 @@
   }
 
   /* ---------- Konto und Sync ---------- */
-  function speicherGroesse() { let b = 0; ['alltags-studio-v1', 'alltags-studio-dateien'].forEach(k => b += (localStorage.getItem(k) || '').length * 2); return b; }
+  function speicherGroesse() { let b = 0; ['alltags-studio-v1', 'alltags-studio-sync-basis'].forEach(k => b += (localStorage.getItem(k) || '').length * 2); return b; }
   function pKonto() {
     const b = speicherGroesse(), max = 5 * 1024 * 1024, mb = x => (x / 1024 / 1024).toFixed(x < 1048576 ? 2 : 1).replace('.', ',');
     return kopf('Konto und Sync', 'Damit PC, iPad und iPhone dieselben Daten haben.') + `
@@ -423,7 +440,9 @@
         <div class="zeile"><div class="feld"><label>E-Mail</label><input id="sy-mail" type="email" autocomplete="email"></div><div class="feld"><label>Passwort</label><input id="sy-pw" type="password" autocomplete="current-password" placeholder="mind. 6 Zeichen"></div></div>
         <div class="sy-knoepfe"><button class="btn voll" data-sy="an">${AS.i('sign-in')}Anmelden</button><button class="btn" data-sy="neu">${AS.i('user-plus')}Konto erstellen</button></div>
         <p class="mini" id="sy-info" style="margin:10px 0 0;line-height:1.6">Einmal pro Gerät anmelden. Beim ersten Abgleich gewinnt, was schon im Konto liegt, Einträge nur auf diesem Gerät kommen dazu.</p>`}
-        <div class="feld" style="margin-top:12px"><label>Speicher im Browser <b style="float:right;color:#fff">${mb(b)} MB von etwa 5 MB</b></label><div class="ainf-b"><i style="--p:${Math.min(1, b / max)}"></i></div></div></div>`;
+        <div class="feld" style="margin-top:12px"><label>Einträge auf diesem Gerät <b style="float:right;color:#fff">${mb(b)} MB von etwa 5 MB</b></label><div class="ainf-b"><i style="--p:${Math.min(1, b / max)}"></i></div></div>
+        ${AS.dateien ? `<div class="st-zeile"><span class="l">${AS.i('image')}Bilder und Dateien</span><span class="mini">${AS.dateien.anzahl()} Dateien · ${mb(AS.dateien.groesse())} MB${n ? ` · ${AS.dateien.hochgeladenAnzahl()} in der Cloud` : ''}</span></div>` : ''}
+        <p class="mini" style="margin:6px 0 0;line-height:1.6">Bilder und Dateien liegen nicht mehr in den 5 MB, sondern im großen Gerätespeicher und${n ? '' : ' nach dem Anmelden'} in deinem Supabase-Speicher. Fehlt auf einem Gerät ein Bild, holt die App es automatisch.</p></div>`;
   }
   function kontoNeu() { const k = AS.$('#konto-karte', st.main); if (!k) return; const b = speicherGroesse(), max = 5 * 1024 * 1024, mb = x => (x / 1024 / 1024).toFixed(x < 1048576 ? 2 : 1).replace('.', ','); const tmp = document.createElement('div'); tmp.innerHTML = kontoKarte(b, max, mb); k.replaceWith(tmp.firstElementChild); }
   if (AS.sync) AS.sync.an(() => { if (st.bereich === 'konto') { kontoNeu(); if (AS.sync.status.status === 'ok') syncZeigen(); } });
@@ -513,6 +532,7 @@
   }
   function klickTeil2(t) {
     const sch = (el, an) => { el.classList.toggle('an', an); if (an && tempo() === 1) el.closest('.st-zeile')?.animate([{ background: 'color-mix(in srgb,var(--akzent) 22%,transparent)' }, { background: 'transparent' }], { duration: 700 }); AS.ton('klick'); };
+    const pu = t.closest('[data-push]'); if (pu) { pushAktion(pu.dataset.push); return true; }
     const sy = t.closest('[data-sy]'); if (sy) { kontoAktion(sy.dataset.sy); return true; }
     const neuFigur = () => { const p = AS.$('#stu-pane', st.main); if (!p) return; const y = p.scrollTop; p.innerHTML = pane('figur'); p.scrollTop = y; };
     const an = t.closest('[data-anbieter]'); if (an) { S.aendern(d => d.einstellungen.stimme.anbieter = an.dataset.anbieter, 'still'); AS.ton('klick'); neuFigur(); return true; }

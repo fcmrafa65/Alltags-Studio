@@ -117,10 +117,10 @@
   AS.dateiSpeichern = function (datei, max = 1.5e6) {
     return new Promise((ok, fehler) => {
       if (datei.size > max) { fehler('gross'); return; }
-      const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(localStorage.getItem('alltags-studio-dateien') || '{}'), id = S.id(); d[id] = r.result; localStorage.setItem('alltags-studio-dateien', JSON.stringify(d)); ok(id); } catch (e) { fehler('voll'); } }; r.onerror = () => fehler('lesen'); r.readAsDataURL(datei);
+      const r = new FileReader(); r.onload = () => { const id = S.id(); AS.dateien.setzen(id, r.result); ok(id); }; r.onerror = () => fehler('lesen'); r.readAsDataURL(datei);
     });
   };
-  AS.dateiLoeschen = id => { try { const d = JSON.parse(localStorage.getItem('alltags-studio-dateien') || '{}'); delete d[id]; localStorage.setItem('alltags-studio-dateien', JSON.stringify(d)); } catch (e) { } };
+  AS.dateiLoeschen = id => AS.dateien.loeschen(id);
 
   /* ---------- Mitteilungen (solange die App offen ist; Push kommt mit Supabase) ---------- */
   const timer = [];
@@ -148,7 +148,7 @@
     timer.splice(0).forEach(clearTimeout);
     const m = E().mitteilungen, system = m.an && 'Notification' in window && Notification.permission === 'granted', nox = E().figur.an && AS.nox;
     if (!system && !nox) return;
-    const jetzt = new Date(), heute = AS.zeit.heute(), plan = (wann, titel, text, ziel = {}, ruheEgal) => { const ms = wann - jetzt; if (ms > 0 && ms < 864e5 && (ruheEgal || !inRuhe(wann))) timer.push(setTimeout(() => { if (!document.hidden && nox) AS.nox.erinnern(Object.assign({ text: titel + '. ' + text }, ziel)); else if (system) AS.mitteilungSenden(titel, text); }, ms)); };
+    const jetzt = new Date(), heute = AS.zeit.heute(), plan = (wann, titel, text, ziel = {}, ruheEgal) => { const ms = wann - jetzt; if (ms > 0 && ms < 864e5 && (ruheEgal || !inRuhe(wann))) timer.push(setTimeout(() => { if (!document.hidden && nox) AS.nox.erinnern(Object.assign({ text: titel + '. ' + text }, ziel)); else if (system && !(AS.push && AS.push.aktiv)) AS.mitteilungSenden(titel, text); }, ms)); };
     if (m.termine) S.d.termine.filter(t => t.datum === heute && t.start).forEach(t => { const d = new Date(heute + 'T' + t.start); d.setMinutes(d.getMinutes() - m.vorlauf); plan(d, t.titel, `Um ${t.start} Uhr${m.vorlauf ? `, in ${m.vorlauf} Minuten` : ''}`, { seite: 'kalender' }); });
     if (m.aufgaben) { const offen = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === 'heute').length; if (offen) plan(new Date(heute + 'T' + m.aufgabenZeit), 'Aufgaben für heute', `${offen} Aufgabe${offen > 1 ? 'n' : ''} warten auf dich.`, { seite: 'aufgaben', sel: '[data-spalte="heute"]' }); }
     // Eigene Erinnerungen an Aufgaben: genau zur gewählten Zeit, auch in der Ruhezeit

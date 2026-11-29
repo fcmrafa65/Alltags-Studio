@@ -14,11 +14,15 @@
   // Rafas Projekt. Der Publishable Key ist öffentlich gedacht, die Daten schützt die Anmeldung (Row Level Security).
   const STANDARD = { url: 'https://usiydbmxzqifdwbchiwb.supabase.co', key: 'sb_publishable_rGdnmbvne4fqQZxfDjtjsw_xohjFiQe' };
   const gespeichert = lies(CFG, null);
-  const st = { cfg: gespeichert && gespeichert.url ? gespeichert : STANDARD, client: null, nutzer: null, kanal: null, basis: lies(BASIS, { pfade: {}, seit: null, nutzer: null }), status: 'aus', fehler: '', zuletzt: null, timer: null, laeuft: false, nochmal: false, geraet: lies('alltags-studio-geraet', null) };
+  const st = { cfg: gespeichert && gespeichert.url ? gespeichert : STANDARD, client: null, nutzer: null, kanal: null, basis: (b => b.v === 2 ? b : { v: 2, pfade: {}, seit: null, nutzer: b.nutzer || null })(lies(BASIS, { v: 2, pfade: {}, seit: null, nutzer: null })), status: 'aus', fehler: '', zuletzt: null, timer: null, laeuft: false, nochmal: false, geraet: lies('alltags-studio-geraet', null) };
   if (!st.geraet) { st.geraet = 'g' + Math.random().toString(36).slice(2, 10); schreib('alltags-studio-geraet', st.geraet); }
   const hoerer = [];
   function melden(status, fehler) { st.status = status; if (fehler !== undefined) st.fehler = fehler; hoerer.forEach(f => { try { f(st); } catch (e) { } }); }
 
+  /* Gleiche Daten sollen gleich aussehen, egal in welcher Reihenfolge die Datenbank die Felder speichert */
+  function stabil(v) { if (Array.isArray(v)) return '[' + v.map(stabil).join(',') + ']'; if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stabil(v[k])).join(',') + '}'; return JSON.stringify(v === undefined ? null : v); }
+  // Kurzer Fingerabdruck statt kompletter Kopie, damit der Abgleich kaum Platz braucht
+  function fp(t) { if (t == null) return null; let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + t.length.toString(36); }
   /* ---------- Daten in Zeilen zerlegen und wieder zusammensetzen ---------- */
   const istListeMitId = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && 'id' in x); // leere Listen auch, damit nie ein ganzer Wert die Liste überschreibt
   const istObjekt = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -29,17 +33,17 @@
   }
   function zerlegen(d) {
     const z = {}, k = ohneGeheimes(d);
-    const liste = (p, arr) => { arr.forEach(x => { z[p + '/' + x.id] = JSON.stringify(x); }); z[p + '/#'] = JSON.stringify(arr.map(x => x.id)); };
+    const liste = (p, arr) => { arr.forEach(x => { z[p + '/' + x.id] = stabil(x); }); z[p + '/#'] = stabil(arr.map(x => x.id)); };
     for (const [a, v] of Object.entries(k)) {
       if (NUR_GERAET.includes(a)) continue;
-      if (DATUMS_LISTEN.includes(a) && istObjekt(v)) { for (const [t, w] of Object.entries(v)) z[a + '/' + t] = JSON.stringify(w); z[a + '/#'] = '"datum"'; continue; }
+      if (DATUMS_LISTEN.includes(a) && istObjekt(v)) { for (const [t, w] of Object.entries(v)) z[a + '/' + t] = stabil(w); z[a + '/#'] = '"datum"'; continue; }
       if (istListeMitId(v)) { liste(a, v); continue; }
       if (istObjekt(v) && a !== 'einstellungen' && a !== 'aussehen') {
-        for (const [b, w] of Object.entries(v)) { if (istListeMitId(w)) liste(a + '.' + b, w); else z[a + '.' + b] = JSON.stringify(w); }
+        for (const [b, w] of Object.entries(v)) { if (istListeMitId(w)) liste(a + '.' + b, w); else z[a + '.' + b] = stabil(w); }
         continue;
       }
-      if (a === 'einstellungen' && istObjekt(v)) { for (const [b, w] of Object.entries(v)) z['einstellungen.' + b] = JSON.stringify(w); continue; }
-      z[a] = JSON.stringify(v);
+      if (a === 'einstellungen' && istObjekt(v)) { for (const [b, w] of Object.entries(v)) z['einstellungen.' + b] = stabil(w); continue; }
+      z[a] = stabil(v);
     }
     return z;
   }
@@ -91,7 +95,7 @@
     st.client.auth.onAuthStateChange((ev, sitzung) => {
       const neu = sitzung && sitzung.user ? sitzung.user : null, vorher = st.nutzer && st.nutzer.id;
       st.nutzer = neu;
-      if (neu && neu.id !== vorher) { if (st.basis.nutzer !== neu.id) { st.basis = { pfade: {}, seit: null, nutzer: neu.id }; schreib(BASIS, st.basis); } live(); bald(50); }
+      if (neu && neu.id !== vorher) { if (st.basis.nutzer !== neu.id) { st.basis = { v: 2, pfade: {}, seit: null, nutzer: neu.id }; schreib(BASIS, st.basis); } live(); bald(50); }
       if (!neu) { if (st.kanal) { st.client.removeChannel(st.kanal); st.kanal = null; } melden('abgemeldet'); }
     });
     return st.client;
@@ -110,21 +114,21 @@
       const { data: zeilen, error: f1 } = await q; if (f1) throw f1;
       const lokal = zerlegen(S.d), aenderungen = [];
       (zeilen || []).forEach(r => {
-        const wertText = r.geloescht ? null : JSON.stringify(r.wert);
-        const lokalGeaendert = lokal[r.pfad] !== st.basis.pfade[r.pfad] && st.basis.seit; // beim ersten Abgleich gewinnt das Konto
-        if (!lokalGeaendert && lokal[r.pfad] !== wertText) aenderungen.push([r.pfad, wertText, r.geloescht]);
-        if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = wertText;
+        const wertText = r.geloescht ? null : stabil(r.wert);
+        const lokalGeaendert = fp(lokal[r.pfad]) !== (st.basis.pfade[r.pfad] || null) && st.basis.seit; // beim ersten Abgleich gewinnt das Konto
+        if (!lokalGeaendert && (lokal[r.pfad] || null) !== wertText) aenderungen.push([r.pfad, wertText, r.geloescht]);
+        if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = fp(wertText);
         if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am;
       });
       if (aenderungen.length) S.vonAussen(d => aenderungen.sort((a, b) => (a[0].endsWith('/#') ? 1 : 0) - (b[0].endsWith('/#') ? 1 : 0)).forEach(([p, w, g]) => anwenden(d, p, w, g)));
       // 2. Eigene Änderungen hochladen
       const jetzt = zerlegen(S.d), hoch = [];
-      for (const [p, w] of Object.entries(jetzt)) if (st.basis.pfade[p] !== w) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: JSON.parse(w), geloescht: false, geraet: st.geraet });
+      for (const [p, w] of Object.entries(jetzt)) if (st.basis.pfade[p] !== fp(w)) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: JSON.parse(w), geloescht: false, geraet: st.geraet });
       for (const p of Object.keys(st.basis.pfade)) if (!(p in jetzt) && p.includes('/')) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: null, geloescht: true, geraet: st.geraet });
       for (let i = 0; i < hoch.length; i += 400) {
         const teil = hoch.slice(i, i + 400);
         const { data, error } = await c.from('sync').upsert(teil, { onConflict: 'user_id,pfad' }).select('pfad,geaendert_am'); if (error) throw error;
-        teil.forEach(r => { if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = jetzt[r.pfad]; });
+        teil.forEach(r => { if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = fp(jetzt[r.pfad]); });
         (data || []).forEach(r => { if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am; });
       }
       schreib(BASIS, st.basis); st.zuletzt = new Date(); melden('ok', '');
@@ -166,6 +170,7 @@
     async abmelden() { const c = client(); if (c) await c.auth.signOut(); },
     jetzt: () => abgleichen(),
     verbunden: () => !!st.nutzer,
+    client: () => client(),
     _zerlegen: zerlegen, _anwenden: anwenden
   };
   // Start: gespeicherte Sitzung wieder aufnehmen
