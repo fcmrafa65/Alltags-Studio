@@ -613,6 +613,18 @@
       const s = seiteAus(l); if (s) { location.hash = '#/' + s; posieren('zeigtL'); sagen(`Bitte schön, ${AS.alleSeiten().find(x => x[0] === s)?.[1] || s}.`, { dauer: 1600, danach: () => posieren(st.offen ? 'steht' : 'sitzt') }); return true; }
       const a = aufgabeFinden(l.replace(/^(zeig|öffne|oeffne)\s+(mir\s+)?/, '')); if (a) { location.hash = '#/aufgaben'; setTimeout(() => zeigenAuf(document.querySelector(`[data-id="${a.id}"]`)), 650); sagen(`Hier ist „${a.titel}“.`, { dauer: 2000 }); return true; }
     }
+    // Tage beschriften: "ab dem 23. Berufsschule, ab dem 7. wieder Amt"
+    if (/(berufsschule|schule|amt|urlaub|frei|lehrgang)/.test(l) && /\b(ab|vom|von)\b/.test(l) && !/(trag|termin)/.test(l) && AS.tagLabelSetzen) {
+      const gesetzt = [];
+      l.split(/\s*(?:,|;|\bund\b|\bdann\b)\s*/).forEach(teil => {
+        const art = /berufsschule|schule/.test(teil) ? 'schule' : /\bamt\b|arbeit/.test(teil) ? 'amt' : /urlaub/.test(teil) ? 'urlaub' : /frei/.test(teil) ? 'frei' : /lehrgang/.test(teil) ? 'eigen' : null;
+        const m = teil.match(/\b(?:ab|vom|von)\s+(?:dem\s+|nächsten\s+|nächstem\s+)?(\d{1,2}\.(?:\d{1,2}\.?(?:\d{2,4})?)?|montag|dienstag|mittwoch|donnerstag|freitag|morgen|heute)(?:\s*(?:bis|-)\s*(?:zum\s+)?(\d{1,2}\.(?:\d{1,2}\.?(?:\d{2,4})?)?|montag|dienstag|mittwoch|donnerstag|freitag))?/);
+        if (!art || !m) return;
+        const von = tagAus(m[1]), bis = m[2] ? tagAus(m[2], von) : '';
+        if (von) { AS.tagLabelSetzen({ von, bis: bis > von ? bis : '', art, text: art === 'eigen' ? 'Lehrgang' : '' }); gesetzt.push(`${art === 'schule' ? 'Berufsschule' : art === 'amt' ? 'Amt' : art === 'eigen' ? 'Lehrgang' : gross(art)} ab ${Z.kurz(von)}`); }
+      });
+      if (gesetzt.length) { AS.kalenderZeigen && AS.kalenderZeigen({ ansicht: 'monat', datum: gesetzt.length ? Z.heute() : Z.heute() }); posieren('daumen'); sagen(`Erledigt: ${aufzaehlen(gesetzt)}. Steht jetzt klein neben den Tagen im Kalender.`, { dauer: 3200 }); return true; }
+    }
     if (nurSchnell) return false;
     // Einkauf per Zuruf
     if ((m = l.match(/^(.+?)\s+(ist|sind)\s+(alle|leer|aus|aufgebraucht)$/)) || (m = l.match(/^(?:setz|schreib|pack|tu|pack mir)\s+(.+?)\s+auf (?:die |meine )?(?:einkaufs)?liste$/)) || (m = l.match(/^(?:wir brauchen|ich brauche|kauf|kaufen)\s+(?:noch\s+)?(.+)$/))) {
@@ -643,6 +655,13 @@
     }
     return false;
   }
+  function tagAus(w, nach) {
+    w = w.trim(); let m;
+    if ((m = w.match(/^(\d{1,2})\.?$/))) { const h = Z.datum(nach || Z.heute()); let d = new Date(h.getFullYear(), h.getMonth(), +m[1]); if (Z.iso(d) < (nach || Z.heute())) d = new Date(h.getFullYear(), h.getMonth() + 1, +m[1]); return Z.iso(d); }
+    const r = AS.terminLesen ? AS.terminLesen(' ' + w + ' ') : {}; let d = r.datum || '';
+    if (d && nach && d < nach) d = Z.plusTage(d, 7);
+    return d;
+  }
   function tagSagen(d) {
     const t = termineAm(d), a = S.d.aufgaben.filter(x => !x.erledigt && x.faellig === d);
     AS.kalenderZeigen && AS.kalenderZeigen({ ansicht: 'tag', datum: d });
@@ -653,6 +672,7 @@
   const PREIS = { ein: 0.10 / 1e6, aus: 0.50 / 1e6 }; // US-Dollar pro Token laut Anthropic (Prompts bis 100.000 Token)
   const WERKZEUGE = [
     { name: 'vorschlagen', description: 'Schlägt Rafa Einträge als Karten vor. Er bestätigt sie selbst. Bei Änderungen an offenen Karten die komplette neue Liste mit ersetzen=true senden.', input_schema: { type: 'object', properties: { ersetzen: { type: 'boolean' }, karten: { type: 'array', items: { type: 'object', properties: { typ: { type: 'string', enum: ['termin', 'aufgabe', 'einkauf'] }, titel: { type: 'string' }, datum: { type: 'string', description: 'JJJJ-MM-TT, bei Terminen' }, start: { type: 'string', description: 'HH:MM' }, ende: { type: 'string', description: 'HH:MM' }, faellig: { type: 'string', description: 'JJJJ-MM-TT, bei Aufgaben' }, bis: { type: 'string', description: 'JJJJ-MM-TT, letzter Tag bei mehrtägigen Terminen' }, zeit: { type: 'string', description: 'HH:MM Erinnerungszeit bei Aufgaben' }, kategorie: { type: 'string', description: 'Name einer vorhandenen Kategorie' }, grund: { type: 'string', description: 'kurze Begründung, optional' } }, required: ['typ', 'titel'] } } }, required: ['karten'] } },
+    { name: 'tage_beschriften', description: 'Setzt im Kalender ein kleines Label neben die Tageszahl, z. B. ab wann Berufsschule oder wieder Amt ist. Gilt ab von bis zur nächsten Änderung oder bis bis.', input_schema: { type: 'object', properties: { abschnitte: { type: 'array', items: { type: 'object', properties: { von: { type: 'string', description: 'JJJJ-MM-TT' }, bis: { type: 'string', description: 'JJJJ-MM-TT, optional' }, art: { type: 'string', enum: ['schule', 'amt', 'urlaub', 'frei', 'eigen'] }, text: { type: 'string', description: 'nur bei art=eigen' } }, required: ['von', 'art'] } } }, required: ['abschnitte'] } },
     { name: 'eintragen', description: 'Trägt die gerade offenen Vorschlagskarten ein, wenn Rafa eindeutig zustimmt.', input_schema: { type: 'object', properties: {} } },
     { name: 'verwerfen', description: 'Verwirft alle offenen Vorschlagskarten, wenn Rafa sie nicht will.', input_schema: { type: 'object', properties: {} } },
     { name: 'navigieren', description: 'Öffnet eine Seite der App, beim Kalender optional mit Ansicht und Datum.', input_schema: { type: 'object', properties: { seite: { type: 'string', enum: Object.keys(SEITEN) }, ansicht: { type: 'string', enum: ['jahr', 'monat', 'woche', 'tag'] }, datum: { type: 'string' } }, required: ['seite'] } },
@@ -711,6 +731,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
     erg.werkzeuge.forEach(({ name: n, input: i }) => {
       if (n === 'vorschlagen' && Array.isArray(i.karten)) { karten = i.karten; ersetzen = !!i.ersetzen || st.karten.length > 0; }
       if (n === 'eintragen') bestaetigt = true;
+      if (n === 'tage_beschriften' && Array.isArray(i.abschnitte) && AS.tagLabelSetzen) i.abschnitte.forEach(a => a.von && AS.tagLabelSetzen({ von: a.von, bis: a.bis || '', art: a.art || 'eigen', text: a.text || '' }));
       if (n === 'verwerfen') verworfen = true;
       if (n === 'navigieren') { if (i.seite === 'kalender' && (i.ansicht || i.datum) && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: i.ansicht, datum: i.datum }); else location.hash = '#/' + i.seite; }
       if (n === 'merken' && i.text) S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: i.text, am: heute, wichtig: !!i.wichtig }), 'still');

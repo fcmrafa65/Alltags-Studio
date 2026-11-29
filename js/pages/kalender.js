@@ -17,9 +17,23 @@
   const FEDER = 'cubic-bezier(.2,.9,.25,1.12)', WEICH = 'cubic-bezier(.3,.8,.2,1)';
   function termineAm(iso) {
     const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.sportTermine ? AS.sportTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []);
-    return S.d.termine.filter(t => t.datum === iso).concat(extra).filter(t => !st.aus.has(t.kat))
+    return S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(extra.filter(t => !String(t.id).startsWith('v-b-'))).filter(t => !st.aus.has(t.kat))
       .sort((a, b) => (a.start ? min(a.start) : -1) - (b.start ? min(b.start) : -1));
   }
+  /* Tageslabel: manuell gesetzte Abschnitte schlagen die Ausbildungsblöcke */
+  const LABEL = { schule: 'Berufsschule', amt: 'Amt', frei: 'Frei', urlaub: 'Urlaub' };
+  function tagLabel(iso) {
+    const wt = Z.datum(iso).getDay(), werktag = wt > 0 && wt < 6;
+    const man = (S.d.tagLabels || []).filter(x => x.von <= iso && (!x.bis || iso <= x.bis)).sort((a, b) => a.von.localeCompare(b.von)).pop();
+    if (man) { if (!werktag && (man.art === 'schule' || man.art === 'amt')) return null; return { art: man.art, text: man.text || LABEL[man.art] || man.art }; }
+    const a = S.d.ausbildung; if (!werktag || !a || !(a.bloecke || []).length) return null;
+    if (a.bloecke.some(b => b.von && iso >= b.von && iso <= (b.bis || b.von))) return { art: 'schule', text: 'Berufsschule' };
+    if (a.start && iso < a.start) return null;
+    return { art: 'amt', text: 'Amt' };
+  }
+  AS.tagLabel = tagLabel;
+  const labelHtml = iso => { const l = tagLabel(iso); return l ? `<small class="tl tl-${l.art}" title="${AS.esc(l.text)}">${l.art === 'schule' && l.text === 'Berufsschule' ? '<span class="tl-lang">Berufsschule</span><span class="tl-kurz">Schule</span>' : AS.esc(l.text)}</small>` : ''; };
+  const mehrtaegig = t => t.bis && t.bis > t.datum;
   function aufgabenAm(iso) { return S.d.aufgaben.filter(a => !a.erledigt && a.faellig === iso); }
   function kw(iso) { const d = Z.datum(iso); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const j = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - j) / 864e5 - 3 + (j.getDay() + 6) % 7) / 7); }
   function montag(iso) { const d = Z.datum(iso); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return Z.iso(d); }
@@ -49,25 +63,41 @@
     const k = S.kat(t.kat);
     return `<div class="eb" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}">${icon(t)}<span>${t.start ? `<b>${t.start}</b> ` : ''}${AS.esc(t.titel)}</span></div>`;
   }
+  function mdBalken(t, iso, sp, r) {
+    const k = S.kat(t.kat), anf = t.datum === iso, end = t.bis === iso, zeigTitel = anf || sp === 0;
+    const rest = Math.min(6 - sp, Math.round((Z.datum(t.bis) - Z.datum(iso)) / 864e5)); // Tage bis Wochen- oder Terminende
+    return `<div class="eb md ${anf ? 'anf' : ''} ${end ? 'end' : ''} ${sp === 0 ? 'wo-anf' : ''} ${sp === 6 ? 'wo-end' : ''}" data-tid="${t.id}" style="--k:${k.farbe};--v:${r + sp * .12};--n:${rest + 1}">${zeigTitel ? `${icon(t)}<span>${anf && t.start ? `<b>${t.start}</b> ` : ''}${AS.esc(t.titel)}</span>` : ''}</div>`;
+  }
   function monatsRaster() {
     const d = Z.datum(st.datum), erster = new Date(d.getFullYear(), d.getMonth(), 1);
     const start = new Date(erster); start.setDate(1 - (erster.getDay() + 6) % 7);
     const heute = Z.heute();
     let h = `<div class="mg">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<div class="mh">${x}</div>`).join('')}`;
+    let bahnen = {};
     for (let i = 0; i < 42; i++) {
       const tag = new Date(start); tag.setDate(start.getDate() + i);
-      const iso = Z.iso(tag), liste = termineAm(iso);
-      h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${Math.floor(i / 7)}">
-        <div class="mn"><span>${tag.getDate()}</span></div>${liste.slice(0, 3).map((t, j) => balken(t, Math.floor(i / 7) + j * .3)).join('')}${liste.length > 3 ? `<div class="mehr">+${liste.length - 3} weitere</div>` : ''}</div>`;
+      const iso = Z.iso(tag), liste = termineAm(iso), r = Math.floor(i / 7), sp = i % 7;
+      if (sp === 0) { // Bahnen für mehrtägige Termine dieser Woche verteilen
+        bahnen = {}; const ende = Z.plusTage(iso, 6), belegt = [];
+        S.d.termine.filter(t => mehrtaegig(t) && t.datum <= ende && t.bis >= iso && !st.aus.has(t.kat)).sort((a, b) => a.datum.localeCompare(b.datum) || b.bis.localeCompare(a.bis))
+          .forEach(t => { const von = t.datum < iso ? iso : t.datum, bis = t.bis > ende ? ende : t.bis; let b = belegt.findIndex(x => x < von); if (b < 0) { b = belegt.length; belegt.push(''); } belegt[b] = bis; bahnen[t.id] = b; });
+      }
+      const md = liste.filter(t => t.id in bahnen), rest = liste.filter(t => !(t.id in bahnen)), anz = md.length ? Math.max(...md.map(t => bahnen[t.id])) + 1 : 0;
+      const plaetze = Math.min(anz, 3), frei = Math.max(0, 3 - plaetze);
+      let zeilen = '';
+      for (let b = 0; b < plaetze; b++) { const t = md.find(x => bahnen[x.id] === b); zeilen += t ? mdBalken(t, iso, sp, r) : '<div class="eb-platz"></div>'; }
+      const versteckt = md.filter(t => bahnen[t.id] >= 3).length + Math.max(0, rest.length - frei);
+      h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${r}">
+        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}</div>${zeilen}${rest.slice(0, frei).map((t, j) => balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
     }
     return h + '</div>';
   }
   function tagesFenster() {
     const d = Z.datum(st.datum), liste = termineAm(st.datum), auf = aufgabenAm(st.datum);
     return `<aside class="tf glas" id="tf"><div class="mini">Ausgewählt</div>
-      <div class="disp tf-t">${Z.TAGE[d.getDay()]} ${d.getDate()}.</div>
+      <div class="disp tf-t">${Z.TAGE[d.getDay()]} ${d.getDate()}.</div>${labelHtml(st.datum) ? `<div class="tf-label">${labelHtml(st.datum)}<button class="mini-link" data-k="label">ändern</button></div>` : `<div class="tf-label"><button class="mini-link" data-k="label">${AS.i('tag')}Tag beschriften</button></div>`}
       <div class="mini" style="margin-bottom:14px">${Z.MONATE[d.getMonth()]} ${d.getFullYear()} · ${liste.length} Termin${liste.length === 1 ? '' : 'e'} · KW ${kw(st.datum)}</div>
-      <div class="tf-liste">${liste.map((t, i) => { const k = S.kat(t.kat); return `<button class="pe" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}"><span class="pi">${icon(t)}</span><div><b>${AS.esc(t.titel)}</b><span class="mini">${t.start ? t.start + (t.ende ? ' bis ' + t.ende : '') : 'ganztägig'} · ${AS.esc(k.name)}</span></div></button>`; }).join('')}
+      <div class="tf-liste">${liste.map((t, i) => { const k = S.kat(t.kat); return `<button class="pe" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}"><span class="pi">${icon(t)}</span><div><b>${AS.esc(t.titel)}</b><span class="mini">${mehrtaegig(t) ? Z.kurz(t.datum) + ' bis ' + Z.kurz(t.bis) : t.start ? t.start + (t.ende ? ' bis ' + t.ende : '') : 'ganztägig'} · ${AS.esc(k.name)}</span></div></button>`; }).join('')}
       <button class="pe neu" data-k="neu" style="--v:${liste.length}">${AS.i('plus')}<div><b>Termin hinzufügen</b><span class="mini">oder oben eintippen</span></div></button></div>
       ${auf.length ? `<div class="mini" style="margin:16px 0 6px">Fällige Aufgaben</div>${auf.map(a => `<div class="tf-auf"><span class="cbk"></span>${AS.esc(a.titel)}</div>`).join('')}` : ''}
       <div class="tipp-k">${AS.i('arrows-out-simple')}${AS.geraet() === 'handy' ? 'Nochmal tippen' : 'Doppelklick'} auf den Tag zoomt rein</div></aside>`;
@@ -82,9 +112,9 @@
     return mitZeit;
   }
   function zeitachse(iso, schmal) {
-    const liste = termineAm(iso), ganz = liste.filter(t => !t.start), lagen = spalten(liste);
+    const liste = termineAm(iso), ganz = liste.filter(t => !t.start || mehrtaegig(t)), lagen = spalten(liste.filter(t => !mehrtaegig(t)));
     const jetzt = new Date(), istHeute = iso === Z.heute(), nm = jetzt.getHours() * 60 + jetzt.getMinutes();
-    return `${ganz.length ? `<div class="ganz">${ganz.map(t => balken(t)).join('')}</div>` : ''}
+    return `${ganz.length && !schmal ? `<div class="ganz">${ganz.map(t => balken(t)).join('')}</div>` : ''}
       <div class="za" data-tag="${iso}" style="height:${24 * H}px">${schmal ? '' : [...Array(24)].map((_, h) => `<div class="zs" style="top:${h * H}px"><span>${String(h).padStart(2, '0')}:00</span></div>`).join('')}
       ${lagen.map(({ t, a, e, s, n }, i) => { const k = S.kat(t.kat); return `<div class="zb" data-tid="${t.id}" style="--k:${k.farbe};--v:${i};top:${a / 60 * H}px;height:${(e - a) / 60 * H - 4}px;left:calc(${schmal ? 4 : 64}px + (100% - ${schmal ? 8 : 72}px) * ${s / n});width:calc((100% - ${schmal ? 8 : 72}px) / ${n} - 6px)">
         <span class="pi">${icon(t)}</span><div><b>${AS.esc(t.titel)}</b><span class="mini">${t.start}${t.ende ? ' bis ' + t.ende : ''}</span></div>${schmal ? '' : '<i class="griff"></i>'}</div>`; }).join('')}
@@ -94,7 +124,7 @@
     const liste = termineAm(st.datum), auf = aufgabenAm(st.datum);
     const belegt = spalten(liste).reduce((s, x) => s + Math.max(0, Math.min(x.e, 22 * 60) - Math.max(x.a, 7 * 60)), 0);
     const frei = Math.max(0, 15 * 60 - belegt);
-    return `<div class="tg"><div class="glas tg-achse" id="achse"><button class="btn klein zur" data-ansicht="monat">${AS.i('caret-left')}Monat</button>${zeitachse(st.datum)}</div>
+    return `<div class="tg"><div class="glas tg-achse" id="achse"><div class="tg-oben"><button class="btn klein zur" data-ansicht="monat">${AS.i('caret-left')}Monat</button>${labelHtml(st.datum)}</div>${zeitachse(st.datum)}</div>
       <div class="tg-seite"><section class="glas wg-k"><h3>${AS.i('check-square')}Aufgaben am Tag</h3>${auf.length ? auf.map(a => `<div class="tf-auf"><span class="cbk"></span>${AS.esc(a.titel)}</div>`).join('') : '<p class="mini" style="margin:0">Keine fälligen Aufgaben.</p>'}</section>
       <section class="glas wg-k"><h3>${AS.i('clock')}Freie Zeit</h3><div class="disp" style="font-size:52px">${Math.floor(frei / 60)} Std${frei % 60 ? ' ' + frei % 60 : ''}</div><p class="mini" style="margin:4px 0 0">zwischen 7 und 22 Uhr</p></section>
       <button class="btn" data-k="neu" style="align-self:flex-start">${AS.i('plus')}Termin</button>
@@ -102,10 +132,17 @@
   }
 
   /* ---------- Woche ---------- */
+  function wocheGanz(tage) {
+    const gesehen = new Map();
+    tage.forEach((iso, i) => termineAm(iso).filter(t => !t.start || mehrtaegig(t)).forEach(t => { const x = gesehen.get(t.id); if (x) x.b = i; else gesehen.set(t.id, { t, a: i, b: i }); }));
+    if (!gesehen.size) return '';
+    return `<div class="wo-ganz"><span class="mini">ganz</span>${[...gesehen.values()].sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a)).map(({ t, a, b }, i) => { const k = S.kat(t.kat); return `<div class="eb wg-b ${t.datum < tage[a] ? 'weiter-l' : ''} ${t.bis && t.bis > tage[b] ? 'weiter-r' : ''}" data-tid="${t.id}" style="--k:${k.farbe};--v:${i * .3};grid-column:${a + 2} / ${b + 3}">${icon(t)}<span>${AS.esc(t.titel)}</span></div>`; }).join('')}</div>`;
+  }
   function wocheAnsicht() {
     const m = montag(st.datum), heute = Z.heute();
     const tage = [...Array(7)].map((_, i) => Z.plusTage(m, i));
-    return `<div class="glas wo" id="achse"><div class="wo-kopf"><div></div>${tage.map(t => { const d = Z.datum(t); return `<button class="wo-t ${t === heute ? 'heute' : ''} ${t === st.datum ? 'sel' : ''}" data-tag="${t}"><span>${Z.TAGE[d.getDay()].slice(0, 2)}</span><b>${d.getDate()}</b></button>`; }).join('')}</div>
+    return `<div class="glas wo" id="achse"><div class="wo-kopf"><div></div>${tage.map(t => { const d = Z.datum(t); return `<button class="wo-t ${t === heute ? 'heute' : ''} ${t === st.datum ? 'sel' : ''}" data-tag="${t}"><span>${Z.TAGE[d.getDay()].slice(0, 2)}</span><b>${d.getDate()}</b>${labelHtml(t)}</button>`; }).join('')}</div>
+      ${wocheGanz(tage)}
       <div class="wo-rumpf"><div class="wo-zeit" style="height:${24 * H}px">${[...Array(24)].map((_, h) => `<span style="top:${h * H}px">${String(h).padStart(2, '0')}</span>`).join('')}</div>
       ${tage.map(t => `<div class="wo-sp">${zeitachse(t, true)}</div>`).join('')}</div></div>`;
   }
@@ -348,11 +385,11 @@
         z.geist.animate([{ transform: 'rotate(-2deg) scale(1.05)' }, { transform: `translate(${zr.left + 6 - parseFloat(z.geist.style.left)}px,${zr.top + 30 - parseFloat(z.geist.style.top)}px) scale(1)` }], { duration: 220, easing: WEICH, fill: 'forwards' })
           .onfinish = () => {
             z.geist.remove();
-            let alt; S.aendern(d => { const t = d.termine.find(x => x.id === z.id); alt = t.datum; t.datum = nach; }, 'termine-still');
+            let alt; S.aendern(d => { const t = d.termine.find(x => x.id === z.id); alt = t.datum; if (t.bis) t.bis = Z.plusTage(t.bis, Math.round((Z.datum(nach) - Z.datum(alt)) / 864e5)); t.datum = nach; }, 'termine-still');
             if (nach.slice(0, 7) === st.datum.slice(0, 7)) st.datum = nach; nurInhalt('still');
             const el = AS.$(`[data-tid="${z.id}"]`, st.main); if (el) el.classList.add('rastet');
             AS.ton('erledigt');
-            if (alt !== nach) AS.hinweis('Termin verschoben auf ' + Z.kurz(nach), 'Rückgängig', () => { S.aendern(d => { d.termine.find(x => x.id === z.id).datum = alt; }, 'termine'); });
+            if (alt !== nach) AS.hinweis('Termin verschoben auf ' + Z.kurz(nach), 'Rückgängig', () => { S.aendern(d => { const t = d.termine.find(x => x.id === z.id); if (t.bis) t.bis = Z.plusTage(t.bis, Math.round((Z.datum(alt) - Z.datum(t.datum)) / 864e5)); t.datum = alt; }, 'termine'); });
           };
       } else { z.geist.remove(); z.eb.style.opacity = ''; }
       setTimeout(() => { klickSperre = false; }, 0); klickSperre = true;
@@ -392,6 +429,33 @@
   }
 
   /* ---------- Termin-Fenster ---------- */
+  /* Tage beschriften: "ab dem 23. Berufsschule, ab dem 7. wieder Amt" */
+  function labelFenster(iso) {
+    let art = (tagLabel(iso) || {}).art || 'schule';
+    const liste = () => (S.d.tagLabels || []).slice().sort((a, b) => a.von.localeCompare(b.von)).map(x => `<div class="tl-zeile"><small class="tl tl-${x.art}">${AS.esc(x.text || LABEL[x.art])}</small><span class="mini">ab ${Z.kurz(x.von)}${x.bis ? ' bis ' + Z.kurz(x.bis) : ' (bis zur nächsten Änderung)'}</span><button class="rund" data-tl-weg="${x.id}" title="Löschen">${AS.i('trash')}</button></div>`).join('') || '<p class="mini" style="margin:0">Noch nichts von Hand gesetzt. Ohne Eintrag kommen die Labels automatisch aus deinen Berufsschulblöcken (Seite Ausbildung).</p>';
+    AS.fenster(`<h2 class="disp">Tage beschriften</h2>
+      <p class="mini" style="margin:-6px 0 14px">Steht klein neben der Tageszahl. Ein Eintrag gilt ab dem Starttag, bis du einen neuen setzt oder ein Ende angibst.</p>
+      <div class="feld"><label>Was ist an den Tagen?</label><div class="chips" id="tl-art">${Object.entries(LABEL).map(([id, n]) => `<button class="chip ${id === art ? 'an' : ''}" data-tl-art="${id}"><small class="tl tl-${id}">${n}</small></button>`).join('')}<button class="chip ${!LABEL[art] ? 'an' : ''}" data-tl-art="eigen">Eigener Text</button></div><input id="tl-text" placeholder="z. B. Lehrgang" maxlength="20" ${LABEL[art] ? 'hidden' : ''}></div>
+      <div class="zeile"><div class="feld"><label>Ab</label><input id="tl-von" type="date" value="${iso}"></div><div class="feld"><label>Bis <span class="mini">· optional</span></label><input id="tl-bis" type="date"></div></div>
+      <div class="feld"><label>Gesetzt</label><div id="tl-liste">${liste()}</div></div>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Schließen</button><button class="btn voll" id="tl-ok">${AS.i('check')}Setzen</button></div>`, (el, zu) => {
+      el.style.width = 'min(560px,100%)';
+      el.onclick = e => {
+        const a = e.target.closest('[data-tl-art]'); if (a) { art = a.dataset.tlArt; AS.$$('[data-tl-art]', el).forEach(x => x.classList.toggle('an', x === a)); AS.$('#tl-text', el).hidden = art !== 'eigen'; if (art === 'eigen') AS.$('#tl-text', el).focus(); AS.ton('klick'); }
+        const w = e.target.closest('[data-tl-weg]'); if (w) { S.aendern(d => d.tagLabels = (d.tagLabels || []).filter(x => x.id !== w.dataset.tlWeg), 'termine-still'); AS.$('#tl-liste', el).innerHTML = liste(); nurInhalt('still'); AS.ton('zu'); }
+      };
+      AS.$('#tl-ok', el).onclick = () => {
+        const von = AS.$('#tl-von', el).value, bis = AS.$('#tl-bis', el).value, text = AS.$('#tl-text', el).value.trim();
+        if (!von || (art === 'eigen' && !text)) { AS.ton('fehler'); return; }
+        AS.tagLabelSetzen({ von, bis: bis && bis >= von ? bis : '', art: art === 'eigen' ? 'eigen' : art, text: art === 'eigen' ? text : '' });
+        AS.ton('erledigt'); zu();
+      };
+    });
+  }
+  AS.tagLabelSetzen = function (l) {
+    S.aendern(d => { d.tagLabels = (d.tagLabels || []).filter(x => !(x.von === l.von && !x.bis && !l.bis)); d.tagLabels.push({ id: S.id(), von: l.von, bis: l.bis || '', art: l.art, text: l.text || '' }); }, 'termine-still');
+    if (st.main && location.hash.startsWith('#/kalender')) nurInhalt('still');
+  };
   function terminFenster(t) {
     const neu = !t;
     t = t ? { ...t } : { titel: '', datum: st.datum, start: '', ende: '', kat: S.d.kategorien[0].id, icon: null };
@@ -399,6 +463,7 @@
     AS.fenster(`<h2 class="disp">${neu ? 'Neuer Termin' : 'Termin'}</h2>
       <div class="feld"><label>Was?</label><input id="t-titel" value="${AS.esc(t.titel)}" maxlength="80" placeholder="z. B. Zahnarzt"></div>
       <div class="zeile"><div class="feld"><label>Datum</label><input id="t-datum" type="date" value="${t.datum}"></div><div class="feld"><label>Von</label><input id="t-start" type="time" value="${t.start || ''}"></div><div class="feld"><label>Bis</label><input id="t-ende" type="time" value="${t.ende || ''}"></div></div>
+      <div class="feld"><label>Mehrere Tage? Letzter Tag <span class="mini">· leer lassen, wenn nur ein Tag</span></label><input id="t-bis" type="date" value="${t.bis || ''}"></div>
       <div class="feld"><label>Kategorie</label><div class="chips" id="t-kats">${katHtml()}</div><div id="t-neukat"></div></div>
       <div class="feld"><label>Symbol <span class="mini">· sonst das der Kategorie</span></label><div class="symbole" id="t-sym">${SYMBOLE.map(s => `<button class="${t.icon === s ? 'an' : ''}" data-sym="${s}" title="${s}">${AS.i(s)}</button>`).join('')}</div></div>
       <div class="fuss">${neu ? '' : `<button class="btn rot" id="t-weg">${AS.i('trash')}Löschen</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="t-ok">${AS.i('check')}Speichern</button></div>`,
@@ -413,6 +478,7 @@
           t.titel = AS.$('#t-titel', el).value.trim(); if (!t.titel) { AS.ton('fehler'); AS.$('#t-titel', el).focus(); return; }
           t.datum = AS.$('#t-datum', el).value || st.datum; t.start = AS.$('#t-start', el).value; t.ende = AS.$('#t-ende', el).value;
           if (t.start && t.ende && t.ende < t.start) t.ende = '';
+          const bis = AS.$('#t-bis', el).value; if (bis && bis > t.datum) t.bis = bis; else delete t.bis;
           S.aendern(d => { if (neu) d.termine.push({ id: S.id(), ...t }); else Object.assign(d.termine.find(x => x.id === t.id), t); }, 'termine-still');
           st.datum = t.datum; AS.ton('erledigt'); zu(); nurInhalt('still');
         };
@@ -459,6 +525,7 @@
     const k = b.closest('[data-k]')?.dataset.k;
     if (k === 'zurueck') { AS.ton('klick'); blaettern(-1); return; }
     if (k === 'vor') { AS.ton('klick'); blaettern(1); return; }
+    if (k === 'label') { AS.ton('auf'); labelFenster(st.datum); return; }
     if (k === 'heute') { AS.ton('klick'); st.datum = Z.heute(); nurInhalt('auf'); return; }
     if (k === 'neu') { terminFenster(); return; }
     const f = b.closest('[data-filter]');
