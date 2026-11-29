@@ -19,10 +19,12 @@
     if (AS.hintergrund) AS.hintergrund(id);
     const main = document.getElementById('haupt');
     if (wechsel) main.onclick = main.oninput = main.onkeydown = main.onchange = main.ondblclick = main.ontouchstart = main.ontouchend = main.onpointerdown = main.onpointermove = main.onpointerup = main.onpointercancel = main.onpointerover = main.ondragover = main.ondragleave = main.ondrop = null;
-    const tiefe = wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
-    seite(id).render(main);
+    const zeichnen = () => seite(id).render(main);
+    const vt = wechsel && AS.seitenUebergang ? AS.seitenUebergang(main, zeichnen) : false;
+    const tiefe = !vt && wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
+    if (!vt) zeichnen();
     if (wechsel) {
-      if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (vt) { } else if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
       window.scrollTo(0, 0);
       if (mitTon) AS.ton('klick');
       const s = AS.alleSeiten().find(x => x[0] === id);

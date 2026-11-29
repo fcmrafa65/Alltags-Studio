@@ -274,15 +274,24 @@
         <div class="st-zeile"><span class="l">Größe</span><div class="chips">${[['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']].map(([id, n]) => `<button class="chip ${f.groesse === id ? 'an' : ''}" data-figgr="${id}">${n}</button>`).join('')}</div></div>
         <div class="fig-mom">${AS.MOMENTE.map(([id, n, pose]) => `<div class="st-zeile"><span class="l"><img src="${AS.pose(pose)}" alt="">${n}</span><button class="schalter ${f.momente[id] ? 'an' : ''}" data-mom="${id}" aria-label="${n}"></button></div>`).join('')}</div>
         <button class="btn klein" data-fig="probe" style="margin-top:8px">${AS.i('play')}Daumen hoch einmal zeigen</button></div>
-      <div class="glas stp-k2"><h3>${AS.i('waveform')}Stimme über OpenAI</h3>
+      <div class="glas stp-k2"><h3>${AS.i('waveform')}Stimme</h3>
         <div class="st-zeile"><span class="l">Stimme an</span><button class="schalter ${v.an ? 'an' : ''}" data-stimme="an" aria-label="Stimme an"></button></div>
+        <div class="feld"><label>Anbieter</label><div class="seg-wahl">${[['openai', 'OpenAI', 'günstig, auch fürs Hören'], ['elevenlabs', 'ElevenLabs', 'natürlichste Stimmen']].map(([id, n, i]) => `<button class="${(v.anbieter || 'openai') === id ? 'an' : ''}" data-anbieter="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
+        ${(v.anbieter || 'openai') === 'elevenlabs' ? elBereich(v) : ''}
         <div class="feld"><label>OpenAI-Schlüssel</label><input data-feld="oakey" type="password" autocomplete="off" placeholder="sk-…" value="${AS.esc(v.key)}"><p class="mini" style="margin:6px 0 0">Bekommst du auf platform.openai.com unter „API keys“. Das ist getrennt von deinem ChatGPT-Abo und wird nach Verbrauch abgerechnet. Der Schlüssel liegt nur auf diesem Gerät, später sicher bei Supabase.</p></div>
-        <div class="feld"><label>Stimme</label><div class="stimmen">${AS.STIMMEN.map(([id, n, info]) => `<button class="sti ${v.stimme === id ? 'an' : ''}" data-sti="${id}"><b>${n}</b><small>${info}</small></button>`).join('')}</div><p class="mini" style="margin:8px 0 0">OpenAI empfiehlt Marin und Cedar. Die Stimmen sind auf Englisch optimiert, sprechen aber auch Deutsch, am besten kurz anhören.</p></div>
+        ${(v.anbieter || 'openai') === 'elevenlabs' ? '' : `<div class="feld"><label>Stimme</label><div class="stimmen">${AS.STIMMEN.map(([id, n, info]) => `<button class="sti ${v.stimme === id ? 'an' : ''}" data-sti="${id}"><b>${n}</b><small>${info}</small></button>`).join('')}</div><p class="mini" style="margin:8px 0 0">OpenAI empfiehlt Marin und Cedar. Die Stimmen sind auf Englisch optimiert, sprechen aber auch Deutsch, am besten kurz anhören.</p></div>`}
         <div class="feld"><label>Sprechart</label><div class="chips">${AS.SPRECHARTEN.map(([id, n]) => `<button class="chip ${v.art === id ? 'an' : ''}" data-art="${id}">${n}</button>`).join('')}</div></div>
         <div class="feld rg-z"><label>Tempo <b id="w-tempo">${tempoText(v.tempo)}</b></label><div class="rg"><input type="range" data-tempo min="0.75" max="1.25" step="0.05" value="${v.tempo}" style="--f:var(--akzent);--p:${(v.tempo - .75) / .5 * 100}%"></div></div>
         <div class="feld"><label>Hörprobe</label><textarea id="fb-text" rows="2">Guten Morgen, ${AS.esc(S.d.profil.name)}! Heute hast du zwei Termine und drei Aufgaben. Lass uns loslegen.</textarea></div>
         <div class="fb-ab"><button class="btn voll" data-hoeren>${AS.i('play')}Anhören</button><div class="fb-welle klein">${Array.from({ length: 14 }, () => '<i></i>').join('')}</div><span class="mini" id="fb-status">${v.key ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'}</span></div>
         <p class="mini fb-kosten">Rund 1,5 Cent pro gesprochener Minute, das zählt zum Monatsbudget im Akku. Diesen Monat: ${m.toFixed(2).replace('.', ',')} €</p></div>`;
+  }
+  function elBereich(v) {
+    const el = v.el || {}, l = el.stimmen || [];
+    return `<div class="el-box"><div class="feld"><label>ElevenLabs-Schlüssel</label><input data-feld="elkey" type="password" autocomplete="off" placeholder="sk_…" value="${AS.esc(el.key || '')}"><p class="mini" style="margin:6px 0 0">Auf elevenlabs.io unter „Developers“ → „API Keys“ anlegen. Liegt nur auf diesem Gerät. Der OpenAI-Schlüssel bleibt fürs Zuhören und als Ersatz.</p></div>
+      <div class="feld"><label>Stimme ${l.length ? `<span class="mini">· ${l.length} aus deinem Konto</span>` : ''}</label>${l.length ? `<div class="stimmen">${l.map(x => `<button class="sti ${el.stimme === x.id ? 'an' : ''}" data-elsti="${x.id}"><b>${AS.esc(x.name)}</b><small>${AS.esc(x.info || x.kat || '')}</small></button>`).join('')}</div>` : ''}<button class="btn klein" data-el-laden style="margin-top:8px">${AS.i('download-simple')}${l.length ? 'Stimmen neu laden' : 'Stimmen aus meinem Konto laden'}</button><span class="mini" id="el-status" style="margin-left:8px"></span><p class="mini" style="margin:6px 0 0">Eigene Lieblingsstimmen fügst du in ElevenLabs unter „Voices“ hinzu, danach hier neu laden.</p></div>
+      <div class="feld"><label>Modell</label><div class="seg-wahl">${[['eleven_flash_v2_5', 'Flash v2.5', 'schnell, günstiger'], ['eleven_multilingual_v2', 'Multilingual v2', 'ruhigste Qualität'], ['eleven_v3', 'v3', 'am ausdrucksstärksten']].map(([id, n, i]) => `<button class="${(el.modell || 'eleven_flash_v2_5') === id ? 'an' : ''}" data-elmod="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
+      <div class="feld"><label>Kosten pro 1.000 Zeichen in Euro <span class="mini">· aus deinem Tarif, damit der Akku stimmt</span></label><input data-feld="elpreis" type="number" min="0" step="0.01" placeholder="[aus deinem Tarif]" value="${AS.esc(String(el.preis || ''))}"></div></div>`;
   }
   function gedaechtnisHtml() { const l = S.d.nox.gedaechtnis; return l.length ? l.slice().reverse().map(g => `<div class="gd-z" data-gd="${g.id}"><button class="rund ${g.wichtig ? 'an' : ''}" data-gd-st="${g.id}" title="${g.wichtig ? 'Bleibt dauerhaft' : 'Dauerhaft merken'}">${AS.i('star')}</button><span>${AS.esc(g.text)}<small>${Z.kurz(g.am)}</small></span><button class="rund weg" data-gd-weg="${g.id}" title="Vergessen">${AS.i('x')}</button></div>`).join('') : '<p class="mini">Noch nichts. Erzähl Nox einfach von dir.</p>'; }
   const tempoText = t => t <= .8 ? 'langsam' : t < .95 ? 'etwas langsamer' : t <= 1.05 ? 'normal' : t < 1.2 ? 'etwas schneller' : 'schnell';
@@ -476,6 +485,11 @@
   }
   function klickTeil2(t) {
     const sch = (el, an) => { el.classList.toggle('an', an); if (an && tempo() === 1) el.closest('.st-zeile')?.animate([{ background: 'color-mix(in srgb,var(--akzent) 22%,transparent)' }, { background: 'transparent' }], { duration: 700 }); AS.ton('klick'); };
+    const neuFigur = () => { const p = AS.$('#stu-pane', st.main); if (!p) return; const y = p.scrollTop; p.innerHTML = pane('figur'); p.scrollTop = y; };
+    const an = t.closest('[data-anbieter]'); if (an) { S.aendern(d => d.einstellungen.stimme.anbieter = an.dataset.anbieter, 'still'); AS.ton('klick'); neuFigur(); return true; }
+    const es = t.closest('[data-elsti]'); if (es) { const x = (S.d.einstellungen.stimme.el.stimmen || []).find(v => v.id === es.dataset.elsti); S.aendern(d => { d.einstellungen.stimme.el.stimme = es.dataset.elsti; d.einstellungen.stimme.el.stimmeName = x ? x.name : ''; }, 'still'); AS.$$('[data-elsti]', st.main).forEach(b => b.classList.toggle('an', b === es)); AS.ton('klick'); return true; }
+    const em = t.closest('[data-elmod]'); if (em) { S.aendern(d => d.einstellungen.stimme.el.modell = em.dataset.elmod, 'still'); AS.$$('[data-elmod]', st.main).forEach(b => b.classList.toggle('an', b === em)); AS.ton('klick'); return true; }
+    if (t.closest('[data-el-laden]')) { const stt = AS.$('#el-status', st.main); stt.textContent = 'lädt …'; AS.elStimmenLaden().then(l => { AS.ton('erledigt'); neuFigur(); }).catch(e => { AS.ton('fehler'); stt.textContent = e.message === '401' ? 'Schlüssel stimmt nicht' : e.message === 'kein Schlüssel' ? 'Erst den Schlüssel eintragen' : 'Keine Verbindung (' + e.message + ')'; }); return true; }
     const ke = t.closest('[data-kat-ed]'), kn = t.closest('[data-kat-neu]');
     if (ke || kn) { AS.kategorieFenster(ke ? ke.dataset.katEd : null, () => { const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane('kategorien'); }); return true; }
     const po = t.closest('[data-pose]'); if (po) { poseWechseln(po.dataset.pose); return true; }
@@ -536,6 +550,8 @@
     const t = e.target, f = t.dataset.feld, v = t.value;
     if (f === 'name') S.aendern(d => d.profil.name = v.trim() || 'Rafa', 'profil');
     if (f === 'key') S.aendern(d => d.einstellungen.claude.key = v.trim(), 'still');
+    if (f === 'elkey') S.aendern(d => d.einstellungen.stimme.el.key = v.trim(), 'still');
+    if (f === 'elpreis') S.aendern(d => d.einstellungen.stimme.el.preis = v === '' ? '' : Math.max(0, +v || 0), 'still');
     if (f === 'gehirn') S.aendern(d => d.einstellungen.gehirn = v, 'still');
     if (f === 'oamodell') S.aendern(d => d.einstellungen.openaiModell = v.trim() || 'gpt-4o-mini', 'still');
     if (f === 'modell') S.aendern(d => d.einstellungen.claude.modell = v.trim(), 'still');

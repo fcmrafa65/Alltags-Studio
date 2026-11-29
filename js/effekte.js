@@ -48,17 +48,21 @@
   };
 
   /* Seitenwechsel: alte Seite kippt nach hinten weg, neue schwebt nach vorne */
+  /* Seitenwechsel: Der Browser macht ein Bild der alten Seite und blendet es mit Tiefe weg,
+     die neue Seite kommt nach vorn. Nur Transform und Deckkraft, das läuft auf der Grafikkarte. */
+  AS.seitenUebergang = function (main, zeichnen) {
+    if (ruhig() || !main.firstElementChild || !document.startViewTransition) return false;
+    const html = document.documentElement; html.classList.add('vt-seite');
+    try {
+      const vt = document.startViewTransition(zeichnen);
+      vt.finished.finally(() => html.classList.remove('vt-seite'));
+    } catch (e) { html.classList.remove('vt-seite'); zeichnen(); }
+    return true;
+  };
+  /* Ältere Browser: neue Seite weich nach vorn, ohne Klon */
   AS.seitenWechsel = function (main) {
     if (ruhig() || !main.firstElementChild) return null;
-    const r = main.getBoundingClientRect(), geist = main.cloneNode(true);
-    geist.removeAttribute('id'); geist.classList.add('seite-geist');
-    geist.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${Math.min(r.height, innerHeight - r.top)}px;overflow:hidden;margin:0;pointer-events:none;z-index:4`;
-    geist.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-    return () => {
-      document.body.appendChild(geist);
-      geist.animate([{ transform: 'perspective(1400px) none', opacity: 1, filter: 'blur(0)' }, { transform: 'perspective(1400px) translateZ(-160px) rotateX(7deg) translateY(-20px)', opacity: 0, filter: 'blur(6px)' }], { duration: 420, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => geist.remove();
-      main.animate([{ transform: 'perspective(1400px) translateZ(90px) translateY(26px)', opacity: 0, filter: 'blur(8px)' }, { opacity: 1, offset: .6 }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 560, delay: 90, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-    };
+    return () => main.animate([{ transform: 'translate3d(0,22px,0) scale(.985)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   };
 
   /* Überschriften schärfen sich beim Scrollen */

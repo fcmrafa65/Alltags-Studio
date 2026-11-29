@@ -1441,9 +1441,9 @@ body.kopf-eigen .disp{font-family:var(--eigen-schrift),Archivo,Inter,sans-serif;
 .neig-licht{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.13),rgba(255,255,255,.04) 30%,transparent 60%);mix-blend-mode:screen}
 .neigt>.neig-licht{opacity:1}
 .ik .neig-licht{border-radius:inherit}
-body.fenster-offen #haupt,body.fenster-offen #leiste{transform:scale(.965);filter:blur(2.5px) brightness(.78);transition:transform .45s cubic-bezier(.3,.8,.2,1),filter .45s}
+body.fenster-offen #haupt,body.fenster-offen #leiste{transform:scale(.975);transition:transform .45s cubic-bezier(.3,.8,.2,1)}
 #haupt,#leiste{transition:transform .45s cubic-bezier(.3,.8,.2,1),filter .45s;transform-origin:50% 30%}
-body.fenster-offen .nox{filter:blur(2px) brightness(.8);transition:filter .4s}
+body.fenster-offen .nox{opacity:.6;transition:opacity .4s}
 .schleier .fenster{animation:fenster-tiefe calc(.45s*var(--tempo)) cubic-bezier(.2,.9,.3,1.05)}
 @keyframes fenster-tiefe{from{opacity:0;transform:perspective(1200px) translateZ(-120px) translateY(20px)}}
 .glanz{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;overflow:hidden;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 46%,rgba(255,255,255,.06) 54%,transparent 70%) no-repeat;background-size:250% 100%;animation:glanz calc(.9s*var(--tempo)) cubic-bezier(.4,0,.2,1) forwards}
@@ -1587,3 +1587,23 @@ body.fenster-offen .nox{filter:blur(2px) brightness(.8);transition:filter .4s}
 .kat-z:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .kat-z .kf-ic{width:38px;height:38px;border-radius:12px}.kat-z .kf-ic svg{width:20px;height:20px}
 .kat-z b{flex:1;font-size:15px}.kat-z>svg{width:16px;height:16px;opacity:.5}
+
+/* ===== Flüssigere Animationen v0.16 ===== */
+.ohne-glas,.ohne-glas *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important}
+.ohne-glas .glas,.ohne-glas.glas{background-color:rgba(18,24,38,.94)}
+.ohne-glas{will-change:transform,opacity;contain:layout paint}
+html.vt-seite{view-transition-name:none}
+html.vt-seite #haupt{view-transition-name:seite}
+::view-transition-group(seite){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(seite){animation:vt-seite-weg .34s cubic-bezier(.4,0,1,1) both;transform-origin:50% 30%}
+::view-transition-new(seite){animation:vt-seite-her .56s cubic-bezier(.2,.8,.2,1) .06s both;transform-origin:50% 30%}
+@keyframes vt-seite-weg{to{opacity:0;transform:perspective(1400px) translate3d(0,-18px,-120px) rotateX(5deg)}}
+@keyframes vt-seite-her{from{opacity:0;transform:perspective(1400px) translate3d(0,28px,80px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(seite),::view-transition-new(seite){animation:none}}
+.schleier{will-change:opacity}
+.seg-wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.seg-wahl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.seg-wahl button small{font-size:11.5px;color:var(--text2)}
+.seg-wahl button.an{background:color-mix(in srgb,var(--akzent) 22%,transparent);border-color:color-mix(in srgb,var(--akzent) 65%,transparent)}
+.seg-wahl button:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+.el-box{padding:12px;margin:0 0 12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}

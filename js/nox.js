@@ -790,7 +790,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
     return false;
   }
 
-  AS.nox = { _ae: aenderungenLesen, bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
+  AS.nox = { bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
 
   /* Gedächtnis: Unwichtiges nach 90 Tagen vergessen */
   function aufraeumen() { const grenze = Z.plusTage(Z.heute(), -90); if (N().gedaechtnis.some(g => !g.wichtig && g.am < grenze)) S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => g.wichtig || g.am >= grenze), 'still'); }

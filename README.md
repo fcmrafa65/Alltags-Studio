@@ -2,7 +2,19 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.15, alle Seiten, das komplette Studio und Nox
+**Stand:** Version 0.16, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.16
+
+- **Nox übernimmt Änderungen:** „Ja, aber um 19 Uhr“, „lieber am Samstag“, „nicht um 19 sondern 18:30“, „von 10 bis 12“, „nenn es …“, „die dritte nicht“. Mit Schlüssel versteht ein Gehirn (Claude Haiku oder OpenAI) alles Freie und passt offene Karten an, statt neue anzulegen.
+- **Gehirn wählbar:** Claude Haiku oder OpenAI mit dem gleichen Schlüssel wie die Stimme (Studio, Gehirn von Nox).
+- **Mikrofon:** bleibt pro Sitzung offen, fragt nicht bei jeder Eingabe. Die Spracherkennung kennt deine Wörter (Kategorien, Namen, Aufgaben).
+- **Briefing-Start:** langsamer und reicher: Licht, Nox läuft herein, Begrüßung Wort für Wort, Karten in 3D.
+- **Kalender:** mehrtägige Termine als durchgehende Balken, Tageslabels „Berufsschule“ und „Amt“ neben der Zahl (automatisch aus den Blöcken oder von Hand, auch per Nox: „ab dem 23. Berufsschule, ab dem 7. wieder Amt“), Ganztags-Leiste in der Woche.
+- **Kategorien:** frei anlegen mit Farbe und Symbol, gelten für Kalender und Aufgaben. Aufgaben mit Kategorie-Chip, Filterleiste und `#name` in der Schnelleingabe.
+- **Erinnerungen:** mit Tag und Uhrzeit statt morgens, mittags, abends. Nox kommt genau dann vorbei, sonst eine Mitteilung.
+- **ElevenLabs:** als zweiter Stimmen-Anbieter, mit Stimmen aus dem eigenen Konto und Modellwahl.
+- **Flüssiger:** Seitenwechsel über View Transitions (nur Transform und Deckkraft), keine Unschärfe-Filter mehr über der ganzen Seite, Blätter-Klone ohne Glas-Effekt.
 
 ## Was schon drin ist
 

@@ -29,7 +29,7 @@ window.AS = window.AS || {};
       gehirn: 'auto', openaiModell: 'gpt-4o-mini', // auto = Claude, wenn Schlüssel da, sonst OpenAI
       budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // Euro pro Monat, getrennt nach Claude und OpenAI-Stimme
       figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },
-      stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false, anbieter: 'openai', el: { key: '', stimme: '', stimmeName: '', modell: 'eleven_flash_v2_5', stimmen: [] } },
+      stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false, anbieter: 'openai', el: { key: '', stimme: '', stimmeName: '', modell: 'eleven_flash_v2_5', stimmen: [], preis: '', stabil: 0.45, stil: 0.15 } },
       mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },
       bedienung: { kuerzel: true, wischen: true, haptik: true }
     },

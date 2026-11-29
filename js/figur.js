@@ -49,26 +49,48 @@
   AS.SPRECHARTEN = [['locker', 'Locker', 'locker und freundlich wie ein guter Kumpel'], ['ruhig', 'Ruhig', 'ruhig, entspannt und warm'], ['motiviert', 'Motiviert', 'motiviert und energiegeladen wie ein Trainer']];
   const TEMPO_TEXT = t => t <= .8 ? 'deutlich langsamer als normal' : t < .95 ? 'etwas langsamer als normal' : t <= 1.05 ? 'in normalem Tempo' : t < 1.2 ? 'etwas schneller als normal' : 'deutlich schneller als normal';
   const EURO_PRO_MINUTE = 0.015 * 0.92; // OpenAI gibt rund 1,5 US-Cent pro Minute an
-  function kostenBuchen(text) {
-    const min = Math.max(.05, text.split(/\s+/).length / 150), euro = min * EURO_PRO_MINUTE;
+  function kostenBuchen(text, anbieter) {
+    const el = E().stimme.el || {}, min = Math.max(.05, text.split(/\s+/).length / 150);
+    const euro = anbieter === 'elevenlabs' ? text.length / 1000 * (+el.preis || 0) : min * EURO_PRO_MINUTE;
+    if (!euro) return;
     S.aendern(d => { const b = d.einstellungen.budget, m = AS.zeit.heute().slice(0, 7); if (b.monat !== m) { b.monat = m; b.claude = 0; b.stimme = 0; } b.stimme = +(b.stimme + euro).toFixed(4); }, 'profil');
   }
   let laeuft = null;
+  /* ElevenLabs: Stimmen aus dem eigenen Konto laden */
+  AS.elStimmenLaden = async function () {
+    const el = E().stimme.el; if (!el || !el.key) throw new Error('kein Schlüssel');
+    const r = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': el.key } });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json(), l = (j.voices || []).map(v => ({ id: v.voice_id, name: v.name, info: [v.labels && v.labels.gender, v.labels && v.labels.accent, v.labels && (v.labels.description || v.labels.use_case)].filter(Boolean).join(' · '), kat: v.category || '' }));
+    S.aendern(d => { d.einstellungen.stimme.el.stimmen = l; if (!d.einstellungen.stimme.el.stimme && l[0]) { d.einstellungen.stimme.el.stimme = l[0].id; d.einstellungen.stimme.el.stimmeName = l[0].name; } }, 'still');
+    return l;
+  };
   AS.sprechenStopp = () => { if (laeuft) { try { laeuft(); } catch (e) { } laeuft = null; } if (window.speechSynthesis) speechSynthesis.cancel(); };
   /* Spricht einen Text. Mit OpenAI-Schlüssel über die echte Stimme, sonst mit der Gerätestimme als Probe.
      rueck: { start(analyser|null), ende(), fehler(text) } */
   AS.sprechen = async function (text, rueck = {}) {
     AS.sprechenStopp();
-    const s = E().stimme;
+    const s = E().stimme, el = s.el || {};
+    const abspielen = async (blob, anbieter) => {
+      const url = URL.createObjectURL(blob), a = new Audio(url);
+      let analyser = null;
+      try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), q = ctx.createMediaElementSource(a); analyser = ctx.createAnalyser(); analyser.fftSize = 64; q.connect(analyser); analyser.connect(ctx.destination); laeuft = () => { a.pause(); ctx.close(); }; } catch (e) { laeuft = () => a.pause(); }
+      a.onended = () => { URL.revokeObjectURL(url); laeuft = null; rueck.ende && rueck.ende(); };
+      await a.play(); kostenBuchen(text, anbieter); rueck.start && rueck.start(analyser);
+    };
+    /* ElevenLabs, wenn gewählt und eingerichtet */
+    if (s.anbieter === 'elevenlabs' && el.key && el.stimme) {
+      try {
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(el.stimme)}?output_format=mp3_44100_128`, { method: 'POST', headers: { 'xi-api-key': el.key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify({ text: text.slice(0, 2500), model_id: el.modell || 'eleven_flash_v2_5', language_code: (el.modell || '').includes('flash') || (el.modell || '').includes('turbo') ? 'de' : undefined, voice_settings: { stability: +el.stabil || 0.45, similarity_boost: 0.8, style: +el.stil || 0.15, use_speaker_boost: true, speed: Math.min(1.2, Math.max(0.7, s.tempo || 1)) } }) });
+        if (!r.ok) { const t = r.status === 401 ? 'Der ElevenLabs-Schlüssel stimmt nicht.' : r.status === 429 ? 'ElevenLabs meldet: Limit oder Guthaben aufgebraucht.' : r.status === 422 ? 'ElevenLabs mag die Einstellung nicht (Modell oder Stimme prüfen).' : 'ElevenLabs hat nicht geantwortet (' + r.status + ').'; if (s.key) { rueck.fehler && rueck.fehler(t + ' Ich nehme OpenAI.'); } else { rueck.fehler && rueck.fehler(t); return; } }
+        else { await abspielen(await r.blob(), 'elevenlabs'); return; }
+      } catch (e) { if (!s.key) { rueck.fehler && rueck.fehler('Keine Verbindung zu ElevenLabs.'); return; } }
+    }
     if (s.key) {
       try {
         const r = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { 'Authorization': 'Bearer ' + s.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: s.modell || 'gpt-4o-mini-tts', voice: s.stimme, input: text.slice(0, 1800), instructions: `Sprich Deutsch, ${(AS.SPRECHARTEN.find(x => x[0] === s.art) || AS.SPRECHARTEN[0])[2]}, ${TEMPO_TEXT(s.tempo)}.`, response_format: 'mp3' }) });
         if (!r.ok) { const t = r.status === 401 ? 'Der OpenAI-Schlüssel stimmt nicht.' : r.status === 429 ? 'OpenAI meldet: Limit oder Guthaben aufgebraucht.' : 'OpenAI hat nicht geantwortet (' + r.status + ').'; rueck.fehler && rueck.fehler(t); return; }
-        const url = URL.createObjectURL(await r.blob()), a = new Audio(url);
-        let analyser = null;
-        try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), q = ctx.createMediaElementSource(a); analyser = ctx.createAnalyser(); analyser.fftSize = 64; q.connect(analyser); analyser.connect(ctx.destination); laeuft = () => { a.pause(); ctx.close(); }; } catch (e) { laeuft = () => a.pause(); }
-        a.onended = () => { URL.revokeObjectURL(url); laeuft = null; rueck.ende && rueck.ende(); };
-        await a.play(); kostenBuchen(text); rueck.start && rueck.start(analyser);
+        await abspielen(await r.blob(), 'openai');
       } catch (e) { rueck.fehler && rueck.fehler('Keine Verbindung zu OpenAI.'); }
       return;
     }

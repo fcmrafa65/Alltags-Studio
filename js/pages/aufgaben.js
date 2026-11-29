@@ -102,7 +102,7 @@
     };
     if (tempo() < 1) { speichern(); return; }
     setTimeout(() => {
-      const geist = karteEl.cloneNode(true);
+      const geist = karteEl.cloneNode(true); geist.classList.add('ohne-glas');
       geist.style.cssText = `position:fixed;left:${von.left}px;top:${von.top}px;width:${von.width}px;margin:0;z-index:90;pointer-events:none`;
       document.body.appendChild(geist);
       karteEl.animate([{ opacity: 1, maxHeight: von.height + 'px' }, { opacity: 0, maxHeight: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 320, easing: WEICH, fill: 'forwards' });
@@ -262,7 +262,7 @@
       render('still'); const k = AS.$(`.ak[data-aid="${id}"]`, main); if (k) k.classList.add('neu'); return;
     }
     if (a === 'neu-detail') { detail(null); return; }
-    if (a === 'neue-kat') { AS.kategorieFenster(null, nid => { if (nid) filter = nid; render('still'); }); return; }
+    if (a === 'neue-kat') { AS.kategorieFenster(null, () => render('still')); return; }
     const f = e.target.closest('[data-filter]'); if (f) { const neuF = f.dataset.filter; if (neuF === filter && neuF !== 'alle') { AS.kategorieFenster(neuF, () => render('still')); return; } filter = neuF; AS.ton('klick'); filterWechsel(); return; }
     const k = e.target.closest('.ak'); if (k) detail(k.dataset.aid, k);
   }

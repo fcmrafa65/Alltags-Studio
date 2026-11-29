@@ -242,7 +242,7 @@
     const j = t.closest('[data-j]')?.dataset.j;
     if (j === 'zurueck' || j === 'vor' || j === 'heute') {
       const neu = j === 'heute' ? Z.heute() : Z.plusTage(st.datum, j === 'vor' ? 1 : -1); if (neu > Z.heute()) return;
-      const r = neu > st.datum ? 1 : -1, altEl = AS.$('#j-inhalt', st.main), rect = altEl.getBoundingClientRect(), geist = tempo() === 1 ? altEl.cloneNode(true) : null;
+      const r = neu > st.datum ? 1 : -1, altEl = AS.$('#j-inhalt', st.main), rect = altEl.getBoundingClientRect(), geist = tempo() === 1 ? altEl.cloneNode(true) : null; if (geist) geist.classList.add('ohne-glas');
       st.datum = neu; AS.ton('klick'); render('still');
       const neuEl = AS.$('#j-inhalt', st.main);
       if (geist) {

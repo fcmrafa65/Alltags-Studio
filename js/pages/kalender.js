@@ -214,7 +214,7 @@
 
   /* Monat und Jahr: Blatt klappt wie beim Wandkalender nach oben weg (vor) oder fällt von oben herunter (zurück) */
   function umblaettern(richtung, raster) {
-    const r = raster.getBoundingClientRect(), geist = raster.cloneNode(true);
+    const r = raster.getBoundingClientRect(), geist = raster.cloneNode(true); geist.classList.add('ohne-glas');
     geist.removeAttribute('id'); geist.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
     geist.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:6;pointer-events:none;transform-origin:50% 0;backface-visibility:hidden`;
     const d = Z.datum(st.datum);
@@ -240,7 +240,7 @@
     const k = AS.$('#k-inhalt', st.main);
     const vonR = quelle ? quelle.getBoundingClientRect() : null;
     const flaeche = k.getBoundingClientRect();
-    const alt = k.cloneNode(true);
+    const alt = k.cloneNode(true); alt.classList.add('ohne-glas');
     st.ansicht = neueAnsicht;
     nurInhalt('still');
     if (!vonR || tempo() < 1) { k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); return; }
