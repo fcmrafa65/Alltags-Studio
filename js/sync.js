@@ -1,0 +1,170 @@
+/* Sync über Supabase
+   Jeder Eintrag (Termin, Aufgabe, Journaltag …) ist eine eigene Zeile. So können zwei Geräte
+   gleichzeitig Verschiedenes ändern, ohne sich zu überschreiben. Gelöschtes wird als gelöscht
+   markiert, damit die anderen Geräte es auch entfernen. API-Schlüssel bleiben auf dem Gerät. */
+(function () {
+  const S = AS.store;
+  const CFG = 'alltags-studio-supabase', BASIS = 'alltags-studio-sync-basis';
+  const NUR_GERAET = ['version'];                                       // wird nie hochgeladen
+  const GEHEIM = [['einstellungen', 'claude', 'key'], ['einstellungen', 'stimme', 'key'], ['einstellungen', 'stimme', 'el', 'key']];
+  const DATUMS_LISTEN = ['journal'];                                    // Objekte mit Datum als Schlüssel
+  const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+
+  const st = { cfg: lies(CFG, { url: '', key: '' }), client: null, nutzer: null, kanal: null, basis: lies(BASIS, { pfade: {}, seit: null, nutzer: null }), status: 'aus', fehler: '', zuletzt: null, timer: null, laeuft: false, nochmal: false, geraet: lies('alltags-studio-geraet', null) };
+  if (!st.geraet) { st.geraet = 'g' + Math.random().toString(36).slice(2, 10); schreib('alltags-studio-geraet', st.geraet); }
+  const hoerer = [];
+  function melden(status, fehler) { st.status = status; if (fehler !== undefined) st.fehler = fehler; hoerer.forEach(f => { try { f(st); } catch (e) { } }); }
+
+  /* ---------- Daten in Zeilen zerlegen und wieder zusammensetzen ---------- */
+  const istListeMitId = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && 'id' in x); // leere Listen auch, damit nie ein ganzer Wert die Liste überschreibt
+  const istObjekt = v => v && typeof v === 'object' && !Array.isArray(v);
+  function ohneGeheimes(d) {
+    const k = JSON.parse(JSON.stringify(d));
+    GEHEIM.forEach(pfad => { let o = k; for (let i = 0; i < pfad.length - 1; i++) { o = o && o[pfad[i]]; } if (o && pfad[pfad.length - 1] in o) delete o[pfad[pfad.length - 1]]; });
+    return k;
+  }
+  function zerlegen(d) {
+    const z = {}, k = ohneGeheimes(d);
+    const liste = (p, arr) => { arr.forEach(x => { z[p + '/' + x.id] = JSON.stringify(x); }); z[p + '/#'] = JSON.stringify(arr.map(x => x.id)); };
+    for (const [a, v] of Object.entries(k)) {
+      if (NUR_GERAET.includes(a)) continue;
+      if (DATUMS_LISTEN.includes(a) && istObjekt(v)) { for (const [t, w] of Object.entries(v)) z[a + '/' + t] = JSON.stringify(w); z[a + '/#'] = '"datum"'; continue; }
+      if (istListeMitId(v)) { liste(a, v); continue; }
+      if (istObjekt(v) && a !== 'einstellungen' && a !== 'aussehen') {
+        for (const [b, w] of Object.entries(v)) { if (istListeMitId(w)) liste(a + '.' + b, w); else z[a + '.' + b] = JSON.stringify(w); }
+        continue;
+      }
+      if (a === 'einstellungen' && istObjekt(v)) { for (const [b, w] of Object.entries(v)) z['einstellungen.' + b] = JSON.stringify(w); continue; }
+      z[a] = JSON.stringify(v);
+    }
+    return z;
+  }
+  /* Behälter zu einem Pfad holen, z. B. "essen.rezepte" -> d.essen.rezepte */
+  function behaelter(d, teil, anlegen, alsListe) {
+    const [a, b] = teil.split('.');
+    if (!b) { if (anlegen && d[a] === undefined) d[a] = alsListe ? [] : {}; return { o: d, k: a }; }
+    if (anlegen && !istObjekt(d[a])) d[a] = {};
+    if (anlegen && d[a][b] === undefined) d[a][b] = alsListe ? [] : {};
+    return { o: d[a], k: b };
+  }
+  function anwenden(d, pfad, wertText, geloescht) {
+    const schraeg = pfad.indexOf('/');
+    if (schraeg < 0) { // ganzer Wert
+      if (geloescht) return;
+      const wert = JSON.parse(wertText), c = behaelter(d, pfad, true);
+      if (pfad.startsWith('einstellungen.') && istObjekt(wert) && istObjekt(c.o[c.k])) { // Schlüssel des Geräts behalten
+        const alt = c.o[c.k]; c.o[c.k] = wert;
+        if (alt.key && pfad === 'einstellungen.claude') wert.key = alt.key;
+        if (pfad === 'einstellungen.stimme') { wert.key = alt.key || ''; if (istObjekt(wert.el)) wert.el.key = (alt.el && alt.el.key) || ''; }
+      } else c.o[c.k] = wert;
+      return;
+    }
+    const teil = pfad.slice(0, schraeg), id = pfad.slice(schraeg + 1);
+    if (DATUMS_LISTEN.includes(teil)) {
+      if (id === '#') return;
+      const c = behaelter(d, teil, true); if (geloescht) delete c.o[c.k][id]; else c.o[c.k][id] = JSON.parse(wertText); return;
+    }
+    const c = behaelter(d, teil, true, true); if (!Array.isArray(c.o[c.k])) c.o[c.k] = [];
+    const arr = c.o[c.k];
+    if (id === '#') { // Reihenfolge
+      if (geloescht) return;
+      const ordnung = JSON.parse(wertText), pos = new Map(ordnung.map((x, i) => [String(x), i]));
+      arr.sort((x, y) => (pos.has(String(x.id)) ? pos.get(String(x.id)) : 1e6) - (pos.has(String(y.id)) ? pos.get(String(y.id)) : 1e6));
+      return;
+    }
+    const i = arr.findIndex(x => String(x.id) === id);
+    if (geloescht) { if (i >= 0) arr.splice(i, 1); return; }
+    const wert = JSON.parse(wertText);
+    if (i >= 0) arr[i] = wert; else arr.push(wert);
+  }
+
+  /* ---------- Verbindung ---------- */
+  function client() {
+    if (st.client) return st.client;
+    if (!st.cfg.url || !st.cfg.key || !window.supabase) return null;
+    try { st.client = window.supabase.createClient(st.cfg.url.trim().replace(/\/+$/, ''), st.cfg.key.trim(), { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'alltags-studio-auth' } }); }
+    catch (e) { melden('fehler', 'Die Projekt-Adresse oder der Schlüssel stimmt nicht.'); return null; }
+    st.client.auth.onAuthStateChange((ev, sitzung) => {
+      const neu = sitzung && sitzung.user ? sitzung.user : null, vorher = st.nutzer && st.nutzer.id;
+      st.nutzer = neu;
+      if (neu && neu.id !== vorher) { if (st.basis.nutzer !== neu.id) { st.basis = { pfade: {}, seit: null, nutzer: neu.id }; schreib(BASIS, st.basis); } live(); bald(50); }
+      if (!neu) { if (st.kanal) { st.client.removeChannel(st.kanal); st.kanal = null; } melden('abgemeldet'); }
+    });
+    return st.client;
+  }
+
+  /* ---------- Abgleich: erst holen, dann eigene Änderungen hochladen ---------- */
+  async function abgleichen() {
+    const c = client(); if (!c || !st.nutzer) return;
+    if (!navigator.onLine) { melden('offline'); return; }
+    if (st.laeuft) { st.nochmal = true; return; }
+    st.laeuft = true; melden('laeuft', '');
+    try {
+      // 1. Holen, was sich seit dem letzten Mal geändert hat
+      let q = c.from('sync').select('pfad,wert,geloescht,geaendert_am,geraet').order('geaendert_am', { ascending: true }).limit(5000);
+      if (st.basis.seit) q = q.gt('geaendert_am', st.basis.seit);
+      const { data: zeilen, error: f1 } = await q; if (f1) throw f1;
+      const lokal = zerlegen(S.d), aenderungen = [];
+      (zeilen || []).forEach(r => {
+        const wertText = r.geloescht ? null : JSON.stringify(r.wert);
+        const lokalGeaendert = lokal[r.pfad] !== st.basis.pfade[r.pfad] && st.basis.seit; // beim ersten Abgleich gewinnt das Konto
+        if (!lokalGeaendert && lokal[r.pfad] !== wertText) aenderungen.push([r.pfad, wertText, r.geloescht]);
+        if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = wertText;
+        if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am;
+      });
+      if (aenderungen.length) S.vonAussen(d => aenderungen.sort((a, b) => (a[0].endsWith('/#') ? 1 : 0) - (b[0].endsWith('/#') ? 1 : 0)).forEach(([p, w, g]) => anwenden(d, p, w, g)));
+      // 2. Eigene Änderungen hochladen
+      const jetzt = zerlegen(S.d), hoch = [];
+      for (const [p, w] of Object.entries(jetzt)) if (st.basis.pfade[p] !== w) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: JSON.parse(w), geloescht: false, geraet: st.geraet });
+      for (const p of Object.keys(st.basis.pfade)) if (!(p in jetzt) && p.includes('/')) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: null, geloescht: true, geraet: st.geraet });
+      for (let i = 0; i < hoch.length; i += 400) {
+        const teil = hoch.slice(i, i + 400);
+        const { data, error } = await c.from('sync').upsert(teil, { onConflict: 'user_id,pfad' }).select('pfad,geaendert_am'); if (error) throw error;
+        teil.forEach(r => { if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = jetzt[r.pfad]; });
+        (data || []).forEach(r => { if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am; });
+      }
+      schreib(BASIS, st.basis); st.zuletzt = new Date(); melden('ok', '');
+    } catch (e) {
+      const m = String(e && (e.message || e.code) || e);
+      melden('fehler', /relation|does not exist|42P01/.test(m) ? 'Die Tabelle „sync“ fehlt noch. Führ das SQL im Supabase-Editor aus.' : /JWT|401|auth/i.test(m) ? 'Anmeldung abgelaufen. Bitte neu anmelden.' : /Failed to fetch|NetworkError/i.test(m) ? 'Keine Verbindung zu Supabase.' : m);
+    } finally {
+      st.laeuft = false; if (st.nochmal) { st.nochmal = false; bald(300); }
+    }
+  }
+  function bald(ms = 1500) { clearTimeout(st.timer); st.timer = setTimeout(abgleichen, ms); }
+
+  /* Live: Änderungen anderer Geräte kommen sofort rein */
+  function live() {
+    const c = client(); if (!c || !st.nutzer || st.kanal) return;
+    st.kanal = c.channel('sync-' + st.nutzer.id).on('postgres_changes', { event: '*', schema: 'public', table: 'sync', filter: 'user_id=eq.' + st.nutzer.id }, p => {
+      const r = p.new; if (!r || r.geraet === st.geraet) return;
+      bald(250);
+    }).subscribe();
+  }
+
+  /* Store meldet jede Änderung: kurz warten, dann hochladen */
+  S.sync = () => { if (st.nutzer) bald(1500); };
+  addEventListener('online', () => bald(300));
+  addEventListener('offline', () => melden('offline'));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(200); });
+
+  AS.sync = {
+    get status() { return st; },
+    an(fn) { hoerer.push(fn); },
+    einrichten(url, key) {
+      st.cfg = { url: (url || '').trim(), key: (key || '').trim() }; schreib(CFG, st.cfg);
+      if (st.kanal && st.client) { try { st.client.removeChannel(st.kanal); } catch (e) { } } st.kanal = null; st.client = null; st.nutzer = null;
+      const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); });
+      return !!c;
+    },
+    async anmelden(mail, pw) { const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { error } = await c.auth.signInWithPassword({ email: mail.trim(), password: pw }); if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-Mail oder Passwort stimmt nicht.' : /not confirmed/i.test(error.message) ? 'Bitte erst die Bestätigungs-Mail öffnen.' : error.message); },
+    async registrieren(mail, pw) { const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { data, error } = await c.auth.signUp({ email: mail.trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(/at least/i.test(error.message) ? 'Das Passwort braucht mindestens 6 Zeichen.' : error.message); return !data.session; },
+    async abmelden() { const c = client(); if (c) await c.auth.signOut(); },
+    jetzt: () => abgleichen(),
+    verbunden: () => !!st.nutzer,
+    _zerlegen: zerlegen, _anwenden: anwenden
+  };
+  // Start: gespeicherte Sitzung wieder aufnehmen
+  setTimeout(() => { const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); }); }, 0);
+})();

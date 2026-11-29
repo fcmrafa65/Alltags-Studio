@@ -2,7 +2,18 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.16, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.17, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Sync mit Supabase (ab v0.17)
+
+1. Auf supabase.com ein kostenloses Konto und ein Projekt anlegen (Region Frankfurt).
+2. Im Projekt: **SQL Editor** → New query → Inhalt von `supabase/schema.sql` einfügen → **Run**.
+3. **Authentication** → URL Configuration → Site URL: `https://fcmrafa65.github.io/Alltags-Studio/`
+4. **Project Settings** → API Keys: Project URL und Publishable Key kopieren.
+5. In der App: Studio → Konto und Sync → beides einfügen, E-Mail und Passwort, „Konto erstellen“, Bestätigungs-Mail öffnen, anmelden.
+6. Auf iPad und iPhone dieselben Daten eintragen und anmelden.
+
+Jeder Eintrag ist eine eigene Zeile, darum überschreiben sich zwei Geräte nicht gegenseitig. API-Schlüssel, eigene Bilder und Schriften bleiben vorerst auf jedem Gerät.
 
 ## Neu in v0.16
 

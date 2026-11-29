@@ -160,6 +160,8 @@ window.AS = window.AS || {};
       store.melden(bereich || 'alles');
       if (store.sync) store.sync(bereich);
     },
+    /* Änderungen von außen (Sync): speichern und neu zeichnen, ohne wieder hochzuladen */
+    vonAussen(fn) { fn(daten); daten = mischen(STANDARD(), daten); schreiben(daten); store.melden('alles'); },
     an(bereich, fn) { (hoerer[bereich] = hoerer[bereich] || []).push(fn); },
     melden(bereich) {
       (hoerer[bereich] || []).forEach(f => f());

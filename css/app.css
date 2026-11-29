@@ -1607,3 +1607,13 @@ html.vt-seite #haupt{view-transition-name:seite}
 .seg-wahl button.an{background:color-mix(in srgb,var(--akzent) 22%,transparent);border-color:color-mix(in srgb,var(--akzent) 65%,transparent)}
 .seg-wahl button:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .el-box{padding:12px;margin:0 0 12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+
+/* ===== Sync v0.17 ===== */
+.sy-status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.sy-status i{width:9px;height:9px;border-radius:50%;background:#9aa3b5}
+.sy-status.ok i{background:#5FD39A;box-shadow:0 0 10px #5FD39A}
+.sy-status.laeuft i{background:var(--akzent);animation:puls 1s ease-in-out infinite}
+.sy-status.fehler{color:#ff9a90}.sy-status.fehler i{background:#ff6b6b}
+.sy-fehler{display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);color:#ffc2bc;font-size:13px;line-height:1.5}
+.sy-fehler svg{width:16px;height:16px;flex:none;margin-top:2px}
+.sy-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

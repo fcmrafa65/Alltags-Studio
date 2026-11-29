@@ -406,11 +406,39 @@
     const b = speicherGroesse(), max = 5 * 1024 * 1024, mb = x => (x / 1024 / 1024).toFixed(x < 1048576 ? 2 : 1).replace('.', ',');
     return kopf('Konto und Sync', 'Damit PC, iPad und iPhone dieselben Daten haben.') + `
       <div class="glas stp-k2 sy-buehne"><div class="sy" id="sy">${[['desktop', 'Laptop'], ['device-tablet', 'iPad'], ['device-mobile', 'iPhone']].map(([ic, n], i) => `<div class="sy-g ${i === 0 ? 'hier' : ''}">${AS.i(ic)}<b>${n}</b><small>${i === 0 ? 'dieses Gerät' : 'nach Anmeldung'}</small></div>`).join('<div class="sy-linie"><i></i><i></i><i></i></div>')}</div><button class="btn klein sy-knopf" data-sync-demo>${AS.i('arrow-clockwise')}Abgleich zeigen</button></div>
-      <div class="glas stp-k2">
-        <div class="st-zeile"><span class="l">Status</span><span class="mt-erl offen">Nur auf diesem Gerät gespeichert</span></div>
-        <div class="feld" style="margin-top:6px"><label>Speicher im Browser <b style="float:right;color:#fff">${mb(b)} MB von etwa 5 MB</b></label><div class="ainf-b"><i style="--p:${Math.min(1, b / max)}"></i></div></div>
-        <button class="btn voll" disabled style="margin-top:14px;opacity:.55">${AS.i('cloud-arrow-up')}Mit Supabase verbinden</button>
-        <p class="mini" style="margin:10px 0 0;line-height:1.6">Kommt, wenn wir die App online stellen. Dann meldest du dich einmal pro Gerät mit deiner E-Mail an, und alles gleicht sich automatisch ab. Fotos und Dateien liegen dann in der Cloud statt im Browser, damit wird auch der Speicher größer.</p></div>`;
+      ${kontoKarte(b, max, mb)}`;
+  }
+  const SYNC_TEXT = { aus: ['offen', 'Nur auf diesem Gerät gespeichert'], abgemeldet: ['offen', 'Nicht angemeldet'], laeuft: ['laeuft', 'Gleicht ab …'], ok: ['ok', 'Synchron'], offline: ['offen', 'Offline, gleicht später ab'], fehler: ['fehler', 'Fehler'] };
+  function kontoKarte(b, max, mb) {
+    const sy = AS.sync ? AS.sync.status : { cfg: {}, status: 'aus' }, cfg = sy.cfg || {}, n = sy.nutzer, [kl, txt] = SYNC_TEXT[sy.status] || SYNC_TEXT.aus;
+    const zeit = sy.zuletzt ? 'zuletzt ' + String(sy.zuletzt.getHours()).padStart(2, '0') + ':' + String(sy.zuletzt.getMinutes()).padStart(2, '0') + ' Uhr' : '';
+    return `<div class="glas stp-k2" id="konto-karte">
+        <div class="st-zeile"><span class="l">Status</span><span class="sy-status ${kl}"><i></i>${txt}${zeit && sy.status === 'ok' ? ' · ' + zeit : ''}</span></div>
+        ${sy.fehler ? `<p class="sy-fehler">${AS.i('warning')}${AS.esc(sy.fehler)}</p>` : ''}
+        ${n ? `<div class="st-zeile"><span class="l">${AS.i('user')}Angemeldet</span><span class="mini">${AS.esc(n.email || '')}</span></div>
+          <div class="sy-knoepfe"><button class="btn voll" data-sy="jetzt">${AS.i('arrows-clockwise')}Jetzt abgleichen</button><button class="btn" data-sy="ab">${AS.i('sign-out')}Abmelden</button></div>
+          <p class="mini" style="margin:10px 0 0;line-height:1.6">Alles gleicht sich automatisch ab, auch live zwischen offenen Geräten. API-Schlüssel und eigene Bilder und Schriften bleiben vorerst auf jedem Gerät.</p>`
+      : `<div class="feld"><label>Projekt-Adresse (Project URL)</label><input id="sy-url" placeholder="https://xxxx.supabase.co" value="${AS.esc(cfg.url || '')}" autocomplete="off"></div>
+        <div class="feld"><label>Publishable Key</label><input id="sy-key" type="password" placeholder="sb_publishable_…" value="${AS.esc(cfg.key || '')}" autocomplete="off"><p class="mini" style="margin:6px 0 0">Steht in Supabase unter Project Settings → API Keys. Der Publishable Key darf in der App stehen, deine Daten schützt die Anmeldung.</p></div>
+        <div class="zeile"><div class="feld"><label>E-Mail</label><input id="sy-mail" type="email" autocomplete="email"></div><div class="feld"><label>Passwort</label><input id="sy-pw" type="password" autocomplete="current-password" placeholder="mind. 6 Zeichen"></div></div>
+        <div class="sy-knoepfe"><button class="btn voll" data-sy="an">${AS.i('sign-in')}Anmelden</button><button class="btn" data-sy="neu">${AS.i('user-plus')}Konto erstellen</button></div>
+        <p class="mini" id="sy-info" style="margin:10px 0 0;line-height:1.6">Einmal pro Gerät anmelden. Beim ersten Abgleich gewinnt, was schon im Konto liegt, Einträge nur auf diesem Gerät kommen dazu.</p>`}
+        <div class="feld" style="margin-top:12px"><label>Speicher im Browser <b style="float:right;color:#fff">${mb(b)} MB von etwa 5 MB</b></label><div class="ainf-b"><i style="--p:${Math.min(1, b / max)}"></i></div></div></div>`;
+  }
+  function kontoNeu() { const k = AS.$('#konto-karte', st.main); if (!k) return; const b = speicherGroesse(), max = 5 * 1024 * 1024, mb = x => (x / 1024 / 1024).toFixed(x < 1048576 ? 2 : 1).replace('.', ','); const tmp = document.createElement('div'); tmp.innerHTML = kontoKarte(b, max, mb); k.replaceWith(tmp.firstElementChild); }
+  if (AS.sync) AS.sync.an(() => { if (st.bereich === 'konto') { kontoNeu(); if (AS.sync.status.status === 'ok') syncZeigen(); } });
+  async function kontoAktion(was) {
+    const info = AS.$('#sy-info', st.main), sag = t => { if (info) info.textContent = t; };
+    try {
+      if (was === 'jetzt') { AS.ton('klick'); syncZeigen(); await AS.sync.jetzt(); return; }
+      if (was === 'ab') { await AS.sync.abmelden(); AS.ton('zu'); kontoNeu(); return; }
+      const url = AS.$('#sy-url', st.main).value, key = AS.$('#sy-key', st.main).value, mail = AS.$('#sy-mail', st.main).value, pw = AS.$('#sy-pw', st.main).value;
+      if (!/^https:\/\/.+/.test(url.trim()) || !key.trim()) { AS.ton('fehler'); sag('Projekt-Adresse und Publishable Key fehlen noch.'); return; }
+      if (!mail || !pw) { AS.ton('fehler'); sag('E-Mail und Passwort eintragen.'); return; }
+      AS.sync.einrichten(url, key); sag(was === 'neu' ? 'Konto wird erstellt …' : 'Melde an …');
+      if (was === 'neu') { const mailNoetig = await AS.sync.registrieren(mail, pw); AS.ton('erledigt'); sag(mailNoetig ? 'Fast fertig: Öffne die Bestätigungs-Mail von Supabase und melde dich danach hier an.' : 'Konto erstellt, gleiche ab …'); }
+      else { await AS.sync.anmelden(mail, pw); AS.ton('erledigt'); }
+    } catch (e) { AS.ton('fehler'); sag(e.message || String(e)); }
   }
   function syncZeigen() {
     const sy = AS.$('#sy', st.main); if (!sy || tempo() < 1) return;
@@ -485,6 +513,7 @@
   }
   function klickTeil2(t) {
     const sch = (el, an) => { el.classList.toggle('an', an); if (an && tempo() === 1) el.closest('.st-zeile')?.animate([{ background: 'color-mix(in srgb,var(--akzent) 22%,transparent)' }, { background: 'transparent' }], { duration: 700 }); AS.ton('klick'); };
+    const sy = t.closest('[data-sy]'); if (sy) { kontoAktion(sy.dataset.sy); return true; }
     const neuFigur = () => { const p = AS.$('#stu-pane', st.main); if (!p) return; const y = p.scrollTop; p.innerHTML = pane('figur'); p.scrollTop = y; };
     const an = t.closest('[data-anbieter]'); if (an) { S.aendern(d => d.einstellungen.stimme.anbieter = an.dataset.anbieter, 'still'); AS.ton('klick'); neuFigur(); return true; }
     const es = t.closest('[data-elsti]'); if (es) { const x = (S.d.einstellungen.stimme.el.stimmen || []).find(v => v.id === es.dataset.elsti); S.aendern(d => { d.einstellungen.stimme.el.stimme = es.dataset.elsti; d.einstellungen.stimme.el.stimmeName = x ? x.name : ''; }, 'still'); AS.$$('[data-elsti]', st.main).forEach(b => b.classList.toggle('an', b === es)); AS.ton('klick'); return true; }
