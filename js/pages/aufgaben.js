@@ -82,8 +82,8 @@
     const neu = () => { const sc = leiste.scrollLeft; leiste.outerHTML = filterLeiste(); AS.$('.af-leiste', main).scrollLeft = sc; SPALTEN.forEach(sp => { const alt = AS.$(`[data-spalte="${sp[0]}"]`, main); const tmp = document.createElement('div'); tmp.innerHTML = spalte(sp); alt.replaceWith(tmp.firstElementChild); }); ziehen(); };
     if (tempo() !== 1) { neu(); return; }
     const karten = AS.$$('.ak', board);
-    Promise.all(karten.map((k, i) => k.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.97)' }], { duration: 160, delay: i * 12, easing: 'ease-in', fill: 'forwards' }).finished)).then(() => {
-      neu(); AS.$$('.ak', main).forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: i * 30, easing: WEICH, fill: 'backwards' }));
+    Promise.all(karten.map((k, i) => k.animate([{ opacity: 1, transform: 'perspective(800px) none' }, { opacity: 0, transform: 'perspective(800px) rotateY(80deg) scale(.96)' }], { duration: 190, delay: i * 18, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }).finished)).then(() => {
+      neu(); AS.$$('.ak', main).forEach((k, i) => k.animate([{ opacity: 0, transform: 'perspective(800px) rotateY(-80deg) scale(.96)' }, { opacity: 1, transform: 'perspective(800px) rotateY(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
     });
   }
   /* ---------- Abhaken: Haken federt, Karte fliegt ins Erledigt ---------- */
@@ -107,11 +107,13 @@
       document.body.appendChild(geist);
       karteEl.animate([{ opacity: 1, maxHeight: von.height + 'px' }, { opacity: 0, maxHeight: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 320, easing: WEICH, fill: 'forwards' });
       const dx = zr.left - von.left - von.width / 2 + 10, dy = zr.top - von.top - 6;
+      geist.style.transformOrigin = '50% 100%';
       geist.animate([
-        { transform: 'none', opacity: 1 },
-        { transform: `translate(${dx * .35}px,${dy * .2 - 40}px) scale(.8) rotate(-3deg)`, opacity: 1, offset: .35 },
-        { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: 0 }
-      ], { duration: 700, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => { geist.remove(); speichern(); };
+        { transform: 'perspective(900px) none', opacity: 1 },
+        { transform: 'perspective(900px) translate3d(0,-14px,40px) rotateX(-14deg) scale(1.03)', opacity: 1, offset: .2 },
+        { transform: `perspective(900px) translate3d(${dx * .4}px,${dy * .25 - 30}px,-120px) rotateX(62deg) scale(.7)`, opacity: .95, offset: .55 },
+        { transform: `perspective(900px) translate3d(${dx}px,${dy}px,-260px) rotateX(82deg) scale(.14)`, opacity: 0 }
+      ], { duration: 820, easing: 'cubic-bezier(.45,0,.25,1)' }).onfinish = () => { geist.remove(); speichern(); };
     }, 380);
   }
 
@@ -134,12 +136,14 @@
     let z = null;
     board.onpointerdown = e => {
       const k = e.target.closest('.ak'); if (!k || e.target.closest('.cb') || e.button > 0) return;
-      z = { k, x: e.clientX, y: e.clientY, aktiv: false };
+      z = { k, x: e.clientX, y: e.clientY, aktiv: false, vorher: AS.schnappschuss && AS.schnappschuss(), vorherSpalte: (S.d.aufgaben.find(x => x.id === k.dataset.aid) || {}).spalte };
     };
     board.onpointermove = e => {
       if (!z) return;
+      if (z.wisch) { wischBewegen(z, e.clientX - z.x); return; }
       if (!z.aktiv) {
         if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 7) return;
+        if (e.pointerType !== 'mouse' && Math.abs(e.clientX - z.x) > Math.abs(e.clientY - z.y) * 1.3) { wischStart(z, e); return; }
         z.aktiv = true; const r = z.k.getBoundingClientRect();
         z.ox = e.clientX - r.left; z.oy = e.clientY - r.top;
         z.platz = document.createElement('div'); z.platz.className = 'ak-platz'; z.platz.style.height = r.height + 'px';
@@ -162,6 +166,7 @@
     };
     board.onpointerup = board.onpointercancel = () => {
       if (!z) return; const zz = z; z = null;
+      if (zz.wisch) { wischEnde(zz); return; }
       if (!zz.aktiv) return;
       klickSperre = true; setTimeout(() => klickSperre = false, 0);
       const sp = zz.platz.closest('.sp'), ziel = sp.dataset.spalte;
@@ -174,6 +179,7 @@
           d.aufgaben.sort((x, y) => { const ix = reihen.indexOf(x.id), iy = reihen.indexOf(y.id); return (ix < 0 ? 9e9 : ix) - (iy < 0 ? 9e9 : iy); });
         }, 'aufgaben-still');
         zz.k.remove(); render('still');
+        if (zz.vorher && zz.vorherSpalte !== ziel) AS.undoAnbieten('Verschoben nach „' + (SPALTEN.find(x => x[0] === ziel) || [, ziel])[1] + '“', zz.vorher, () => render('still'));
         const el = AS.$(`.ak[data-aid="${zz.k.dataset.aid}"]`, main); if (el) el.classList.add('rastet');
         AS.ton('erledigt');
       };
@@ -181,6 +187,40 @@
     };
   }
 
+  /* ---------- Wischen: rechts erledigt, links auf morgen ---------- */
+  const WISCH = 90;
+  function wischStart(z, e) {
+    z.wisch = true; klickSperre = true;
+    const r = z.k.getBoundingClientRect();
+    z.hg = document.createElement('div'); z.hg.className = 'ak-wisch';
+    z.hg.innerHTML = `<span class="w-l">${AS.i('check')}Erledigt</span><span class="w-r">Morgen${AS.i('arrow-right')}</span>`;
+    z.hg.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    document.body.appendChild(z.hg); z.k.classList.add('wischt');
+    try { AS.$('.board', main).setPointerCapture(e.pointerId); } catch (x) { }
+  }
+  function wischBewegen(z, dx) {
+    const d = Math.max(-170, Math.min(170, dx)), bereit = Math.abs(d) > WISCH;
+    z.dx = d; z.k.style.transform = `translate3d(${d}px,0,0) rotate(${d / 40}deg)`;
+    z.hg.classList.toggle('rechts', d > 0); z.hg.classList.toggle('links', d < 0);
+    if (bereit !== !!z.bereit) { z.bereit = bereit; z.hg.classList.toggle('bereit', bereit); if (bereit && navigator.vibrate && S.d.einstellungen.bedienung && S.d.einstellungen.bedienung.haptik !== false) navigator.vibrate(8); if (bereit) AS.ton('klick'); }
+  }
+  function wischEnde(z) {
+    const id = z.k.dataset.aid, dx = z.dx || 0, weg = () => { z.hg.remove(); setTimeout(() => klickSperre = false, 0); };
+    if (Math.abs(dx) <= WISCH) { z.k.animate([{ transform: z.k.style.transform }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.3,.5,1)' }).onfinish = () => { z.k.style.transform = ''; z.k.classList.remove('wischt'); weg(); }; return; }
+    const titel = (S.d.aufgaben.find(x => x.id === id) || {}).titel || '';
+    z.k.animate([{ transform: z.k.style.transform, opacity: 1 }, { transform: `translate3d(${dx > 0 ? 120 : -120}%,0,0) rotate(${dx > 0 ? 8 : -8}deg)`, opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+      weg();
+      if (dx > 0) {
+        AS.mitUndo('Erledigt: ' + AS.esc(titel), () => S.aendern(d => { const a = d.aufgaben.find(x => x.id === id); a.erledigt = true; a.erledigtAm = Z.heute(); }, 'aufgaben-still'), () => render('still'));
+        AS.ton('erledigt'); if (AS.figurZeigen) AS.figurZeigen('erledigt');
+      } else {
+        const morgen = Z.plusTage(Z.heute(), 1);
+        AS.mitUndo('Auf morgen: ' + AS.esc(titel), () => S.aendern(d => { const a = d.aufgaben.find(x => x.id === id); a.faellig = morgen; if (a.spalte === 'heute') a.spalte = 'woche'; }, 'aufgaben-still'), () => render('still'));
+        AS.ton('klick');
+      }
+      render('still'); const z2 = AS.$('#erl-zahl', main); if (z2 && dx > 0) z2.classList.add('hops');
+    };
+  }
   /* ---------- Detailfenster: öffnet sich aus der Karte ---------- */
   function detail(id, quelle) {
     const neu = !id;

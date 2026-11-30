@@ -42,12 +42,11 @@
     const a = b.dataset.aktion;
     if (a === 'sb-zu') { S.aendern(d => d.einstellungen.sbEingeklappt = !d.einstellungen.sbEingeklappt, 'still'); document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt); AS.ton('klick'); }
     else if (a === 'mehr') { e.stopPropagation(); AS.mehrBlatt(); }
-    else if (a === 'suche') { AS.ton('hinweis'); AS.hinweis('Die Suche kommt in einem der nächsten Schritte.'); }
+    else if (a === 'suche') { AS.eingabeAuf && AS.eingabeAuf(); }
     else if (a === 'neue-seite') { AS.ton('hinweis'); AS.hinweis('Eigene Seiten baust du bald mit dem Baukasten.'); }
   });
 
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); AS.hinweis('Die Suche kommt in einem der nächsten Schritte.'); }
   });
 
   /* Neu zeichnen, wenn sich Daten ändern */

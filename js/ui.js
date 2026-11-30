@@ -72,7 +72,7 @@ window.AS = window.AS || {};
       ${icon ? AS.i(icon) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
     return `<aside class="sb glas" aria-label="Seitenleiste">
       <div class="sb-kopf"><div class="sb-av">${AS.esc(d.profil.name.slice(0, 1).toUpperCase())}</div><div class="sb-name"><b>${AS.esc(d.profil.name)}</b><span>Alltags-Studio</span></div></div>
-      <button class="sb-suche" data-aktion="suche">${AS.i('magnifying-glass')}<span>Suchen</span><kbd>Strg K</kbd></button>
+      <button class="sb-suche" data-aktion="suche">${AS.i('plus')}<span>Eintragen, suchen</span><kbd>Strg K</kbd></button>
       <div class="sb-scroll">${AS.navGefiltert().map(g => `<div class="sb-gruppe">${g.gruppe}${g.plus ? '<button data-aktion="neue-seite" title="Neue Seite">+</button>' : ''}</div>${g.seiten.map(it).join('')}`).join('')}</div>
       <div class="sb-fuss">
         <button class="akku" data-geh="studio" title="Claude heute: ${rest} von ${c.limit} Anfragen übrig · Budget: ${euro(ausgegeben)} von ${euro(bg.limit)} verbraucht">

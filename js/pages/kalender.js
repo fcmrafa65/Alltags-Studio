@@ -241,8 +241,21 @@
     const vonR = quelle ? quelle.getBoundingClientRect() : null;
     const flaeche = k.getBoundingClientRect();
     const alt = k.cloneNode(true); alt.classList.add('ohne-glas');
+    const karte = neueAnsicht === 'tag' && !rueckwaerts && quelle && tempo() === 1 ? quelle.cloneNode(true) : null;
     st.ansicht = neueAnsicht;
     nurInhalt('still');
+    if (karte) { // Der Tag hebt sich als Karte ab und klappt zur Tagesansicht auf
+      karte.classList.add('ohne-glas', 'tag-karte'); karte.removeAttribute('data-tag');
+      karte.style.cssText = `position:fixed;left:${vonR.left}px;top:${vonR.top}px;width:${vonR.width}px;height:${vonR.height}px;margin:0;z-index:30;pointer-events:none;transform-origin:50% 50%`;
+      document.body.appendChild(karte);
+      const ziel = k.getBoundingClientRect(), sx = Math.min(ziel.width, innerWidth) / vonR.width, sy = Math.min(ziel.height, innerHeight - ziel.top) / vonR.height;
+      const dx = ziel.left + Math.min(ziel.width, innerWidth) / 2 - (vonR.left + vonR.width / 2), dy = ziel.top + Math.min(ziel.height, innerHeight - ziel.top) / 2 - (vonR.top + vonR.height / 2);
+      karte.animate([
+        { transform: 'perspective(900px) none', opacity: 1, boxShadow: '0 0 0 rgba(0,0,0,0)' },
+        { transform: 'perspective(900px) translate3d(0,-10px,90px) rotateX(14deg) scale(1.12)', opacity: 1, boxShadow: '0 30px 60px rgba(0,0,0,.5)', offset: .32 },
+        { transform: `perspective(900px) translate3d(${dx}px,${dy}px,0) rotateX(0deg) scale(${sx},${sy})`, opacity: 0, boxShadow: '0 0 0 rgba(0,0,0,0)' }
+      ], { duration: 720, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => karte.remove();
+    }
     if (!vonR || tempo() < 1) { k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); return; }
     // Geist des alten Inhalts blendet aus
     alt.style.cssText = `position:fixed;left:${flaeche.left}px;top:${flaeche.top}px;width:${flaeche.width}px;pointer-events:none;z-index:5`;
@@ -251,8 +264,8 @@
     const sichtUnten = Math.min(neuR.bottom, innerHeight);
     const t = Math.max(0, vonR.top - neuR.top), l = Math.max(0, vonR.left - neuR.left);
     const r = Math.max(0, neuR.right - vonR.right), u = Math.max(0, neuR.bottom - vonR.bottom - (neuR.bottom - sichtUnten) * 0);
-    k.animate([{ clipPath: `inset(${t}px ${r}px ${u}px ${l}px round 18px)`, opacity: .5, filter: 'brightness(1.4)' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1, filter: 'none' }], { duration: 560, easing: WEICH });
-    alt.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.03)', filter: 'blur(6px)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => alt.remove();
+    k.animate([{ clipPath: `inset(${t}px ${r}px ${u}px ${l}px round 18px)`, opacity: karte ? 0 : .5 }, { clipPath: `inset(${t}px ${r}px ${u}px ${l}px round 18px)`, opacity: karte ? 0 : .5, offset: karte ? .3 : 0 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }], { duration: karte ? 760 : 560, easing: WEICH });
+    alt.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: karte ? 'perspective(1200px) translate3d(0,0,-80px)' : 'scale(1.03)' }], { duration: karte ? 420 : 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => alt.remove();
     AS.ton('auf');
   }
 

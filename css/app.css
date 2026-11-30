@@ -1618,3 +1618,39 @@ html.vt-seite #haupt{view-transition-name:seite}
 .sy-fehler svg{width:16px;height:16px;flex:none;margin-top:2px}
 .sy-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .sy-erweitert{margin:2px 0 10px}.sy-erweitert summary{cursor:pointer;font-size:13px;color:var(--text2);padding:4px 0}
+
+/* ===== Bedienung v0.19 ===== */
+.ak.wischt{position:relative;z-index:3;transition:none}
+.ak-wisch{position:fixed;z-index:1;border-radius:var(--radius,22px);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-weight:700;font-size:14px;color:#fff;background:rgba(255,255,255,.05);pointer-events:none;transition:background .2s}
+.ak-wisch span{display:flex;align-items:center;gap:6px;opacity:0;transform:scale(.8);transition:opacity .15s,transform .25s cubic-bezier(.3,1.5,.5,1)}
+.ak-wisch svg{width:20px;height:20px}
+.ak-wisch.rechts{background:linear-gradient(90deg,rgba(95,211,154,.55),rgba(95,211,154,.12))}.ak-wisch.rechts .w-l{opacity:.7}
+.ak-wisch.links{background:linear-gradient(270deg,rgba(59,140,255,.55),rgba(59,140,255,.12))}.ak-wisch.links .w-r{opacity:.7}
+.ak-wisch.bereit span{transform:scale(1.12)}.ak-wisch.bereit.rechts .w-l,.ak-wisch.bereit.links .w-r{opacity:1}
+.ea-schleier{position:fixed;inset:0;z-index:120;background:rgba(4,8,16,.45);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.ea{width:min(640px,100%);border-radius:24px;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.ea-zeile{display:flex;align-items:center;gap:10px;padding:4px 6px}
+.ea-zeile>svg{width:22px;height:22px;color:var(--akzent-hell)}
+.ea-zeile input{flex:1;background:none;border:0;outline:0;color:var(--text);font:500 20px Inter,sans-serif;min-width:0}
+.ea kbd,.ea-knopf kbd{font:600 11px Inter,sans-serif;color:var(--text2);padding:3px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.ea-typ{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.ea-vor{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-height:48px;font-size:14px}
+.ea-vor b{font-size:15px}
+.ea-tipp{color:var(--text2);font-size:13px;line-height:1.6}.ea-tipp b{color:var(--text);font-weight:600}
+.ea-art{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,#fff);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.ea-art svg{width:14px;height:14px}
+.ea-knopf{position:fixed;z-index:60;left:calc(var(--leiste-b,248px) - 0px);top:18px;transform:translateX(-100%) translateX(-14px);display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:color-mix(in srgb,var(--akzent) 22%,rgba(14,20,34,.7));color:#fff;font:600 13px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s}
+.ea-knopf svg{width:16px;height:16px}
+.ea-knopf:hover{background:color-mix(in srgb,var(--akzent) 35%,rgba(14,20,34,.7))}
+.ea-knopf:focus-visible{outline:2px solid var(--akzent);outline-offset:3px}
+.nox-kante.gedrueckt{transform:scale(1.08);box-shadow:0 0 0 6px color-mix(in srgb,var(--akzent) 35%,transparent)}
+@media (max-width:760px){.ea-knopf{left:auto;right:auto;top:auto;transform:none;left:16px;bottom:calc(96px + var(--safe-b,0px));width:52px;height:52px;padding:0;justify-content:center;border-radius:18px}.ea-knopf span,.ea-knopf kbd{display:none}.ea-knopf svg{width:24px;height:24px}.ea-schleier{padding-top:8vh}}
+.raster.vor-auftritt .wg,.raster.vor-auftritt .wg-neu{opacity:0}
+.tag-karte{border-radius:14px;background:rgba(30,40,62,.96)!important;border:1px solid rgba(255,255,255,.18)!important}
+.board .ak{touch-action:pan-y}
+@media (min-width:761px){.ea-knopf{display:none}}
+.ea-treffer{display:flex;flex-direction:column;gap:4px;margin-top:10px}.ea-treffer .mini{margin:0 0 2px 4px}
+.ea-t{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ea-t svg{width:17px;height:17px;color:var(--text2)}.ea-t b{flex:1;font-weight:600}
+.ea-t:hover,.ea-t.an{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.ea-vor.gedimmt{opacity:.45}

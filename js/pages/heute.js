@@ -189,6 +189,32 @@
     if (bearbeiten) ziehenAktivieren(main.querySelector('#raster')); else langDruecken(main);
   }
 
+  let auftrittLaeuft = false;
+  /* Erster Besuch am Tag: Widgets bauen sich gestaffelt aus der Tiefe auf */
+  function auftritt(main) {
+    const heute = AS.zeit.heute(); let am = ''; try { am = localStorage.getItem('alltags-studio-auftritt'); } catch (e) { }
+    if (am === heute || S.d.einstellungen.wenigBewegung) return;
+    if (!main.querySelector('#raster')) return;
+    main.querySelector('#raster').classList.add('vor-auftritt');
+    if (auftrittLaeuft) return; auftrittLaeuft = true;
+    const los = () => {
+      if (document.querySelector('.gruss, .nox-buehne')) { setTimeout(los, 300); return; }
+      auftrittLaeuft = false; const raster = main.querySelector('#raster'); if (!raster) return;
+      try { localStorage.setItem('alltags-studio-auftritt', heute); } catch (e) { }
+      const ws = [...raster.querySelectorAll('.wg, .wg-neu')];
+      raster.classList.remove('vor-auftritt'); raster.style.perspective = '1400px';
+      ws.forEach((w, i) => {
+        const r = w.getBoundingClientRect(), mitte = innerWidth / 2, seite = (r.left + r.width / 2 - mitte) / mitte;
+        w.animate([
+          { opacity: 0, transform: `translate3d(${seite * -40}px,60px,-420px) rotateX(28deg) rotateY(${seite * -18}deg)` },
+          { opacity: 1, transform: 'translate3d(0,-6px,20px) rotateX(-3deg)', offset: .72 },
+          { opacity: 1, transform: 'none' }
+        ], { duration: 900, delay: 120 + i * 85, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'backwards' });
+      });
+      setTimeout(() => raster.style.perspective = '', 1200 + ws.length * 85);
+    };
+    setTimeout(los, 60);
+  }
   /* Lange drücken öffnet den Bearbeiten-Modus wie am iPhone */
   let uebernahme = null;
   function langDruecken(main) {
@@ -331,6 +357,7 @@
   AS.seiten.heute = {
     render(main) {
       render(main);
+      auftritt(main);
       main.onclick = e => klick(e, main);
       main.oninput = eingabe;
       main.onkeydown = taste;

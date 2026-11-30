@@ -193,7 +193,7 @@
     const ctx = st.actx || (st.actx = new (window.AudioContext || window.webkitAudioContext)()); if (ctx.state === 'suspended') ctx.resume(); const an = ctx.createAnalyser(), quelle = ctx.createMediaStreamSource(strom); quelle.connect(an); an.fftSize = 512;
     const daten = new Uint8Array(an.fftSize); let gesprochen = false, stillSeit = 0; const start = Date.now();
     st.panel.classList.add('hoert'); st.el.classList.add('hoert'); posieren('hoert'); status('hört zu …'); AS.ton('auf');
-    const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000)) rec.stop(); else requestAnimationFrame(pruefen); };
+    const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if (st.halten ? Date.now() - start > 60000 : ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000))) rec.stop(); else requestAnimationFrame(pruefen); };
     rec.ondataavailable = e => e.data.size && teile.push(e.data);
     rec.onstop = async () => {
       st.aufnahme = null; try { quelle.disconnect(); } catch (x) { } mikroSpaeterZu(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
@@ -405,7 +405,12 @@
     box.innerHTML = `<div class="nk-stapel">${st.karten.map((k, i) => `<div class="nk" data-nk="${k.id}" style="--i:${i}"><div class="nk-in"><div class="nk-vorne">${kartenInhalt(k)}</div><div class="nk-hinten">${kartenRueckseite(k)}</div></div></div>`).join('')}</div>
       <div class="nk-fuss"><button class="btn" data-nk-ab>Abbrechen</button><button class="btn voll" data-nk-ja>${AS.i('check')}<span>${st.karten.length > 1 ? `Alle ${st.karten.length} eintragen` : 'Eintragen'}</span></button></div>`;
     box.hidden = false;
-    if (tempo() === 1) AS.$$('.nk', box).forEach((c, i) => c.animate([{ opacity: 0, transform: 'perspective(700px) translateY(40px) translateZ(-140px) rotateX(-65deg)' }, { opacity: 1, transform: 'perspective(700px) translateY(-6px) translateZ(10px) rotateX(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 110, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
+    const cs = AS.$$('.nk', box);
+    if (tempo() === 1 && cs.length > 1) { // Fächer: Karten liegen erst als Stapel und werden dann ausgeteilt
+      const top0 = cs[0].getBoundingClientRect().top;
+      cs.forEach((c, i) => { const dy = top0 - c.getBoundingClientRect().top, rot = (i - (cs.length - 1) / 2) * 6;
+        c.animate([{ opacity: 0, transform: `perspective(800px) translate3d(0,${dy + 40}px,-220px) rotateX(-45deg)` }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 16}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .3 }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 10}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .48 }, { opacity: 1, transform: 'perspective(800px) translate3d(0,-4px,8px)', offset: .85 }, { opacity: 1, transform: 'none' }], { duration: 1050 + i * 130, easing: 'cubic-bezier(.25,.8,.25,1)' }); });
+    } else if (tempo() === 1) AS.$$('.nk', box).forEach((c, i) => c.animate([{ opacity: 0, transform: 'perspective(700px) translateY(40px) translateZ(-140px) rotateX(-65deg)' }, { opacity: 1, transform: 'perspective(700px) translateY(-6px) translateZ(10px) rotateX(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 110, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
     if (!ziel) posieren('zeigtL');
     if (text) sagen(text, { bleibt: true });
     box.onclick = kartenKlick;
@@ -464,7 +469,7 @@
       const seite = ziele[i], z = [`.sb [data-geh="${seite}"]`, `.tabs [data-geh="${seite}"]`, '.tabs [data-aktion="mehr"]'].map(q => AS.$(q)).find(x => x && x.getBoundingClientRect().width > 0);
       if (!z || tempo() < 1) return; const a = c.getBoundingClientRect(), b = z.getBoundingClientRect(), g = c.cloneNode(true);
       g.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;margin:0;z-index:120;pointer-events:none`; document.body.appendChild(g); c.style.visibility = 'hidden';
-      g.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.9) rotate(-3deg)', offset: .2 }, { transform: `translate(${b.left + 20 - a.left}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.12)`, opacity: .2 }], { duration: 760, delay: i * 90, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => { g.remove(); z.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px color-mix(in srgb,var(--akzent) 70%,transparent),0 0 24px var(--akzent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 700 }); };
+      g.classList.add('ohne-glas'); g.animate([{ transform: 'perspective(900px) none', opacity: 1 }, { transform: 'perspective(900px) translate3d(0,-18px,80px) rotateX(-12deg) rotate(-4deg)', offset: .22 }, { transform: `perspective(900px) translate3d(${(b.left + 20 - a.left) * .5}px,${(b.top + b.height / 2 - a.top - a.height / 2) * .5 - 40}px,-60px) rotateY(-35deg) rotate(-8deg) scale(.55)`, opacity: .9, offset: .6 }, { transform: `perspective(900px) translate3d(${b.left + 20 - a.left}px,${b.top + b.height / 2 - a.top - a.height / 2}px,-200px) rotateY(-70deg) scale(.1)`, opacity: .1 }], { duration: 900, delay: i * 160, easing: 'cubic-bezier(.45,0,.25,1)' }).onfinish = () => { g.remove(); z.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 3px color-mix(in srgb,var(--akzent) 70%,transparent),0 0 24px var(--akzent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 700 }); };
     });
     const n = st.karten.length; AS.ton('erledigt');
     const warBuehne = !!st.buehne;
@@ -790,7 +795,18 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
     return false;
   }
 
-  AS.nox = { bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
+  /* Halten zum Sprechen: drücken startet, loslassen schickt ab */
+  function haltenStart() {
+    if (st.aufnahme || st.erkenner) return;
+    st.halten = true; if (!st.panelOffen && N().text) panelAuf();
+    hoeren();
+  }
+  function haltenEnde() {
+    if (!st.halten) return; st.halten = false;
+    if (st.aufnahme && st.aufnahme.state === 'recording') setTimeout(() => st.aufnahme && st.aufnahme.state === 'recording' && st.aufnahme.stop(), 250);
+    else if (st.erkenner) setTimeout(() => st.erkenner && st.erkenner.stop(), 250);
+  }
+  AS.nox = { haltenStart, haltenEnde, bauen, briefing, erinnern, reagieren, verarbeiten, sagen, zeigenAuf, verstecken, zeigen, panelAuf, karten: kartenZeigen, musterFinden, briefingText, weckwortStarten, weckwortStopp, neuGroesse: () => { if (st.el) st.el.className = 'nox g-' + (E().figur.groesse || 'mittel'); }, sichtbarkeit: () => st.el && sichtbarkeit() };
 
   /* Gedächtnis: Unwichtiges nach 90 Tagen vergessen */
   function aufraeumen() { const grenze = Z.plusTage(Z.heute(), -90); if (N().gedaechtnis.some(g => !g.wichtig && g.am < grenze)) S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => g.wichtig || g.am >= grenze), 'still'); }

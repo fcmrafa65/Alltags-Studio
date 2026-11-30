@@ -2,7 +2,15 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.18, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.19, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.19
+
+- **Eingabe für alles (Strg+K oder Plus-Knopf am Handy):** „Freitag 17 Uhr Friseur“ wird ein Termin, „Berichtsheft #schule“ eine Aufgabe, „kaufen Milch“ landet auf der Einkaufsliste, „Kalender“ öffnet die Seite. Tab wechselt die Art. Findet beim Tippen auch vorhandene Termine, Aufgaben und Geburtstage.
+- **Wischen auf Aufgaben (Touch):** nach rechts erledigt, nach links auf morgen.
+- **Rückgängig:** auch nach Wischen, Verschieben zwischen Spalten und allem, was über die Eingabe angelegt wird.
+- **Halten zum Sprechen:** Leertaste am PC oder den Nox-Knopf gedrückt halten, loslassen schickt ab.
+- **3D:** Abhaken kippt die Karte nach hinten weg, Filter drehen die Karten, Widgets bauen sich beim ersten Besuch am Tag aus der Tiefe auf, ein Kalendertag hebt sich ab und klappt auf, Nox teilt Vorschläge als Fächer aus und lässt sie einzeln fliegen, Fenster klappen aus dem angetippten Knopf.
 
 ## Neu in v0.18
 
