@@ -83,8 +83,9 @@
     AS.ton('erledigt');
   }
   let offen = null;
-  function eingabeAuf() {
+  function eingabeAuf(typ) {
     if (offen) { offen.querySelector('input').focus(); return; }
+    if (typeof typ !== 'string') typ = '';
     const el = document.createElement('div'); el.className = 'ea-schleier'; offen = el;
     el.innerHTML = `<div class="ea glas" role="dialog" aria-label="Schnell eintragen"><div class="ea-zeile">${AS.i('plus')}<input id="ea-in" autocomplete="off" placeholder="Eintragen oder suchen …" aria-label="Eintragen oder suchen"><kbd>Enter</kbd></div>
       <div class="ea-typ" role="group" aria-label="Art">${[['', 'Automatisch'], ['termin', 'Termin'], ['aufgabe', 'Aufgabe'], ['einkauf', 'Einkauf']].map(([k, n]) => `<button class="chip ${k ? '' : 'an'}" data-ea-typ="${k}">${n}</button>`).join('')}</div>
@@ -104,6 +105,7 @@
       if (e.key === 'Enter' && x) { const k = el.querySelector('.ea'); anlegen(x); if (!S.d.einstellungen.wenigBewegung) k.animate([{ transform: 'none' }, { transform: 'perspective(900px) translate3d(0,-10px,30px) rotateX(-6deg)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); inp.value = ''; neu(); if (x && x.typ === 'seite') zu(); }
     };
     if (!S.d.einstellungen.wenigBewegung) el.querySelector('.ea').animate([{ transform: 'perspective(1000px) translate3d(0,-30px,-120px) rotateX(18deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    if (typ) { const c = el.querySelector(`[data-ea-typ="${typ}"]`); if (c) c.click(); }
     setTimeout(() => inp.focus(), 30); AS.ton('auf');
     function zu() { if (!offen) return; const w = offen; offen = null; AS.ton('zu'); w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).onfinish = () => w.remove(); }
   }

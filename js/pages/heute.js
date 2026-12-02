@@ -26,7 +26,7 @@
       const ende = t.ende || (t.start ? plusMin(t.start, 60) : '');
       const lauft = t.start && t.start <= jetzt && ende > jetzt;
       const vorbei = ende && ende <= jetzt;
-      return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'jetzt' : ''}" style="--k:${k.farbe}">
+      return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'jetzt' : ''} ${t.wichtig ? 'wichtig leuchtrand' : ''}" style="--k:${k.farbe}" ${t.virtuell ? '' : `data-tid="${t.id}"`}>
         <div class="zeit">${t.start || 'ganzt.'}${t.ende ? `<small>bis ${t.ende}</small>` : ''}</div>
         <div class="ti">${AS.esc(t.titel)}</div><span class="kat-chip">${AS.esc(k.name)}</span>
         ${t.virtuell ? '<span style="width:34px"></span>' : `<button class="rund" data-aktion="termin-weg" data-id="${t.id}" title="Löschen">${AS.i('x')}</button>`}</div>`;
@@ -66,7 +66,7 @@
     const heute = AS.zeit.heute(), liste = aufgabenHeute();
     const zeilen = liste.map(a => {
       const ueber = a.faellig && a.faellig < heute ? -AS.zeit.tageBis(a.faellig) : 0;
-      return `<div class="af" data-id="${a.id}"><button class="cb" data-aktion="abhaken" data-id="${a.id}" aria-label="Erledigt">${AS.i('check')}</button>
+      return `<div class="af ${a.wichtig ? 'wichtig' : ''}" data-id="${a.id}"><button class="cb" data-aktion="abhaken" data-id="${a.id}" aria-label="Erledigt">${AS.i('check')}</button>
         <div class="t">${AS.esc(a.titel)}${ueber ? `<span class="ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</span>` : ''}</div></div>`;
     }).join('');
     return `<h3>${AS.i('check-square')}Aufgaben<span class="mini">${liste.length} offen</span></h3>
@@ -94,7 +94,7 @@
     if (!wetterCache && !wetterLaedt) ladeWetter(ort);
     if (!wetterCache) return `<h3>${AS.i('cloud-sun')}Wetter</h3><div class="leer">${wetterLaedt ? 'Lädt …' : 'Wetter gerade nicht erreichbar.'}</div>`;
     const c = wetterCache, [txt, ic] = WETTER[c.code] || ['', 'cloud'];
-    return `<h3>${AS.i('cloud-sun')}Wetter<span class="mini">${AS.esc(ort.ort || 'Dein Standort')}</span></h3>
+    return `${AS.wetterSzene ? AS.wetterSzene(c.code) : ''}<h3>${AS.i('cloud-sun')}Wetter<span class="mini">${AS.esc(ort.ort || 'Dein Standort')}</span></h3>
       <div class="wt">${AS.i(ic)}<div><div class="disp gross">${Math.round(c.temp)}°</div><div class="wt-info">${txt}<br>${Math.round(c.min)}° bis ${Math.round(c.max)}°</div></div></div>`;
   }
   function ladeWetter(ort) {
@@ -218,7 +218,7 @@
     const raster = main.querySelector('#raster'); let t = null, start = null;
     raster.onpointerdown = e => {
       if (bearbeiten || e.button > 0) return;
-      const w = e.target.closest('.wg'); if (!w || e.target.closest('button,input,textarea,select,a,label,[contenteditable]')) return;
+      const w = e.target.closest('.wg'); if (!w || e.target.closest('button,input,textarea,select,a,label,[contenteditable],.tm[data-tid],.af,[data-kein-lang]')) return;
       start = { x: e.clientX, y: e.clientY, id: w.dataset.wid, p: e.pointerId };
       w.classList.add('drueckt');
       t = setTimeout(() => {
@@ -345,6 +345,7 @@
     setTimeout(weiter, 3200);
   }
 
+  AS.terminNeu = terminFenster;
   AS.seiten.heute = {
     render(main) {
       render(main);

@@ -2,7 +2,19 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.20, KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.21, neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.21
+
+- **Neue Widgets auf Heute:** Tagesablauf mit wandernder Jetzt-Linie, Nächste Tage als 3D-Karussell (ziehen, Pfeile, Pfeiltasten, Tippen öffnet den Tag), Woche in 3D (Höhe zeigt, wie voll ein Tag ist) und Fotos als Stapel aus den Bild-Ideen. Tagesablauf, Nächste Tage und Woche in 3D liegen einmalig auf der Startseite und lassen sich unter „Bearbeiten“ entfernen.
+- **Wetter-Szene:** Sonne mit Strahlen, Mond und Sterne am Abend, ziehende Wolken, Regen, Schnee, Gewitter oder Nebel im Wetter-Widget.
+- **Kreismenü:** Lang drücken oder Rechtsklick auf Aufgaben, Termine und Ideen. Aufgaben: erledigt, auf morgen, wichtig, Kategorie, bearbeiten, löschen. Termine: wichtig, einen Tag später, im Kalender, löschen. Ideen: anpinnen, zur Aufgabe, löschen. Beim langen Drücken direkt zum Eintrag gleiten und loslassen. Am Handy fächert der Plus-Knopf Termin, Aufgabe, Einkauf, Idee, Wasser und Suche im Kreis auf.
+- **Wichtiges leuchtet:** Wichtige Aufgaben und Termine bekommen einen umlaufenden goldenen Rand und einen Stern (Schalter im Aufgaben-Fenster oder per Kreismenü).
+- **Drehrad für Uhrzeiten:** alle Uhrzeit-Felder öffnen ein 3D-Rad (ziehen mit Schwung, Mausrad, Pfeiltasten, Schnellwahl 8, 12 und 18 Uhr). Am Handy als Blatt von unten.
+- **Farbrad** im Kategorie-Fenster: frei drehen, außen kräftig, innen sanft.
+- **Brett für Ideen:** dritte Ansicht neben Pinnwand und Liste. Ideen hängen mit Nadeln frei am Brett, ziehen verschiebt sie und die Lage wird gespeichert, „Aufräumen“ ordnet alles neu.
+- **Bewegung:** Segment-Schalter mit gleitender Pille, Knöpfe federn beim Drücken nach, Seitentitel bauen sich Buchstabe für Buchstabe auf und werden unter der Maus breiter (variable Schrift Archivo), weiche Blasen um Nox, wenn er zuhört (reagieren auf die Lautstärke).
+- **Behoben:** Fenster mit mehreren Feldern standen am Handy rechts über den Rand.
 
 ## Neu in v0.20
 

@@ -20,15 +20,17 @@
     AS.POSEN.forEach(p => { const i = new Image(); i.src = p.bild; });
     const el = document.createElement('div'); el.id = 'nox'; el.className = 'nox g-' + (E().figur.groesse || 'mittel');
     el.innerHTML = `<div class="nox-blase" hidden><p></p><div class="nox-kn"></div></div>
-      <div class="nox-koerper"><img class="nox-img" alt="Nox" draggable="false"><i class="nox-schatten"></i></div>
+      <div class="nox-koerper"><div class="nox-blasen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><img class="nox-img" alt="Nox" draggable="false"><i class="nox-schatten"></i></div>
       <button class="nox-kante glas" data-nox="hoeren" title="Mit Nox sprechen">${AS.i('microphone')}<span>Hey Nox</span></button>`;
     document.body.appendChild(el);
     const mini = document.createElement('button'); mini.id = 'nox-mini'; mini.className = 'glas'; mini.title = 'Nox zurückholen'; mini.innerHTML = `<img src="${AS.pose('01')}" alt="">`; mini.hidden = true; document.body.appendChild(mini);
     const pn = document.createElement('div'); pn.id = 'nox-panel'; pn.className = 'glas'; pn.hidden = true;
     pn.innerHTML = `<header><b class="disp">Nox</b><span class="nox-status" id="nox-status">bereit</span><button class="rund" data-nox="zu" title="Schließen">${AS.i('x')}</button></header>
       <div class="nox-verlauf" id="nox-verlauf"></div><div class="nox-karten" id="nox-karten"></div>
-      <form class="nox-ein" id="nox-ein"><button type="button" class="rund nox-mik" data-nox="hoeren" title="Sprechen">${AS.i('microphone')}</button><input id="nox-text" placeholder="Schreib oder sprich mit Nox" autocomplete="off"><button class="rund" title="Senden">${AS.i('paper-plane-right')}</button></form>`;
+      <form class="nox-ein" id="nox-ein"><span class="nox-mik-blasen" aria-hidden="true"><i></i><i></i><i></i><i></i></span><button type="button" class="rund nox-mik" data-nox="hoeren" title="Sprechen">${AS.i('microphone')}</button><input id="nox-text" placeholder="Schreib oder sprich mit Nox" autocomplete="off"><button class="rund" title="Senden">${AS.i('paper-plane-right')}</button></form>`;
     document.body.appendChild(pn);
+    // Weiche Blasen beim Zuhören: SVG-Filter lässt die Kreise ineinander verschmelzen
+    if (!document.getElementById('goo-filter')) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.position = 'absolute'; sv.setAttribute('aria-hidden', 'true'); sv.innerHTML = '<defs><filter id="goo-filter"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/><feBlend in="SourceGraphic" in2="g"/></filter></defs>'; sv.id = 'goo-svg'; document.body.appendChild(sv); }
     Object.assign(st, { el, img: AS.$('.nox-img', el), blase: AS.$('.nox-blase', el), panel: pn, mini });
     pose('sitzt'); sichtbarkeit();
     el.addEventListener('click', klick); pn.addEventListener('click', klick); mini.addEventListener('click', () => zeigen());
@@ -193,10 +195,10 @@
     const ctx = st.actx || (st.actx = new (window.AudioContext || window.webkitAudioContext)()); if (ctx.state === 'suspended') ctx.resume(); const an = ctx.createAnalyser(), quelle = ctx.createMediaStreamSource(strom); quelle.connect(an); an.fftSize = 512;
     const daten = new Uint8Array(an.fftSize); let gesprochen = false, stillSeit = 0; const start = Date.now();
     st.panel.classList.add('hoert'); st.el.classList.add('hoert'); posieren('hoert'); status('hört zu …'); AS.ton('auf');
-    const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if (st.halten ? Date.now() - start > 60000 : ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000))) rec.stop(); else requestAnimationFrame(pruefen); };
+    const pruefen = () => { if (rec.state !== 'recording') return; an.getByteTimeDomainData(daten); let max = 0; for (const v of daten) max = Math.max(max, Math.abs(v - 128)); const pegel = Math.min(1, max / 48); st.el.style.setProperty('--pegel', pegel.toFixed(2)); st.panel.style.setProperty('--pegel', pegel.toFixed(2)); const laut = max > 12; if (laut) { gesprochen = true; stillSeit = 0; } else if (gesprochen && !stillSeit) stillSeit = Date.now(); if (st.halten ? Date.now() - start > 60000 : ((gesprochen && stillSeit && Date.now() - stillSeit > 1300) || Date.now() - start > 12000 || (!gesprochen && Date.now() - start > 6000))) rec.stop(); else requestAnimationFrame(pruefen); };
     rec.ondataavailable = e => e.data.size && teile.push(e.data);
     rec.onstop = async () => {
-      st.aufnahme = null; try { quelle.disconnect(); } catch (x) { } mikroSpaeterZu(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
+      st.aufnahme = null; st.el.style.removeProperty('--pegel'); st.panel.style.removeProperty('--pegel'); try { quelle.disconnect(); } catch (x) { } mikroSpaeterZu(); st.panel.classList.remove('hoert'); st.el.classList.remove('hoert');
       const dauer = (Date.now() - start) / 1000;
       if (!gesprochen) { status('bereit'); posieren('steht'); weckwortStarten(); return; }
       status('verstehe …'); posieren('denkt');

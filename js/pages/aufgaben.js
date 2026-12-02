@@ -40,7 +40,7 @@
     const teile = a.teile || [], fertig = teile.filter(x => x.fertig).length;
     const faellig = a.faellig && !ueber ? (a.faellig === heute ? 'heute' : a.faellig === Z.plusTage(heute, 1) ? 'morgen' : Z.kurz(a.faellig)) : '';
     const kat = katVon(a);
-    return `<article class="ak glas ${ueber ? 'ueberf' : ''} ${kat ? 'mit-kat' : ''}" data-aid="${a.id}" style="--v:${i}${kat ? ';--k:' + kat.farbe : ''}">
+    return `<article class="ak glas ${ueber ? 'ueberf' : ''} ${kat ? 'mit-kat' : ''} ${a.wichtig ? 'wichtig leuchtrand' : ''}" data-aid="${a.id}" style="--v:${i}${kat ? ';--k:' + kat.farbe : ''}">
       <button class="cb" data-a="haken" aria-label="Erledigt">${AS.i('check')}</button>
       <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>
         ${ueber ? `<div class="ak-ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</div>` : ''}
@@ -239,7 +239,8 @@
       <div class="feld"><label>Was?</label><input id="d-titel" value="${AS.esc(a.titel)}" maxlength="120"></div>
       <div class="zeile"><div class="feld"><label>Spalte</label><div class="chips">${SPALTEN.map(([sid, n]) => `<button class="chip ${a.spalte === sid ? 'an' : ''}" data-sp="${sid}" style="--k:#3B8CFF">${n}</button>`).join('')}</div></div></div>
       <div class="zeile"><div class="feld"><label>Fällig</label><input id="d-faellig" type="date" value="${a.faellig || ''}"></div>
-        <div class="feld"><label>Erinnerung</label><button type="button" class="schalter ${a.erinnerung ? 'an' : ''}" id="d-erinn-an" aria-label="Erinnerung"></button></div></div>
+        <div class="feld"><label>Erinnerung</label><button type="button" class="schalter ${a.erinnerung ? 'an' : ''}" id="d-erinn-an" aria-label="Erinnerung"></button></div>
+        <div class="feld"><label>Wichtig</label><button type="button" class="schalter ${a.wichtig ? 'an' : ''}" id="d-wichtig" aria-label="Wichtig"></button></div></div>
       <div class="erinn-box" id="d-erinn" ${a.erinnerung ? '' : 'hidden'}><div class="zeile"><div class="feld"><label>Tag</label><input type="date" id="d-e-datum" value="${er.datum}"></div><div class="feld"><label>Uhrzeit</label><input type="time" id="d-e-zeit" value="${er.zeit}"></div></div>
         <div class="chips">${SCHNELL.map((q, i) => `<button type="button" class="chip" data-e-schnell="${i}">${q[0]}</button>`).join('')}</div></div>
       <div class="feld"><label>Kategorie</label><div class="chips" id="d-kats">${katHtml()}</div></div>
@@ -263,6 +264,7 @@
         el.onclick = e => {
           const kc = e.target.closest('[data-kat]'); if (kc) { a.kat = a.kat === kc.dataset.kat ? null : kc.dataset.kat; AS.$('#d-kats', el).innerHTML = katHtml(); AS.ton('klick'); }
           if (e.target.closest('[data-kat-neu]')) AS.kategorieFenster(null, nid => { if (nid) a.kat = nid; AS.$('#d-kats', el).innerHTML = katHtml(); });
+          if (e.target.closest('#d-wichtig')) { AS.$('#d-wichtig', el).classList.toggle('an'); AS.ton('klick'); }
           if (e.target.closest('#d-erinn-an')) { const b = AS.$('#d-erinn-an', el), an = !b.classList.contains('an'); b.classList.toggle('an', an); const box = AS.$('#d-erinn', el); box.hidden = !an; if (an && tempo() === 1) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: WEICH }); AS.ton('klick'); }
           const q = e.target.closest('[data-e-schnell]'); if (q) { const [dd, zz] = SCHNELL[+q.dataset.eSchnell][1](); AS.$('#d-e-datum', el).value = dd; AS.$('#d-e-zeit', el).value = zz; AS.$$('[data-e-schnell]', el).forEach(x => x.classList.toggle('an', x === q)); AS.ton('klick'); }
           const s = e.target.closest('[data-sp]'); if (s) { a.spalte = s.dataset.sp; AS.$$('[data-sp]', el).forEach(x => x.classList.toggle('an', x === s)); AS.ton('klick'); }
@@ -273,6 +275,7 @@
         const ok = () => {
           { const h = AS.katAusHashtag(AS.$('#d-titel', el).value); AS.$('#d-titel', el).value = h.text; if (h.kat) a.kat = h.kat; }
           a.titel = AS.$('#d-titel', el).value.trim(); if (!a.titel) { AS.ton('fehler'); AS.$('#d-titel', el).focus(); return; }
+          a.wichtig = AS.$('#d-wichtig', el).classList.contains('an') || undefined;
           a.faellig = AS.$('#d-faellig', el).value || null; a.erinnerung = AS.$('#d-erinn-an', el).classList.contains('an') && AS.$('#d-e-datum', el).value && AS.$('#d-e-zeit', el).value ? { datum: AS.$('#d-e-datum', el).value, zeit: AS.$('#d-e-zeit', el).value } : ''; a.termin = AS.$('#d-termin', el).value || null; a.notiz = AS.$('#d-notiz', el).value.trim();
           let nid = a.id;
           S.aendern(d => { if (neu) { nid = S.id(); d.aufgaben.unshift({ ...a, id: nid, erledigt: false }); } else Object.assign(d.aufgaben.find(x => x.id === a.id), a); }, 'aufgaben-still');

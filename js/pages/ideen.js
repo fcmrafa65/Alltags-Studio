@@ -73,6 +73,7 @@
     const l = sichtbar();
     if (!I().karten.length) return `<div class="glas leer-gross">${AS.i('lightbulb')}<h2 class="disp">Noch keine Ideen</h2><p>Halt oben alles fest, was dir einfällt: ein Satz, ein Link zu einem Reel, Farbcodes wie „#3B8CFF #0B1220“ oder ein Bild. Die App erkennt selbst, was es ist.</p></div>`;
     if (!l.length) return `<p class="mini" style="padding:20px">Keine Ideen in diesem Thema.</p>`;
+    if (I().ansicht === 'brett') return brett(l);
     if (I().ansicht === 'liste') return `<div class="glas il">${l.map(k => { const t = thema(k.thema); return `<button class="il-z" data-karte="${k.id}" style="--c:${t.farbe}"><i></i>${k.pin ? AS.i('push-pin') : ''}<b>${AS.esc(k.titel || '')}</b><span class="mini">${AS.esc(t.name)} · ${datumKurz(k.datum)}</span></button>`; }).join('')}</div>`;
     const n = spaltenZahl(), sp = [...Array(n)].map(() => []);
     l.forEach((k, i) => sp[i % n].push(karte(k, i)));
@@ -80,7 +81,7 @@
   }
   function kopf() {
     return `<header class="kopf"><h1 class="disp" id="kopf-titel">Ideen</h1><div class="datum">${I().karten.length} Idee${I().karten.length === 1 ? '' : 'n'}</div>
-      <div class="rechts"><div class="umsch glas"><button class="${I().ansicht === 'wand' ? 'an' : ''}" data-ansicht="wand">${AS.i('squares-four')}&nbsp;Pinnwand</button><button class="${I().ansicht === 'liste' ? 'an' : ''}" data-ansicht="liste">${AS.i('list')}&nbsp;Liste</button></div></div></header>
+      <div class="rechts"><div class="umsch glas"><button class="${I().ansicht === 'wand' ? 'an' : ''}" data-ansicht="wand">${AS.i('squares-four')}&nbsp;Pinnwand</button><button class="${I().ansicht === 'brett' ? 'an' : ''}" data-ansicht="brett">${AS.i('push-pin')}&nbsp;Brett</button><button class="${I().ansicht === 'liste' ? 'an' : ''}" data-ansicht="liste">${AS.i('list')}&nbsp;Liste</button></div></div></header>
       <div class="ibar2"><label class="qin3 glas" id="i-ein">${AS.i('plus')}<input id="i-neu" placeholder="Idee festhalten … Satz, Link, Farbcodes oder Bild reinziehen" autocomplete="off">
         <label class="rund" title="Bild hinzufügen">${AS.i('image')}<input type="file" accept="image/*" id="i-bild" hidden></label><button class="rund" id="i-mic" title="Sprachnotiz">${AS.i('microphone')}</button></label>
       <div class="k-filter">${[{ id: null, name: 'Alle', farbe: '#fff' }, ...I().themen].map(t => `<button class="fchip ${st.filter === t.id ? 'an' : ''} ${t.id ? '' : 'alle'}" data-filter="${t.id || ''}" style="--k:${t.farbe}">${t.id ? `<i class="fpunkt"></i>` : ''}${AS.esc(t.name)}</button>`).join('')}<button class="fchip neu" data-i="thema-neu">${AS.i('plus')}Thema</button></div></div>`;
@@ -115,8 +116,57 @@
 
   /* ---------- Verschieben ---------- */
   let klickSperre = false;
+  /* ---------- 88: Freies Brett ----------
+     Ideen hängen frei mit Nadeln an einem Brett. Ziehen verschiebt sie, die Lage wird gespeichert. */
+  const BRETT_B = () => innerWidth < 600 ? 160 : 230;
+  function brettLage(l) {
+    const box = st.main ? AS.$('#i-inhalt', st.main) : null, breite = Math.max(320, (box && box.clientWidth) || (st.main && st.main.clientWidth) || innerWidth - 80);
+    const spalten = Math.max(1, Math.floor(breite / (BRETT_B() + 30))), zuf = (s, n) => (((s.charCodeAt(0) || 7) * 31 + (s.charCodeAt(1) || 3) * 17 + n * 13) % 100) / 100;
+    return l.map((k, i) => {
+      const x = k.bx != null ? k.bx : Math.min(.98, (i % spalten) / spalten + zuf(k.id, 1) * .04);
+      const y = k.by != null ? k.by : Math.floor(i / spalten) * (innerWidth < 600 ? 230 : 290) + 30 + zuf(k.id, 2) * 30;
+      const r = k.br != null ? k.br : Math.round((zuf(k.id, 3) - .5) * 10);
+      return { k, x, y, r, i };
+    });
+  }
+  function brett(l) {
+    const lage = brettLage(l).sort((a, b) => (a.k.bz || 0) - (b.k.bz || 0)), h = Math.max(560, ...lage.map(p => p.y + 380));
+    return `<div class="ibrett" id="ibrett"><button class="btn klein ib-ordnen" data-ib-ordnen>${AS.i('squares-four')}Aufräumen</button>
+      <div class="ib-flaeche" style="height:${h}px">${lage.map(p => `<div class="ib-pos" data-brett="${p.k.id}" style="left:${(p.x * 100).toFixed(2)}%;top:${Math.round(p.y)}px;--br:${p.r}deg;--c:${thema(p.k.thema).farbe}"><span class="ib-nadel"></span>${karte(p.k, p.i)}</div>`).join('')}</div></div>`;
+  }
+  function brettZiehen(box) {
+    let z = null;
+    box.onpointerdown = e => { const p = e.target.closest('.ib-pos'); if (!p || e.button > 0 || e.target.closest('[data-ib-ordnen]')) return; z = { p, x: e.clientX, y: e.clientY, aktiv: false, vx: 0, lx: e.clientX, lt: performance.now() }; };
+    box.onpointermove = e => {
+      if (!z) return;
+      if (!z.aktiv) {
+        if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 7) return;
+        z.aktiv = true; const fl = AS.$('.ib-flaeche', box), r = z.p.getBoundingClientRect(), fr = fl.getBoundingClientRect();
+        z.fl = fl; z.fr = fr; z.ox = e.clientX - r.left; z.oy = e.clientY - r.top; z.w = r.width;
+        z.p.classList.add('hebt'); z.p.style.zIndex = 50; box.setPointerCapture(e.pointerId); document.body.classList.add('zieht-gerade'); AS.ton('klick');
+      }
+      const fr = z.fl.getBoundingClientRect(), maxX = fr.width - z.w;
+      let x = e.clientX - fr.left - z.ox, y = e.clientY - fr.top - z.oy;
+      if (x < 0) x = AS.gummi ? AS.gummi(x, 50) : 0; if (x > maxX) x = maxX + (AS.gummi ? AS.gummi(x - maxX, 50) : 0); if (y < 0) y = AS.gummi ? AS.gummi(y, 50) : 0;
+      const now = performance.now(); z.vx = z.vx * .7 + (e.clientX - z.lx) / Math.max(1, now - z.lt) * .3; z.lx = e.clientX; z.lt = now;
+      z.p.style.left = x + 'px'; z.p.style.top = y + 'px'; z.p.style.setProperty('--neig', Math.max(-14, Math.min(14, z.vx * 9)).toFixed(1) + 'deg');
+      z.lx2 = x; z.ly2 = y; z.maxX = maxX;
+    };
+    box.onpointerup = box.onpointercancel = () => {
+      if (!z) return; const zz = z; z = null; if (!zz.aktiv) return;
+      document.body.classList.remove('zieht-gerade'); klickSperre = true; setTimeout(() => klickSperre = false, 0);
+      const x = Math.max(0, Math.min(zz.maxX, zz.lx2)), y = Math.max(0, zz.ly2), r = Math.round((Math.random() - .5) * 10), bz = Date.now();
+      zz.p.classList.remove('hebt'); zz.p.style.left = x + 'px'; zz.p.style.top = y + 'px'; zz.p.style.setProperty('--neig', '0deg'); zz.p.style.setProperty('--br', r + 'deg');
+      if (tempo() === 1) zz.p.animate([{ transform: 'rotate(var(--br)) scale(1.06)' }, { transform: 'rotate(var(--br)) scale(.97)', offset: .55 }, { transform: 'rotate(var(--br)) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      const id = zz.p.dataset.brett, fw = zz.fl.getBoundingClientRect().width;
+      aendern(i => { const k = i.karten.find(q => q.id === id); if (k) { k.bx = +(x / fw).toFixed(4); k.by = Math.round(y); k.br = r; k.bz = bz; } });
+      const fl = zz.fl; fl.style.height = Math.max(parseFloat(fl.style.height), y + 380) + 'px';
+      AS.ton('erledigt');
+    };
+  }
   function ziehen() {
     const box = AS.$('#i-inhalt', st.main); if (!box) return;
+    if (I().ansicht === 'brett') { brettZiehen(box); return; }
     let z = null;
     box.onpointerdown = e => { const k = e.target.closest('.ik'); if (!k || e.button > 0) return; z = { k, x: e.clientX, y: e.clientY, aktiv: false }; };
     box.onpointermove = e => {
@@ -227,6 +277,7 @@
   function klick(e) {
     if (klickSperre) return;
     const t = e.target;
+    if (t.closest('[data-ib-ordnen]')) { fliessend(() => { aendern(i => i.karten.forEach(k => { delete k.bx; delete k.by; delete k.br; })); inhaltNeu('still'); }); AS.ton('erledigt'); return; }
     const an = t.closest('[data-ansicht]'); if (an) { if (I().ansicht !== an.dataset.ansicht) { aendern(i => i.ansicht = an.dataset.ansicht); AS.$$('[data-ansicht]', st.main).forEach(b => b.classList.toggle('an', b === an)); AS.ton('klick'); inhaltNeu('auf'); ziehen(); } return; }
     const f = t.closest('[data-filter]');
     if (f) {
