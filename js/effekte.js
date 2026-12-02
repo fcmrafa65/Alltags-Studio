@@ -15,6 +15,8 @@
     const el = e.target.closest(NEIGBAR);
     if (el !== aktuell) { loslassen(aktuell); aktuell = el; }
     if (!el || el.closest('.bearbeiten') || el.classList.contains('hebt') || el.classList.contains('zieht')) return;
+    // Über Reglern und beim Ziehen eines Reglers nicht kippen, sonst wandert der Regler unter der Maus weg
+    if (e.target.closest('input[type=range], .rg') || (e.buttons && document.activeElement && document.activeElement.type === 'range')) { loslassen(el); return; }
     cancelAnimationFrame(rahmen);
     rahmen = requestAnimationFrame(() => {
       const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;

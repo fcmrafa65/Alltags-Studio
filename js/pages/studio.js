@@ -278,17 +278,35 @@
         <div class="st-zeile"><span class="l">Stimme an</span><button class="schalter ${v.an ? 'an' : ''}" data-stimme="an" aria-label="Stimme an"></button></div>
         <div class="feld"><label>Anbieter</label><div class="seg-wahl">${[['openai', 'OpenAI', 'günstig, auch fürs Hören'], ['elevenlabs', 'ElevenLabs', 'natürlichste Stimmen']].map(([id, n, i]) => `<button class="${(v.anbieter || 'openai') === id ? 'an' : ''}" data-anbieter="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
         ${(v.anbieter || 'openai') === 'elevenlabs' ? elBereich(v) : ''}
-        <div class="feld"><label>OpenAI-Schlüssel</label><input data-feld="oakey" type="password" autocomplete="off" placeholder="sk-…" value="${AS.esc(v.key)}"><p class="mini" style="margin:6px 0 0">Bekommst du auf platform.openai.com unter „API keys“. Das ist getrennt von deinem ChatGPT-Abo und wird nach Verbrauch abgerechnet. Der Schlüssel liegt nur auf diesem Gerät, später sicher bei Supabase.</p></div>
+        ${kiFeld('openai', 'OpenAI-Schlüssel', 'sk-…', 'Bekommst du auf platform.openai.com unter „API keys“. Das ist getrennt von deinem ChatGPT-Abo und wird nach Verbrauch abgerechnet.')}
         ${(v.anbieter || 'openai') === 'elevenlabs' ? '' : `<div class="feld"><label>Stimme</label><div class="stimmen">${AS.STIMMEN.map(([id, n, info]) => `<button class="sti ${v.stimme === id ? 'an' : ''}" data-sti="${id}"><b>${n}</b><small>${info}</small></button>`).join('')}</div><p class="mini" style="margin:8px 0 0">OpenAI empfiehlt Marin und Cedar. Die Stimmen sind auf Englisch optimiert, sprechen aber auch Deutsch, am besten kurz anhören.</p></div>`}
         <div class="feld"><label>Sprechart</label><div class="chips">${AS.SPRECHARTEN.map(([id, n]) => `<button class="chip ${v.art === id ? 'an' : ''}" data-art="${id}">${n}</button>`).join('')}</div></div>
         <div class="feld rg-z"><label>Tempo <b id="w-tempo">${tempoText(v.tempo)}</b></label><div class="rg"><input type="range" data-tempo min="0.75" max="1.25" step="0.05" value="${v.tempo}" style="--f:var(--akzent);--p:${(v.tempo - .75) / .5 * 100}%"></div></div>
         <div class="feld"><label>Hörprobe</label><textarea id="fb-text" rows="2">Guten Morgen, ${AS.esc(S.d.profil.name)}! Heute hast du zwei Termine und drei Aufgaben. Lass uns loslegen.</textarea></div>
-        <div class="fb-ab"><button class="btn voll" data-hoeren>${AS.i('play')}Anhören</button><div class="fb-welle klein">${Array.from({ length: 14 }, () => '<i></i>').join('')}</div><span class="mini" id="fb-status">${v.key ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'}</span></div>
+        <div class="fb-ab"><button class="btn voll" data-hoeren>${AS.i('play')}Anhören</button><div class="fb-welle klein">${Array.from({ length: 14 }, () => '<i></i>').join('')}</div><span class="mini" id="fb-status">${AS.ki.hat('openai') ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'}</span></div>
         <p class="mini fb-kosten">Rund 1,5 Cent pro gesprochener Minute, das zählt zum Monatsbudget im Akku. Diesen Monat: ${m.toFixed(2).replace('.', ',')} €</p></div>`;
   }
+  /* KI-Schlüssel: mit Konto verschlüsselt auf dem Server, sonst nur auf diesem Gerät */
+  const KI_NAME = { claude: 'Claude', openai: 'OpenAI', elevenlabs: 'ElevenLabs' };
+  function kiFeld(a, label, ph, info) {
+    const e = S.d.einstellungen, lokal = a === 'claude' ? e.claude.key : a === 'openai' ? e.stimme.key : (e.stimme.el || {}).key;
+    const srv = AS.ki.aufServer(a), verb = AS.sync && AS.sync.verbunden();
+    const ort = srv ? `<span class="ki-ort an">${AS.i('lock-simple')}Verschlüsselt auf dem Server, gilt auf allen Geräten</span>` : verb ? `<span class="ki-ort">${AS.i('cloud-arrow-up')}Wird verschlüsselt auf dem Server gespeichert</span>` : `<span class="ki-ort">Liegt nur auf diesem Gerät. Mit Konto gilt er auf allen Geräten.</span>`;
+    return `<div class="feld ki-feld"><label>${label}</label><div class="ki-z"><input data-ki="${a}" type="password" autocomplete="off" placeholder="${srv ? '•••• ' + AS.esc(AS.ki.ende(a) || '') + ', zum Ersetzen neuen eintragen' : ph}" value="${srv ? '' : AS.esc(lokal || '')}">${srv ? `<button class="rund weg" data-ki-weg="${a}" title="Schlüssel entfernen" aria-label="Schlüssel entfernen">${AS.i('trash')}</button>` : ''}</div>${ort}${info ? `<p class="mini" style="margin:6px 0 0">${info}</p>` : ''}</div>`;
+  }
+  async function kiSpeichern(a, v, loeschen) {
+    v = String(v || '').trim(); if (!v && !loeschen && AS.ki.aufServer(a)) return;
+    try {
+      const wo = await AS.ki.setzen(a, v);
+      AS.hinweis(!v ? KI_NAME[a] + '-Schlüssel entfernt' : wo === 'server' ? KI_NAME[a] + '-Schlüssel verschlüsselt auf dem Server gespeichert' : KI_NAME[a] + '-Schlüssel auf diesem Gerät gespeichert'); AS.ton(v ? 'erledigt' : 'zu');
+    } catch (x) { AS.hinweis(x.message); }
+    kiNeuZeichnen();
+  }
+  function kiNeuZeichnen() { if (!st.main || !document.contains(st.main) || !['figur', 'claude'].includes(st.bereich)) return; const p = AS.$('#stu-pane', st.main); if (!p || p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && !document.activeElement.dataset.ki) return; p.innerHTML = pane(st.bereich); nachZeichnen(); }
+  AS.ki.an(() => kiNeuZeichnen());
   function elBereich(v) {
     const el = v.el || {}, l = el.stimmen || [];
-    return `<div class="el-box"><div class="feld"><label>ElevenLabs-Schlüssel</label><input data-feld="elkey" type="password" autocomplete="off" placeholder="sk_…" value="${AS.esc(el.key || '')}"><p class="mini" style="margin:6px 0 0">Auf elevenlabs.io unter „Developers“ → „API Keys“ anlegen. Liegt nur auf diesem Gerät. Der OpenAI-Schlüssel bleibt fürs Zuhören und als Ersatz.</p></div>
+    return `<div class="el-box">${kiFeld('elevenlabs', 'ElevenLabs-Schlüssel', 'sk_…', 'Auf elevenlabs.io unter „Developers“ → „API Keys“ anlegen. Der OpenAI-Schlüssel bleibt fürs Zuhören und als Ersatz.')}
       <div class="feld"><label>Stimme ${l.length ? `<span class="mini">· ${l.length} aus deinem Konto</span>` : ''}</label>${l.length ? `<div class="stimmen">${l.map(x => `<button class="sti ${el.stimme === x.id ? 'an' : ''}" data-elsti="${x.id}"><b>${AS.esc(x.name)}</b><small>${AS.esc(x.info || x.kat || '')}</small></button>`).join('')}</div>` : ''}<button class="btn klein" data-el-laden style="margin-top:8px">${AS.i('download-simple')}${l.length ? 'Stimmen neu laden' : 'Stimmen aus meinem Konto laden'}</button><span class="mini" id="el-status" style="margin-left:8px"></span><p class="mini" style="margin:6px 0 0">Eigene Lieblingsstimmen fügst du in ElevenLabs unter „Voices“ hinzu, danach hier neu laden.</p></div>
       <div class="feld"><label>Modell</label><div class="seg-wahl">${[['eleven_flash_v2_5', 'Flash v2.5', 'schnell, günstiger'], ['eleven_multilingual_v2', 'Multilingual v2', 'ruhigste Qualität'], ['eleven_v3', 'v3', 'am ausdrucksstärksten']].map(([id, n, i]) => `<button class="${(el.modell || 'eleven_flash_v2_5') === id ? 'an' : ''}" data-elmod="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
       <div class="feld"><label>Kosten pro 1.000 Zeichen in Euro <span class="mini">· aus deinem Tarif, damit der Akku stimmt</span></label><input data-feld="elpreis" type="number" min="0" step="0.01" placeholder="[aus deinem Tarif]" value="${AS.esc(String(el.preis || ''))}"></div></div>`;
@@ -308,11 +326,11 @@
     const knopf = AS.$('[data-hoeren]', st.main), wellen = AS.$$('.fb-welle', st.main), w = { classList: { add: c => wellen.forEach(x => x.classList.add(c)), remove: c => wellen.forEach(x => x.classList.remove(c)) } }, status = AS.$('#fb-status', st.main), img = AS.$('#fb-figur', st.main);
     if (knopf.classList.contains('spricht')) { AS.sprechenStopp(); ende(); return; }
     const text = AS.$('#fb-text', st.main).value.trim(); if (!text) return;
-    knopf.classList.add('spricht'); knopf.innerHTML = AS.i('stop') + 'Stopp'; status.textContent = E().stimme.key ? 'Verbinde mit OpenAI …' : 'Gerätestimme liest vor …';
-    function ende() { wellenLauf++; knopf.classList.remove('spricht'); knopf.innerHTML = AS.i('play') + 'Anhören'; w.classList.remove('an'); img.classList.remove('spricht'); status.textContent = E().stimme.key ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'; }
+    knopf.classList.add('spricht'); knopf.innerHTML = AS.i('stop') + 'Stopp'; status.textContent = AS.ki.hat('openai') ? 'Verbinde mit OpenAI …' : 'Gerätestimme liest vor …';
+    function ende() { wellenLauf++; knopf.classList.remove('spricht'); knopf.innerHTML = AS.i('play') + 'Anhören'; w.classList.remove('an'); img.classList.remove('spricht'); status.textContent = AS.ki.hat('openai') ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'; }
     AS.sprechen(text, {
       start(analyser) {
-        status.textContent = E().stimme.key ? 'Spricht mit „' + (AS.STIMMEN.find(x => x[0] === E().stimme.stimme) || ['', ''])[1] + '“' : 'Gerätestimme (Probe)';
+        status.textContent = AS.ki.hat('openai') ? 'Spricht mit „' + (AS.STIMMEN.find(x => x[0] === E().stimme.stimme) || ['', ''])[1] + '“' : 'Gerätestimme (Probe)';
         w.classList.add('an'); img.classList.add('spricht'); const balken = wellen.flatMap(x => AS.$$('i', x)), id = ++wellenLauf, daten = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
         const schritt = () => { if (id !== wellenLauf) return; if (daten) analyser.getByteFrequencyData(daten); balken.forEach((b, i) => { const v = daten ? daten[(i * 2) % daten.length] / 255 : (.25 + Math.abs(Math.sin(performance.now() / (140 + i * 23) + i)) * .75) * (Math.random() * .3 + .7); b.style.transform = `scaleY(${(.12 + v * .88).toFixed(3)})`; }); requestAnimationFrame(schritt); };
         requestAnimationFrame(schritt);
@@ -485,14 +503,14 @@
   }
   function pClaude() {
     const e = S.d.einstellungen, c = e.claude;
-    const g = e.gehirn || 'auto', aktiv = c.key && g !== 'openai' ? 'Claude' : e.stimme.key && g !== 'claude' ? 'OpenAI' : 'nur einfache Befehle';
+    const g = e.gehirn || 'auto', aktiv = AS.ki.hat('claude') && g !== 'openai' ? 'Claude' : AS.ki.hat('openai') && g !== 'claude' ? 'OpenAI' : 'nur einfache Befehle';
     return kopf('Gehirn von Nox', 'Damit Nox dich frei versteht und Änderungen übernimmt. Ohne Schlüssel versteht er nur einfache Befehle.') + `<div class="glas stp-k2">
       <div class="feld"><label>Wer denkt für Nox</label><select data-feld="gehirn"><option value="auto" ${g === 'auto' ? 'selected' : ''}>Automatisch (Claude, sonst OpenAI)</option><option value="claude" ${g === 'claude' ? 'selected' : ''}>Claude Haiku</option><option value="openai" ${g === 'openai' ? 'selected' : ''}>OpenAI (gleicher Schlüssel wie die Stimme)</option></select><p class="mini" style="margin:6px 0 0">Gerade aktiv: <b>${aktiv}</b></p></div>
       <div class="feld"><label>OpenAI-Modell fürs Denken</label><input data-feld="oamodell" value="${AS.esc(e.openaiModell || 'gpt-4o-mini')}"></div>
-      <div class="feld"><label>Claude-Schlüssel (Anthropic Console, optional)</label><input data-feld="key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${AS.esc(c.key)}"></div>
+      ${kiFeld('claude', 'Claude-Schlüssel (Anthropic Console, optional)', 'sk-ant-…')}
       <div class="zeile"><div class="feld"><label>Modell</label><input data-feld="modell" value="${AS.esc(c.modell)}"></div><div class="feld"><label>Anfragen pro Tag</label><input data-feld="limit" type="number" min="1" max="500" value="${c.limit}"></div></div>
       <div class="feld"><label>Budget pro Monat in Euro (Claude und Stimme zusammen)</label><input data-feld="budget" type="number" min="1" max="200" step="1" value="${e.budget.limit}"></div>
-      <p class="mini" style="margin:0">Der Akku in der Seitenleiste zeigt beides: übrige Anfragen heute und wie viel vom Monatsbudget verbraucht ist. Später liegt der Schlüssel sicher bei Supabase statt im Gerät.</p></div>`;
+      <p class="mini" style="margin:0">Der Akku in der Seitenleiste zeigt beides: übrige Anfragen heute und wie viel vom Monatsbudget verbraucht ist.</p></div>`;
   }
   function pDaten() {
     return kopf('Daten', 'Alles liegt im Moment nur auf diesem Gerät. Der Abgleich zwischen den Geräten kommt mit Supabase.') + `<div class="glas stp-k2">
@@ -533,6 +551,7 @@
   function klickTeil2(t) {
     const sch = (el, an) => { el.classList.toggle('an', an); if (an && tempo() === 1) el.closest('.st-zeile')?.animate([{ background: 'color-mix(in srgb,var(--akzent) 22%,transparent)' }, { background: 'transparent' }], { duration: 700 }); AS.ton('klick'); };
     const pu = t.closest('[data-push]'); if (pu) { pushAktion(pu.dataset.push); return true; }
+    const kw = t.closest('[data-ki-weg]'); if (kw) { const a = kw.dataset.kiWeg; AS.fragen(KI_NAME[a] + '-Schlüssel entfernen?', 'Er wird vom Server gelöscht und gilt dann auf keinem Gerät mehr.', 'Entfernen', () => kiSpeichern(a, '', true)); return true; }
     const sy = t.closest('[data-sy]'); if (sy) { kontoAktion(sy.dataset.sy); return true; }
     const neuFigur = () => { const p = AS.$('#stu-pane', st.main); if (!p) return; const y = p.scrollTop; p.innerHTML = pane('figur'); p.scrollTop = y; };
     const an = t.closest('[data-anbieter]'); if (an) { S.aendern(d => d.einstellungen.stimme.anbieter = an.dataset.anbieter, 'still'); AS.ton('klick'); neuFigur(); return true; }
@@ -598,15 +617,13 @@
   function aenderung(e) {
     const t = e.target, f = t.dataset.feld, v = t.value;
     if (f === 'name') S.aendern(d => d.profil.name = v.trim() || 'Rafa', 'profil');
-    if (f === 'key') S.aendern(d => d.einstellungen.claude.key = v.trim(), 'still');
-    if (f === 'elkey') S.aendern(d => d.einstellungen.stimme.el.key = v.trim(), 'still');
+    if (t.dataset.ki) kiSpeichern(t.dataset.ki, v);
     if (f === 'elpreis') S.aendern(d => d.einstellungen.stimme.el.preis = v === '' ? '' : Math.max(0, +v || 0), 'still');
     if (f === 'gehirn') S.aendern(d => d.einstellungen.gehirn = v, 'still');
     if (f === 'oamodell') S.aendern(d => d.einstellungen.openaiModell = v.trim() || 'gpt-4o-mini', 'still');
     if (f === 'modell') S.aendern(d => d.einstellungen.claude.modell = v.trim(), 'still');
     if (f === 'limit') S.aendern(d => d.einstellungen.claude.limit = Math.max(1, +v || 30), 'profil');
     if (f === 'budget') S.aendern(d => d.einstellungen.budget.limit = Math.max(1, +v || 5), 'profil');
-    if (f === 'oakey') { S.aendern(d => d.einstellungen.stimme.key = v.trim(), 'still'); const st2 = AS.$('#fb-status', st.main); if (st2) st2.textContent = v.trim() ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'; }
     if (f === 'mtzeit') { S.aendern(d => d.einstellungen.mitteilungen.aufgabenZeit = v || '08:00', 'still'); AS.mitteilungenPlanen(); }
     if (f === 'ruhevon' || f === 'ruhebis') { S.aendern(d => d.einstellungen.mitteilungen.ruhe[f === 'ruhevon' ? 'von' : 'bis'] = v, 'still'); AS.mitteilungenPlanen(); }
     if (t.id === 'bib-schrift' && t.files[0]) {

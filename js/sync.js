@@ -1,7 +1,7 @@
 /* Sync über Supabase
    Jeder Eintrag (Termin, Aufgabe, Journaltag …) ist eine eigene Zeile. So können zwei Geräte
    gleichzeitig Verschiedenes ändern, ohne sich zu überschreiben. Gelöschtes wird als gelöscht
-   markiert, damit die anderen Geräte es auch entfernen. API-Schlüssel bleiben auf dem Gerät. */
+   markiert, damit die anderen Geräte es auch entfernen. API-Schlüssel laufen nie über den Sync (siehe ki.js). */
 (function () {
   const S = AS.store;
   const CFG = 'alltags-studio-supabase', BASIS = 'alltags-studio-sync-basis';
@@ -104,7 +104,7 @@
   /* ---------- Abgleich: erst holen, dann eigene Änderungen hochladen ---------- */
   async function abgleichen() {
     const c = client(); if (!c || !st.nutzer) return;
-    if (!navigator.onLine) { melden('offline'); return; }
+    if (!navigator.onLine) { st.wartend = wartendZaehlen(); melden('offline'); return; }
     if (st.laeuft) { st.nochmal = true; return; }
     st.laeuft = true; melden('laeuft', '');
     try {
@@ -131,7 +131,7 @@
         teil.forEach(r => { if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = fp(jetzt[r.pfad]); });
         (data || []).forEach(r => { if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am; });
       }
-      schreib(BASIS, st.basis); st.zuletzt = new Date(); melden('ok', '');
+      schreib(BASIS, st.basis); st.zuletzt = new Date(); st.wartend = 0; st.ungespeichert = false; melden('ok', '');
     } catch (e) {
       const m = String(e && (e.message || e.code) || e);
       melden('fehler', /relation|does not exist|42P01/.test(m) ? 'Die Tabelle „sync“ fehlt noch. Führ das SQL im Supabase-Editor aus.' : /JWT|401|auth/i.test(m) ? 'Anmeldung abgelaufen. Bitte neu anmelden.' : /Failed to fetch|NetworkError/i.test(m) ? 'Keine Verbindung zu Supabase.' : m);
@@ -140,6 +140,14 @@
     }
   }
   function bald(ms = 1500) { clearTimeout(st.timer); st.timer = setTimeout(abgleichen, ms); }
+  /* Wie viele Einträge warten noch aufs Hochladen (für die Anzeige, offline als Warteschlange) */
+  function wartendZaehlen() {
+    if (!st.nutzer) return 0;
+    const jetzt = zerlegen(S.d); let n = 0;
+    for (const [p, w] of Object.entries(jetzt)) if (!p.endsWith('/#') && st.basis.pfade[p] !== fp(w)) n++;
+    for (const p of Object.keys(st.basis.pfade)) if (!(p in jetzt) && p.includes('/') && !p.endsWith('/#')) n++;
+    return n;
+  }
 
   /* Live: Änderungen anderer Geräte kommen sofort rein */
   function live() {
@@ -147,14 +155,25 @@
     st.kanal = c.channel('sync-' + st.nutzer.id).on('postgres_changes', { event: '*', schema: 'public', table: 'sync', filter: 'user_id=eq.' + st.nutzer.id }, p => {
       const r = p.new; if (!r || r.geraet === st.geraet) return;
       bald(250);
-    }).subscribe();
+    }).subscribe(zustand => {
+      st.live = zustand === 'SUBSCRIBED';
+      // Verbindung weg (Handy im Standby, WLAN-Wechsel): neu aufbauen und einmal abgleichen
+      if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(zustand) && st.nutzer) {
+        clearTimeout(st.neuVerbinden);
+        st.neuVerbinden = setTimeout(() => { if (st.kanal) { try { c.removeChannel(st.kanal); } catch (e) { } st.kanal = null; } if (navigator.onLine && st.nutzer) { live(); bald(200); } }, 3000);
+      }
+    });
   }
 
   /* Store meldet jede Änderung: kurz warten, dann hochladen */
-  S.sync = () => { if (st.nutzer) bald(1500); };
-  addEventListener('online', () => bald(300));
-  addEventListener('offline', () => melden('offline'));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(200); });
+  S.sync = () => { if (!st.nutzer) return; st.ungespeichert = true; if (!navigator.onLine) { st.wartend = wartendZaehlen(); melden('offline'); return; } if (st.status !== 'laeuft') melden('wartet'); bald(600); };
+  addEventListener('online', () => { if (st.nutzer && !st.kanal) live(); bald(200); });
+  addEventListener('offline', () => { st.wartend = wartendZaehlen(); melden('offline'); });
+  addEventListener('focus', () => bald(200));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(200); else if (st.ungespeichert) abgleichen(); });
+  addEventListener('pagehide', () => { if (st.ungespeichert) abgleichen(); });
+  // Sicherheitsnetz, falls die Live-Verbindung still abbricht: jede Minute abgleichen, solange die App sichtbar ist
+  setInterval(() => { if (st.nutzer && !document.hidden && navigator.onLine && !st.laeuft) abgleichen(); }, 60000);
 
   AS.sync = {
     get status() { return st; },
@@ -169,6 +188,7 @@
     async registrieren(mail, pw) { const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { data, error } = await c.auth.signUp({ email: mail.trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(/at least/i.test(error.message) ? 'Das Passwort braucht mindestens 6 Zeichen.' : error.message); return !data.session; },
     async abmelden() { const c = client(); if (c) await c.auth.signOut(); },
     jetzt: () => abgleichen(),
+    wartend: () => wartendZaehlen(),
     verbunden: () => !!st.nutzer,
     client: () => client(),
     _zerlegen: zerlegen, _anwenden: anwenden

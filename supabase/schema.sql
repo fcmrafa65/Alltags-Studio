@@ -40,3 +40,15 @@ do $$ begin
   alter publication supabase_realtime add table public.sync;
 exception when duplicate_object then null;
 end $$;
+
+-- v0.20: KI-Schlüssel auf dem Server (AES-GCM verschlüsselt, nur die Edge Function "ki" liest sie)
+create table if not exists public.ki_schluessel (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  anbieter text not null check (anbieter in ('claude','openai','elevenlabs')),
+  wert text not null,
+  ende text,
+  geaendert_am timestamptz not null default now(),
+  primary key (user_id, anbieter)
+);
+alter table public.ki_schluessel enable row level security;
+revoke all on public.ki_schluessel from anon, authenticated;

@@ -129,11 +129,8 @@
 
   /* ---------- Getränke ---------- */
   function wGetraenke() {
-    const heute = S.d.journal[AS.zeit.heute()] || {}, g = heute.getraenke || {};
-    return `<h3>${AS.i('drop')}Getränke<span class="mini">heute</span></h3>
-      ${S.d.getraenke.filter(x => !x.aus).map(x => `<div class="gt" style="--k:${x.farbe}"><span class="sy">${AS.i(x.icon)}</span><b>${AS.esc(x.name)}</b>
-        <button class="rund" data-aktion="trinken" data-g="${x.id}" data-n="-1" aria-label="weniger"><svg viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span class="wert" data-wert="${x.id}">${g[x.id] || 0}</span>
-        <button class="rund" data-aktion="trinken" data-g="${x.id}" data-n="1" aria-label="mehr"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`).join('')}`;
+    const tag = AS.zeit.heute(), summe = S.d.getraenke.filter(x => !x.aus).reduce((s, g) => s + AS.literWert(tag, g.id), 0);
+    return `<h3>${AS.i('drop')}Getränke<span class="mini" data-trsumme="${tag}">heute ${AS.literText(summe)}</span></h3>${AS.getraenkeHtml(tag)}`;
   }
 
   /* ---------- Geburtstag ---------- */
@@ -294,12 +291,6 @@
     else if (a === 'termin-weg') { const id = b.dataset.id; const t = S.d.termine.find(x => x.id === id); AS.ton('zu'); S.aendern(d => { d.termine = d.termine.filter(x => x.id !== id); S.ins_archiv('Termine', t.titel, AS.zeit.kurz(t.datum), t); }, 'termine'); AS.hinweis('Termin gelöscht', 'Rückgängig', () => S.aendern(d => { d.termine.push(t); d.archiv = d.archiv.filter(x => x.daten !== t); }, 'termine')); }
     else if (a === 'abhaken') abhaken(b.dataset.id, b);
     else if (a === 'standort') standort();
-    else if (a === 'trinken') {
-      const gid = b.dataset.g, n = +b.dataset.n, tag = AS.zeit.heute();
-      S.aendern(d => { const j = d.journal[tag] = d.journal[tag] || {}; j.getraenke = j.getraenke || {}; j.getraenke[gid] = Math.max(0, (j.getraenke[gid] || 0) + n); }, 'journal-still');
-      const w = main.querySelector(`[data-wert="${gid}"]`); if (AS.rollen) AS.rollen(w, S.d.journal[tag].getraenke[gid]); else w.textContent = S.d.journal[tag].getraenke[gid];
-      AS.ton('klick');
-    }
     else if (a === 'geburtstag-neu') (AS.geburtstagNeu || geburtstagFenster)();
     else if (a === 'widget-weg') { const id = b.dataset.id; AS.ton('zu'); S.aendern(d => d.widgets[AS.geraet()] = d.widgets[AS.geraet()].filter(x => x !== id), 'widgets'); }
     else if (a === 'widget-neu') widgetAuswahl();

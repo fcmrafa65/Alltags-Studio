@@ -2,7 +2,15 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.19, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.20, KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.20
+
+- **KI-Schlüssel auf dem Server:** Claude-, OpenAI- und ElevenLabs-Schlüssel werden einmal im Studio eingetragen und liegen AES-verschlüsselt in Supabase (Tabelle `ki_schluessel`, nur für den Server lesbar). Die Edge Function `ki` hängt den Schlüssel an und leitet nur erlaubte Anfragen weiter. Auf jedem Gerät reicht die Anmeldung, im Browser liegt kein Schlüssel mehr. Alte Schlüssel auf einem Gerät ziehen nach der Anmeldung automatisch um. Ohne Konto bleibt der Schlüssel wie bisher nur auf dem Gerät.
+- **Sync automatisch überall:** speichert 0,6 Sekunden nach jeder Änderung, gleicht beim Zurückkehren in die App, bei Fokus, nach dem Wiederverbinden und jede Minute ab. Bricht die Live-Verbindung ab, baut sie sich selbst neu auf. Offline-Einträge werden gezählt und nachgereicht.
+- **Sync-Anzeige:** in der Seitenleiste unter dem Namen („Gespeichert“, „Speichert …“, „Offline, 2 warten“), am Handy als kleine Pille oben rechts.
+- **Nox weicht aus:** Geht ein Fenster, Menü, eine Auswahl oder ein Eingabefeld dort auf, wo Nox steht, rutscht er zur Seite und wird klein.
+- **Getränke in Litern:** Schieberegler für die Tagesmenge, Plus-Knopf für eine Portion (Wasser 0,25 l, Spezi 0,33 l, Kaffee 0,2 l), Ziel als Markierung (Wasser 2 l, im Journal unter „Anpassen“ änderbar). Alte Gläser werden mit 0,25 l umgerechnet. Nox trägt auch ein: „Ich hab einen halben Liter Wasser getrunken“.
 
 ## Neu in v0.19
 

@@ -41,9 +41,9 @@ window.AS = window.AS || {};
     tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
     aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
     geburtstage: [],// { id, name, tag:'MM-TT', jahr:null|JJJJ, gruppe }
-    journal: {},    // { 'JJJJ-MM-TT': { getraenke:{ wasser:2 } } }
+    journal: {},    // { 'JJJJ-MM-TT': { liter:{ wasser:1.25 } } }  (früher getraenke:{ wasser:2 } in Gläsern)
     getraenke: [
-      { id: 'wasser', name: 'Wasser', icon: 'drop', farbe: '#4FD1E8' },
+      { id: 'wasser', name: 'Wasser', icon: 'drop', farbe: '#4FD1E8', ziel: 2 },
       { id: 'spezi', name: 'Spezi', icon: 'pint-glass', farbe: '#FF9B6A' },
       { id: 'kaffee', name: 'Kaffee', icon: 'coffee', farbe: '#C08A5B' }
     ],
@@ -161,7 +161,7 @@ window.AS = window.AS || {};
       if (store.sync) store.sync(bereich);
     },
     /* Änderungen von außen (Sync): speichern und neu zeichnen, ohne wieder hochzuladen */
-    vonAussen(fn) { fn(daten); daten = mischen(STANDARD(), daten); schreiben(daten); store.melden('alles'); },
+    vonAussen(fn) { fn(daten); if (AS.getraenkeUmrechnen) AS.getraenkeUmrechnen(daten); daten = mischen(STANDARD(), daten); schreiben(daten); store.melden('alles'); },
     an(bereich, fn) { (hoerer[bereich] = hoerer[bereich] || []).push(fn); },
     melden(bereich) {
       (hoerer[bereich] || []).forEach(f => f());

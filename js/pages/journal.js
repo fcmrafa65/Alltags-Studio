@@ -46,10 +46,7 @@
         <div class="chips mitte">${['schlecht', 'okay', 'gut'].map(q => `<button class="chip ${s.qual === q ? 'an' : ''}" data-qual="${q}" style="--k:${q === 'gut' ? '#5FD39A' : q === 'okay' ? '#FFD36A' : '#FF9B6A'}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div>`;
     }
     if (b.typ === 'getraenke') {
-      const g = e.getraenke || {};
-      return S.d.getraenke.filter(x => !x.aus).map(x => `<div class="gt" style="--k:${x.farbe}"><span class="sy">${AS.i(x.icon)}</span><b>${AS.esc(x.name)}</b>
-        <span class="glaeser">${'<i class="gl"></i>'.repeat(Math.min(g[x.id] || 0, 8))}${(g[x.id] || 0) > 8 ? '<i class="mehr8">+</i>' : ''}</span>
-        <button class="rund" data-trink="${x.id}" data-n="-1" aria-label="weniger">${minus()}</button><span class="wert">${g[x.id] || 0}</span><button class="rund" data-trink="${x.id}" data-n="1" aria-label="mehr">${plus()}</button></div>`).join('');
+      return AS.getraenkeHtml(st.datum);
     }
     if (b.typ === 'auswahl' || b.typ === 'einzeln') {
       const gewaehlt = b.typ === 'einzeln' ? [e[b.id]] : (e[b.id] || []);
@@ -120,12 +117,12 @@
       <div class="legende"><span><i style="background:#FFD36A"></i>Energie</span><span><i style="background:#FF6B6B"></i>Stress</span></div></section>`;
   }
   function getraenkeKarte() {
-    const tage = tageZurueck(30), mitDaten = tage.filter(t => (S.d.journal[t] || {}).getraenke);
+    const tage = tageZurueck(30), mitDaten = tage.filter(t => Object.keys((S.d.journal[t] || {}).liter || {}).length);
     const n = Math.max(1, mitDaten.length);
-    const werte = S.d.getraenke.map(g => ({ g, v: mitDaten.reduce((s, t) => s + (S.d.journal[t].getraenke[g.id] || 0), 0) / n }));
-    const max = Math.max(1, ...werte.map(x => x.v));
-    return `<section class="glas jw"><h3>${AS.i('drop')}Getränke<span class="mini">Ø pro Tag · ${mitDaten.length} Tage</span></h3>
-      ${werte.map(({ g, v }, i) => `<div class="hb" style="--k:${g.farbe};--v:${i}"><span>${AS.esc(g.name)}</span><div class="hb-s"><b style="width:${v / max * 100}%"></b></div><em>${v.toFixed(1).replace('.', ',')}</em></div>`).join('')}</section>`;
+    const werte = S.d.getraenke.map(g => ({ g, v: mitDaten.reduce((s, t) => s + (+S.d.journal[t].liter[g.id] || 0), 0) / n, ziel: AS.getraenkeInfo(g).ziel }));
+    const max = Math.max(0.5, ...werte.map(x => Math.max(x.v, x.ziel)));
+    return `<section class="glas jw"><h3>${AS.i('drop')}Getränke<span class="mini">Ø Liter pro Tag · ${mitDaten.length} Tage</span></h3>
+      ${werte.map(({ g, v, ziel }, i) => `<div class="hb" style="--k:${g.farbe};--v:${i}"><span>${AS.esc(g.name)}</span><div class="hb-s"><b style="width:${v / max * 100}%"></b>${ziel ? `<i class="hb-ziel" style="left:${ziel / max * 100}%" title="Ziel ${AS.literText(ziel)}"></i>` : ''}</div><em>${AS.literText(v)}</em></div>`).join('')}</section>`;
   }
   function aktivKarte() {
     const zaehl = {};
@@ -177,7 +174,7 @@
     let liste = getr ? JSON.parse(JSON.stringify(S.d.getraenke)) : (b.optionen || []).map(o => ({ name: o }));
     const hatOptionen = getr || b.typ === 'auswahl' || b.typ === 'einzeln';
     const zeilen = () => liste.map((o, i) => `<div class="opr ${o.aus ? 'aus' : ''}">${getr ? `<button class="sw" data-farbe="${i}" style="background:${o.farbe}" title="Farbe"></button>` : `<i class="sw" style="background:${FARBEN[i % FARBEN.length]}"></i>`}
-      <input value="${AS.esc(o.name)}" data-on="${i}" maxlength="24"><button class="rund" data-hoch="${i}" title="Nach oben" ${i ? '' : 'disabled style="opacity:.3"'}>${AS.i('caret-up')}</button>${getr ? `<button class="rund" data-aus="${i}" title="Ausblenden">${AS.i('eye-slash')}</button>` : ''}<button class="rund" data-weg="${i}" title="Entfernen">${AS.i('x')}</button></div>`).join('');
+      <input value="${AS.esc(o.name)}" data-on="${i}" maxlength="24">${getr ? `<label class="op-ziel" title="Tagesziel in Litern (leer = kein Ziel)"><input type="number" min="0" max="10" step="0.25" inputmode="decimal" data-oz="${i}" value="${AS.getraenkeInfo(o).ziel || ''}" placeholder="Ziel"><span>l</span></label>` : ''}<button class="rund" data-hoch="${i}" title="Nach oben" ${i ? '' : 'disabled style="opacity:.3"'}>${AS.i('caret-up')}</button>${getr ? `<button class="rund" data-aus="${i}" title="Ausblenden">${AS.i('eye-slash')}</button>` : ''}<button class="rund" data-weg="${i}" title="Entfernen">${AS.i('x')}</button></div>`).join('');
     AS.fenster(`<h2 class="disp">Bereich anpassen</h2>
       <div class="feld"><label>Name</label><input id="b-name" value="${AS.esc(b.name)}" maxlength="24"></div>
       ${hatOptionen ? `<div class="feld"><label>${getr ? 'Getränke' : 'Optionen'}</label><div id="b-liste">${zeilen()}</div><label class="eingabe" style="margin-top:6px">${AS.i('plus')}<input id="b-neu" placeholder="${getr ? 'Getränk hinzufügen, z. B. Tee' : 'Option hinzufügen'}" maxlength="24"></label></div>` : ''}
@@ -186,7 +183,7 @@
       <div class="fuss"><button class="btn" id="b-aus">${AS.i('eye-slash')}Ausblenden</button>${b.eigen ? `<button class="btn rot" id="b-loeschen">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="b-ok">${AS.i('check')}Fertig</button></div>`,
       (el, zu) => {
         const neu = () => { const box = AS.$('#b-liste', el); if (box) box.innerHTML = zeilen(); };
-        el.oninput = e => { const i = e.target.dataset.on; if (i != null) liste[+i].name = e.target.value; };
+        el.oninput = e => { const i = e.target.dataset.on; if (i != null) liste[+i].name = e.target.value; const z = e.target.dataset.oz; if (z != null) liste[+z].ziel = e.target.value === '' ? 0 : Math.max(0, +e.target.value.replace(',', '.') || 0); };
         el.onclick = e => {
           const t = e.target.closest('button'); if (!t) return;
           if (t.dataset.hoch != null) { const i = +t.dataset.hoch; [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; AS.ton('klick'); neu(); }
@@ -283,14 +280,6 @@
     const sc = t.closest('[data-schlaf]');
     if (sc) { setzen(x => { x.schlaf = x.schlaf || {}; x.schlaf.std = Math.max(0, Math.min(16, (x.schlaf.std ?? 7) + (x.schlaf.std == null ? 0 : +sc.dataset.schlaf))); }); AS.ton('klick'); bereichNeu('schlaf'); hops('[data-b="schlaf"] .sl-w'); return; }
     const q = t.closest('[data-qual]'); if (q) { setzen(x => { x.schlaf = x.schlaf || {}; x.schlaf.qual = x.schlaf.qual === q.dataset.qual ? undefined : q.dataset.qual; }); AS.ton('klick'); bereichNeu('schlaf'); return; }
-    const tr = t.closest('[data-trink]');
-    if (tr) {
-      const id = tr.dataset.trink, n = +tr.dataset.n, vorher = (eintrag().getraenke || {})[id] || 0;
-      setzen(x => { x.getraenke = x.getraenke || {}; x.getraenke[id] = Math.max(0, (x.getraenke[id] || 0) + n); }); AS.ton('klick');
-      bereichNeu('getraenke');
-      if (n > 0 && vorher < 8) { const gl = AS.$$(`[data-b="getraenke"] .gt`, st.main)[S.d.getraenke.filter(x => !x.aus).findIndex(x => x.id === id)]?.querySelectorAll('.gl'); if (gl && gl[vorher]) gl[vorher].classList.add('fuellt'); }
-      return;
-    }
     const o = t.closest('[data-opt]');
     if (o) {
       const bid = o.dataset.bid, wert = o.dataset.opt, b = S.d.journalBereiche.find(x => x.id === bid);

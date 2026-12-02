@@ -158,7 +158,7 @@
   /* ---------- Spracherkennung ---------- */
   const Erkenner = window.SpeechRecognition || window.webkitSpeechRecognition;
   function hoeren() {
-    if (E().stimme.key && N().openaiHoeren && navigator.mediaDevices && window.MediaRecorder) return hoerenOpenAI();
+    if (AS.ki.hat('openai') && N().openaiHoeren && navigator.mediaDevices && window.MediaRecorder) return hoerenOpenAI();
     if (!Erkenner) { status('Sprechen geht hier nicht, schreib einfach'); AS.$('#nox-text', st.panel).focus(); return; }
     if (st.erkenner) { erkennerStopp(); return; }
     weckwortStopp();
@@ -203,7 +203,7 @@
       const blob = new Blob(teile, { type: rec.mimeType || 'audio/webm' }), fd = new FormData();
       fd.append('file', blob, 'sprache.' + ((rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm')); fd.append('model', 'gpt-4o-mini-transcribe'); fd.append('language', 'de'); fd.append('prompt', woerter());
       try {
-        const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + E().stimme.key }, body: fd });
+        const r = await AS.ki.holen('openai', '/v1/audio/transcriptions', { method: 'POST', body: fd });
         if (!r.ok) throw new Error(r.status);
         const j = await r.json(); status('bereit');
         S.aendern(d => { const b = d.einstellungen.budget, m = Z.heute().slice(0, 7); if (b.monat !== m) { b.monat = m; b.claude = 0; b.stimme = 0; } b.stimme = +(b.stimme + dauer / 60 * 0.003 * 0.92).toFixed(5); }, 'profil');
@@ -682,7 +682,8 @@
     { name: 'verwerfen', description: 'Verwirft alle offenen Vorschlagskarten, wenn Rafa sie nicht will.', input_schema: { type: 'object', properties: {} } },
     { name: 'navigieren', description: 'Öffnet eine Seite der App, beim Kalender optional mit Ansicht und Datum.', input_schema: { type: 'object', properties: { seite: { type: 'string', enum: Object.keys(SEITEN) }, ansicht: { type: 'string', enum: ['jahr', 'monat', 'woche', 'tag'] }, datum: { type: 'string' } }, required: ['seite'] } },
     { name: 'merken', description: 'Merkt sich eine dauerhafte Info über Rafa (Vorlieben, Pläne, wiederkehrende Dinge, Personen).', input_schema: { type: 'object', properties: { text: { type: 'string' }, wichtig: { type: 'boolean' } }, required: ['text'] } },
-    { name: 'vergessen', description: 'Löscht gemerkte Infos, die zu einem Stichwort passen.', input_schema: { type: 'object', properties: { stichwort: { type: 'string' } }, required: ['stichwort'] } }
+    { name: 'vergessen', description: 'Löscht gemerkte Infos, die zu einem Stichwort passen.', input_schema: { type: 'object', properties: { stichwort: { type: 'string' } }, required: ['stichwort'] } },
+    { name: 'trinken', description: 'Trägt Getränke in Litern ins heutige Journal ein, z. B. „ein halber Liter Wasser“ = 0.5. Ein Glas = 0.25, eine Flasche ohne Angabe = 0.5, eine Tasse = 0.2. Mit setzen=true wird die Tagesmenge ersetzt statt erhöht.', input_schema: { type: 'object', properties: { getraenk: { type: 'string', description: 'Name wie in der Getränkeliste' }, liter: { type: 'number' }, setzen: { type: 'boolean' } }, required: ['getraenk', 'liter'] } }
   ];
   function systemText() {
     const heute = Z.heute(), tage = [...Array(14)].map((_, i) => Z.plusTage(heute, i));
@@ -698,20 +699,20 @@ Kategorien: ${(S.d.kategorien || []).map(k => k.name).join(', ') || 'keine'}.
 Du trägst nie selbst etwas ein. Wenn er etwas eintragen will oder du etwas Sinnvolles erkennst, nutze das Werkzeug „vorschlagen“, er bestätigt dann. Nutze „merken“, wenn er dir etwas Dauerhaftes über sich erzählt. Antworte immer zusätzlich mit einem kurzen Satz Text.
 Wichtig bei offenen Vorschlagskarten: Will er etwas ändern (Uhrzeit, Tag, Titel, Dauer, eine Karte mehr oder weniger), sende IMMER „vorschlagen“ mit ersetzen=true und der kompletten neuen Liste in derselben Reihenfolge, auch unveränderte Karten. „Ja, aber …“ oder „Nein, lieber …“ ist eine Änderung, keine Bestätigung. Nur bei klarer Zustimmung ohne Änderung nutzt du „eintragen“, bei klarer Ablehnung „verwerfen“.
 Termine ohne Endzeit dauern eine Stunde. Mehrtägige Termine (Urlaub, Lehrgang, Reise, Berufsschulblock): datum ist der erste Tag, bis der letzte. Aufgaben mit Uhrzeit („erinner mich Donnerstag um 17 Uhr“) bekommen faellig und zeit. Wenn er nur nebenbei erzählt, frag kurz nach, statt zu raten.
-Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}`;
+Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}\nGetränke heute (Liter): ${S.d.getraenke.filter(g => !g.aus).map(g => g.name + ' ' + AS.literWert(heute, g.id) + (AS.getraenkeInfo(g).ziel ? ' von ' + AS.getraenkeInfo(g).ziel : '')).join(', ')}`;
   }
   /* Welches Gehirn: Claude Haiku, sonst OpenAI mit dem Stimmen-Schlüssel */
-  function gehirn() { const w = E().gehirn || 'auto'; if ((w === 'auto' || w === 'claude') && E().claude.key) return 'claude'; if ((w === 'auto' || w === 'openai') && E().stimme.key) return 'openai'; return null; }
+  function gehirn() { const w = E().gehirn || 'auto'; if ((w === 'auto' || w === 'claude') && AS.ki.hat('claude')) return 'claude'; if ((w === 'auto' || w === 'openai') && AS.ki.hat('openai')) return 'openai'; return null; }
   const PREIS_OAI = { ein: 0.15 / 1e6, aus: 0.60 / 1e6 }; // gpt-4o-mini laut OpenAI
   async function frageGehirn(art, text, verlaufN) {
     if (art === 'claude') {
       const c = E().claude;
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 900, system: systemText(), tools: WERKZEUGE, messages: [...verlaufN, { role: 'user', content: text }] }) });
+      const r = await AS.ki.holen('claude', '/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 900, system: systemText(), tools: WERKZEUGE, messages: [...verlaufN, { role: 'user', content: text }] }) });
       if (!r.ok) return { fehler: r.status };
       const j = await r.json(), u = j.usage || {};
       return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ name: x.name, input: x.input || {} })), euro: ((u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus) * 0.92 };
     }
-    const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + E().stimme.key, 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: 900, messages: [{ role: 'system', content: systemText() }, ...verlaufN, { role: 'user', content: text }], tools: WERKZEUGE.map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
+    const r = await AS.ki.holen('openai', '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: 900, messages: [{ role: 'system', content: systemText() }, ...verlaufN, { role: 'user', content: text }], tools: WERKZEUGE.map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
     if (!r.ok) return { fehler: r.status };
     const j = await r.json(), m = (j.choices && j.choices[0] && j.choices[0].message) || {}, u = j.usage || {};
     return { antwort: (m.content || '').trim(), werkzeuge: (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { name: t.function.name, input: i }; }), euro: ((u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus) * 0.92 };
@@ -740,6 +741,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
       if (n === 'verwerfen') verworfen = true;
       if (n === 'navigieren') { if (i.seite === 'kalender' && (i.ansicht || i.datum) && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: i.ansicht, datum: i.datum }); else location.hash = '#/' + i.seite; }
       if (n === 'merken' && i.text) S.aendern(d => d.nox.gedaechtnis.push({ id: S.id(), text: i.text, am: heute, wichtig: !!i.wichtig }), 'still');
+      if (n === 'trinken' && i.getraenk && +i.liter >= 0) { const g = S.d.getraenke.find(x => norm(x.name) === norm(i.getraenk)) || S.d.getraenke.find(x => norm(x.name).includes(norm(i.getraenk)) || norm(i.getraenk).includes(norm(x.name))); if (g) { const tag = heute, neu = Math.round(((i.setzen ? 0 : AS.literWert(tag, g.id)) + +i.liter) * 100) / 100; S.aendern(d => { const j = d.journal[tag] = d.journal[tag] || {}; j.liter = j.liter || {}; j.liter[g.id] = Math.max(0, Math.min(10, neu)); }, 'journal'); } }
       if (n === 'vergessen' && i.stichwort) { const w = norm(i.stichwort); S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !norm(g.text).includes(w)), 'still'); }
     });
     S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: antwort || (karten ? 'Karten: ' + karten.map(k => k.titel).join(', ') : 'Okay.') }); d.nox.verlauf = d.nox.verlauf.slice(-20); }, 'still');

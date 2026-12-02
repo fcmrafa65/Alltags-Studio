@@ -142,3 +142,45 @@
   document.addEventListener('pointerup', los, true); document.addEventListener('pointercancel', los, true);
   document.addEventListener('click', e => { if (gehalten && e.target.closest('[data-nox="hoeren"]')) { e.stopPropagation(); e.preventDefault(); gehalten = false; } }, true);
 })();
+
+/* ---------- Nox weicht aus ----------
+   Sobald ein Fenster, Menü, eine Auswahl oder ein Eingabefeld dort aufgeht, wo Nox steht,
+   rutscht er zur Seite und wird klein. Danach kommt er von selbst zurück. */
+(function () {
+  const EIGENE = el => el.classList.contains('hg') || el.id === 'nox' || el.id === 'nox-panel' || el.id === 'nox-mini' || el.id === 'sync-pille' || el.classList.contains('toast') || el.classList.contains('figur-gast') || el.tagName === 'SCRIPT';
+  const ueberlappt = (a, b, rand = 16) => a.left < b.right + rand && a.right > b.left - rand && a.top < b.bottom + rand && a.bottom > b.top - rand;
+  let fokusEl = null, plan = 0;
+  function noxRect() { const n = document.getElementById('nox'); if (!n || n.hidden || getComputedStyle(n).display === 'none') return null; const k = n.querySelector('.nox-koerper') || n; return k.getBoundingClientRect(); }
+  function sichtbar(el) { const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : false; }
+  function pruefen() {
+    plan = 0;
+    const n = document.getElementById('nox'); if (!n) return;
+    const panelOffen = (() => { const p = document.getElementById('nox-panel'); return p && !p.hidden; })();
+    let weichen = false;
+    if (!panelOffen) {
+      const nr = noxRect();
+      if (nr) {
+        // 1. Fenster, Schleier, Menüs und Blätter direkt im body
+        if (document.querySelector('body > .schleier, body > .ea-schleier')) weichen = true;
+        if (!weichen) for (const el of document.body.children) {
+          if (EIGENE(el) || el.id === 'haupt' || el.id === 'leiste' || el.tagName === 'NAV') continue;
+          const s = getComputedStyle(el); if ((s.position !== 'fixed' && s.position !== 'absolute') || s.pointerEvents === 'none') continue;
+          const r = sichtbar(el); if (r && ueberlappt(r, nr)) { weichen = true; break; }
+        }
+        // 2. Aufgeklappte Menüs innerhalb der Seite (Auswahllisten, Farbrad, Rad-Menü …)
+        if (!weichen) for (const el of document.querySelectorAll('#haupt .menue, #haupt .auswahl-liste, #haupt [role="listbox"], #haupt [role="menu"], #haupt .radial, #haupt .kf-pop, #haupt .popover, #haupt details[open] > :not(summary)')) {
+          const r = sichtbar(el); if (r && ueberlappt(r, nr)) { weichen = true; break; }
+        }
+        // 3. Eingabefeld oder Auswahl mit Fokus, das unter Nox liegt
+        if (!weichen && fokusEl && document.contains(fokusEl)) { const r = fokusEl.getBoundingClientRect(); if (ueberlappt(r, nr, 40)) weichen = true; }
+      }
+    }
+    if (n.classList.contains('weicht') !== weichen) n.classList.toggle('weicht', weichen);
+  }
+  const bald = () => { if (!plan) plan = requestAnimationFrame(pruefen); };
+  new MutationObserver(bald).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
+  document.addEventListener('focusin', e => { const t = e.target; if (t.closest && !t.closest('#nox, #nox-panel') && t.matches('input, select, textarea, [contenteditable="true"]')) { fokusEl = t; bald(); } });
+  document.addEventListener('focusout', () => { fokusEl = null; setTimeout(bald, 120); });
+  addEventListener('resize', bald); addEventListener('scroll', bald, true);
+  AS.noxAusweichen = pruefen;
+})();
