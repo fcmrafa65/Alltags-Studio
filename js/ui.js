@@ -66,9 +66,10 @@ window.AS = window.AS || {};
     const rest = Math.max(0, c.limit - verbraucht);
     const G = AS.guthaben, euro = G ? G.euro : n => n.toFixed(2) + ' €';
     const topfZeile = a => { if (!G) return ''; const t = G.stand(a), knapp = t.anteil < .2;
-      return `<div class="akku-z akku-geld lbl"><span style="margin:0">${t.name}</span><span>${euro(t.rest)} übrig</span></div>
+      if (t.einheit === 'credits' && (!AS.ki.hat('elevenlabs') || t.unbekannt)) return '';
+      return `<div class="akku-z akku-geld lbl"><span style="margin:0">${t.name}</span><span>${t.einheit === 'credits' ? G.credits(t.rest) : euro(t.rest)} übrig</span></div>
           <div class="akku-b duenn"><b style="width:${t.anteil * 100}%;${knapp ? 'background:linear-gradient(90deg,#FF6B6B,#FFB36B)' : ''}"></b></div>`; };
-    const titel = G ? ['claude', 'openai'].map(a => { const t = G.stand(a); return `${t.name}: ${euro(t.verbraucht)} von ${euro(t.betrag)} verbraucht`; }).join(' · ') : '';
+    const titel = G ? ['claude', 'openai', 'elevenlabs'].map(a => { const t = G.stand(a); if (t.unbekannt) return ''; const f = t.einheit === 'credits' ? G.credits : euro; return `${t.name}: ${f(t.verbraucht)} von ${f(t.betrag)} verbraucht`; }).filter(Boolean).join(' · ') : '';
     const it = ([id, name, icon, farbe]) => `<button class="sb-it ${id === aktiv ? 'an' : ''}" data-geh="${id}" title="${name}">
       ${icon ? AS.i(icon) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
     return `<aside class="sb glas" aria-label="Seitenleiste">
@@ -78,7 +79,7 @@ window.AS = window.AS || {};
       <div class="sb-fuss">
         <button class="akku" data-geh="studio" title="Nox heute: ${rest} von ${c.limit} Anfragen übrig · ${titel}">
           <div class="akku-z">${AS.i('battery-medium')}<span class="lbl" style="margin:0;color:var(--text);font-size:13px;font-weight:600">Guthaben</span><span>${rest} von ${c.limit} heute</span></div>
-          ${topfZeile('claude')}${topfZeile('openai')}</button>
+          ${topfZeile('claude')}${topfZeile('openai')}${topfZeile('elevenlabs')}</button>
         ${AS.UNTEN.map(it).join('')}
       </div>
       <button class="sb-zu" data-aktion="sb-zu" aria-label="Seitenleiste ein- oder ausklappen">${AS.i('caret-left')}</button>

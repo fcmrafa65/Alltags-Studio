@@ -14,7 +14,7 @@ const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: 
 const ZIELE: Record<string, { basis: string; pfade: RegExp[]; kopf: (k: string) => Record<string, string>; pruefen: RegExp }> = {
   claude: { basis: 'https://api.anthropic.com', pfade: [/^\/v1\/messages$/], kopf: k => ({ 'x-api-key': k, 'anthropic-version': '2023-06-01' }), pruefen: /^sk-ant-/ },
   openai: { basis: 'https://api.openai.com', pfade: [/^\/v1\/chat\/completions$/, /^\/v1\/audio\/speech$/, /^\/v1\/audio\/transcriptions$/], kopf: k => ({ Authorization: 'Bearer ' + k }), pruefen: /^sk-/ },
-  elevenlabs: { basis: 'https://api.elevenlabs.io', pfade: [/^\/v1\/voices$/, /^\/v1\/text-to-speech\/[A-Za-z0-9_-]{5,40}$/], kopf: k => ({ 'xi-api-key': k }), pruefen: /^.{10,}$/ },
+  elevenlabs: { basis: 'https://api.elevenlabs.io', pfade: [/^\/v1\/voices$/, /^\/v1\/user\/subscription$/, /^\/v1\/text-to-speech\/[A-Za-z0-9_-]{5,40}$/], kopf: k => ({ 'xi-api-key': k }), pruefen: /^.{10,}$/ },
 };
 const ERLAUBTE_PARAMETER = ['output_format'];
 

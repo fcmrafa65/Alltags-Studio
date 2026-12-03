@@ -522,11 +522,20 @@
       <p class="mini" style="margin:0">Das Tageslimit schützt vor Ausreißern. Das Geld zählt das Guthaben darunter.</p></div>
       <div class="glas stp-k2 gh-karte"><h3>${AS.i('battery-medium')}Guthaben</h3>
         <p class="mini" style="margin:0 0 14px">Trag den Stand aus deiner Anthropic- bzw. OpenAI-Konsole ein. Ab dann zählt die App jede Anfrage mit den echten Kosten mit, auf allen Geräten zusammen. Ist ein Topf leer, nimmt Nox den anderen.</p>
-        ${['claude', 'openai'].map(ghZeile).join('')}
-        <p class="mini" style="margin:6px 0 0">Die Anbieter rechnen in Dollar ab. Die App rechnet mit dem aktuellen Kurs der EZB um${AS.guthaben ? ` (1 $ = ${AS.guthaben.kurs().toLocaleString('de-DE', { maximumFractionDigits: 3 })} €)` : ''}. Die Sprachausgabe liefert keine genaue Zählung, sie wird über die Sprechdauer geschätzt. ElevenLabs hat ein eigenes Abo und zählt nicht mit.</p></div>`;
+        ${['claude', 'openai'].map(ghZeile).join('')}${AS.ki.hat('elevenlabs') ? ghZeileEl() : ''}
+        <p class="mini" style="margin:6px 0 0">Die Anbieter rechnen in Dollar ab. Die App rechnet mit dem aktuellen Kurs der EZB um${AS.guthaben ? ` (1 $ = ${AS.guthaben.kurs().toLocaleString('de-DE', { maximumFractionDigits: 3 })} €)` : ''}. Die Sprachausgabe von OpenAI liefert keine genaue Zählung, sie wird über die Sprechdauer geschätzt. Ist das ElevenLabs-Abo leer, spricht Nox mit der OpenAI-Stimme weiter.</p></div>`;
   }
-  function ghNeu() { if (!st.main) return; AS.$$('.gh-z', st.main).forEach(z => { if (!z.contains(document.activeElement)) z.outerHTML = ghZeile(z.dataset.gh); }); }
+  function ghNeu() { if (!st.main) return; AS.$$('.gh-z', st.main).forEach(z => { if (!z.contains(document.activeElement) || z.dataset.gh === 'elevenlabs') z.outerHTML = z.dataset.gh === 'elevenlabs' ? ghZeileEl() : ghZeile(z.dataset.gh); }); }
   if (AS.guthaben) AS.guthaben.an(() => { if (st.bereich === 'claude') ghNeu(); });
+  function ghZeileEl() {
+    const G = AS.guthaben; if (!G) return '';
+    const t = G.stand('elevenlabs'), reset = t.reset ? new Date(t.reset).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) : '';
+    return `<div class="gh-z" data-gh="elevenlabs">
+      <div class="gh-kopf"><b>ElevenLabs${t.tier ? ` <span class="mini">${AS.esc(t.tier)}</span>` : ''}</b><span class="gh-rest ${!t.unbekannt && t.anteil < .2 ? 'knapp' : ''}">${t.unbekannt ? 'noch nicht geladen' : G.credits(t.rest) + ' übrig'}</span></div>
+      <div class="akku-b duenn"><b style="width:${t.anteil * 100}%"></b></div>
+      <p class="mini">${t.unbekannt ? (t.fehler ? AS.esc(t.fehler) : 'Der Stand kommt direkt aus deinem ElevenLabs-Abo.') : `${G.credits(t.verbraucht)} von ${G.credits(t.betrag)} genutzt${reset ? ', wieder voll am ' + reset : ''}. Kommt direkt aus deinem Abo.`}${!t.unbekannt && t.fehler ? '' : ''}</p>
+      <div class="gh-eingabe"><button class="btn klein" data-gh-el>${AS.i('arrows-clockwise')}Aktualisieren</button></div></div>`;
+  }
   function ghZeile(a) {
     const G = AS.guthaben; if (!G) return '';
     const t = G.stand(a), roh = E().guthaben[a], seit = roh.seit ? new Date(roh.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) : '';
@@ -556,6 +565,7 @@
     const lk = t.closest('[data-look]'); if (lk) return lookWechseln(lk.dataset.look, lk);
     const ak = t.closest('[data-akz]'); if (ak) { speichern(d => d.aussehen.akzent = ak.dataset.akz); AS.aussehenAnwenden(); AS.$$('[data-akz]', st.main).forEach(x => x.classList.toggle('an', x === ak)); AS.ton('klick'); const m = AS.$('.mapp-btn', st.main); if (m && tempo() === 1) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 360, easing: FEDER }); return; }
     const sk = t.closest('[data-schrift]'); if (sk) { speichern(d => d.aussehen.schrift = sk.dataset.schrift); AS.aussehenAnwenden(); AS.$$('[data-schrift]', st.main).forEach(x => x.classList.toggle('an', x === sk)); AS.ton('klick'); const k = AS.$('.mapp-kopf b', st.main); if (k && tempo() === 1) k.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: WEICH }); return; }
+    if (t.closest('[data-gh-el]')) { AS.ton('klick'); AS.guthaben.elLaden().then(ghNeu); return true; }
     const ghw = t.closest('[data-gh-w] button'); if (ghw) { AS.$$('button', ghw.parentNode).forEach(b => b.classList.toggle('an', b === ghw)); AS.ton('klick'); return true; }
     const ghs = t.closest('[data-gh-setzen]'); if (ghs) { const a = ghs.dataset.ghSetzen, z = ghs.closest('.gh-z'), w = AS.$('[data-gh-w] .an', z); AS.guthaben.setzen(a, +String(AS.$('[data-gh-betrag]', z).value).replace(',', '.'), w ? w.dataset.wert : '€'); AS.ton('erledigt'); AS.hinweis && AS.hinweis('Guthaben übernommen, ab jetzt zählt die App mit.'); ghNeu(); return true; }
     const wnk = t.closest('[data-wn]'); if (wnk) { S.aendern(d => { d.einstellungen.weihnachten = Object.assign({ modus: 'auto', akzent: 'gold', ausschnitt: 'baum' }, d.einstellungen.weihnachten, { [wnk.dataset.wn]: wnk.dataset.wert }); }, 'still'); AS.ton('klick'); AS.weihnachten && AS.weihnachten.aktualisieren(); const k = wnk.closest('.stp-k2'); if (k) { const neu = document.createElement('div'); neu.innerHTML = wnKarte(); k.replaceWith(neu.firstElementChild); } return true; }
