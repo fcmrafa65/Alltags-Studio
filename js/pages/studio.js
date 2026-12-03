@@ -21,7 +21,7 @@
   function render() {
     if (!st.bereich && !handy()) st.bereich = 'aussehen';
     st.main.innerHTML = `<header class="kopf"><h1 class="disp">Studio</h1><div class="datum">Gestaltung und Einstellungen</div></header>
-      <div class="stu ${handy() && st.bereich ? 'offen' : ''}"><nav class="glas stu-nav">${BEREICHE.map(g => `<div class="stu-g">${g.gruppe}</div>${g.liste.map(([id, n, ic, info]) => `<button class="stu-it ${st.bereich === id ? 'an' : ''} ${g.gruppe.startsWith('Kommt') ? 'stu-bald' : ''}" data-bereich="${id}">${AS.i(ic)}<span><b>${n}</b><small>${info}</small></span>${AS.i('caret-right')}</button>`).join('')}`).join('')}</nav>
+      <div class="stu ${handy() && st.bereich ? 'offen' : ''}"><nav class="glas stu-nav">${BEREICHE.map((g, gi) => `<div class="stu-g">${g.gruppe}</div>${g.liste.map(([id, n, ic, info]) => `<button class="stu-it ${st.bereich === id ? 'an' : ''} ${g.gruppe.startsWith('Kommt') ? 'stu-bald' : ''}" data-bereich="${id}">${AS.glasIcon(ic, ['#B57BFF', '#2EC5D3', '#4D8DFF', '#8C9BB5', '#8C9BB5'][gi] || '#8C9BB5', 'klein')}<span><b>${n}</b><small>${info}</small></span>${AS.i('caret-right')}</button>`).join('')}`).join('')}</nav>
       <section class="stu-pane" id="stu-pane">${st.bereich ? pane(st.bereich) : ''}</section></div>`;
     nachZeichnen();
   }
@@ -85,7 +85,7 @@
     return kopf('Aussehen', 'Änderungen siehst du sofort in der Vorschau und in der ganzen App.') + `
       <div class="glas stp-k2 vorschau-k">${miniApp()}</div>
       <div class="glas stp-k2"><h3>${AS.i('swatches')}Looks</h3><div class="looks">${AS.LOOKS.map(x => `<button class="lk ${x.id === a.look ? 'an' : ''}" data-look="${x.id}" style="--c:${x.akzent}"><span class="lk-f" style="background:${AS.lookVerlauf(x, true)}"><i></i><i></i><i></i></span><b>${x.name}</b></button>`).join('')}</div></div>
-      ${wnKarte()}${AS.inselKarte ? AS.inselKarte() : ''}
+      ${AS.raumKarte ? AS.raumKarte() : ''}${wnKarte()}${AS.inselKarte ? AS.inselKarte() : ''}
       <div class="glas stp-k2"><h3>${AS.i('paint-brush')}Akzentfarbe</h3><div class="farben akz-f">${[l.akzent, ...AS.AKZENTE.filter(f => f !== l.akzent)].map((f, i) => `<button data-akz="${i ? f : ''}" class="${(i ? f === a.akzent : !a.akzent) ? 'an' : ''}" style="background:${f}" title="${i ? f : 'Farbe vom Look'}"></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Die erste Farbe gehört zum Look und wechselt mit ihm.</p></div>
       <div class="glas stp-k2"><h3>${AS.i('drop-half-bottom')}Glas und Ecken</h3>
         ${regler('blur', 'Unschärfe hinter dem Glas', 8, 48, a.blur, ' px')}${regler('milch', 'Milchigkeit', 3, 20, a.milch, ' %')}${regler('ecken', 'Ecken', 12, 34, a.ecken, ' px')}</div>

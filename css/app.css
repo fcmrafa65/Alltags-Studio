@@ -1596,9 +1596,9 @@ html.vt-seite{view-transition-name:none}
 html.vt-seite #haupt{view-transition-name:seite}
 ::view-transition-group(seite){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(seite){animation:vt-seite-weg .34s cubic-bezier(.4,0,1,1) both;transform-origin:50% 30%}
-::view-transition-new(seite){animation:vt-seite-her .56s cubic-bezier(.2,.8,.2,1) .06s both;transform-origin:50% 30%}
-@keyframes vt-seite-weg{to{opacity:0;transform:perspective(1400px) translate3d(0,-18px,-120px) rotateX(5deg)}}
-@keyframes vt-seite-her{from{opacity:0;transform:perspective(1400px) translate3d(0,28px,80px)}}
+::view-transition-new(seite){animation:vt-seite-her .66s cubic-bezier(.16,1,.3,1) .08s both;transform-origin:50% 30%}
+@keyframes vt-seite-weg{to{opacity:0;transform:perspective(1400px) translate3d(0,-22px,-240px) rotateX(6deg)}}
+@keyframes vt-seite-her{from{opacity:0;transform:perspective(1400px) translate3d(0,30px,150px) rotateX(-2deg)}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(seite),::view-transition-new(seite){animation:none}}
 .schleier{will-change:opacity}
 .seg-wahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -2103,3 +2103,34 @@ html.wenig-bewegung .in-welle i{animation:none;transform:scaleY(.6)}
 }
 .gh-eingabe input,.ta-journal input{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:14px;color:var(--text,#fff);padding:0 14px;outline:0}
 .gh-eingabe input:focus,.ta-journal input:focus{border-color:color-mix(in srgb,var(--akzent) 70%,transparent)}
+
+/* ===== v0.25: Glas-Icons ===== */
+.gi{--c:var(--akzent);position:relative;flex:none;width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;color:#fff;isolation:isolate;
+  transition:transform calc(.35s*var(--tempo,1)) cubic-bezier(.23,1,.32,1)}
+.gi svg{position:relative;z-index:1;width:18px!important;height:18px!important;margin:0!important;opacity:1!important;transform:none!important}
+html.glas-icons .gi{background:linear-gradient(165deg,color-mix(in srgb,var(--c) 68%,#fff 32%),var(--c) 46%,color-mix(in srgb,var(--c) 55%,#000 45%));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -7px 12px color-mix(in srgb,var(--c) 50%,#000 50%),inset 0 0 0 1px rgba(255,255,255,.12),0 7px 14px -6px color-mix(in srgb,var(--c) 80%,transparent),0 2px 4px rgba(0,0,0,.4)}
+html.glas-icons .gi::before{content:"";position:absolute;left:12%;right:12%;top:5%;height:44%;border-radius:9px 9px 50% 50%/9px 9px 30% 30%;background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,0));z-index:0}
+html.glas-icons .gi::after{content:"";position:absolute;left:20%;right:20%;bottom:7%;height:30%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 40%,#fff 60%),transparent);opacity:.55;filter:blur(2px);z-index:0}
+html.glas-icons .gi svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
+html.glas-icons .gi svg .duo{fill:#fff;opacity:.45}
+html:not(.glas-icons) .gi{width:auto;height:auto;color:inherit}
+html:not(.glas-icons) .gi svg{width:20px!important;height:20px!important}
+.gi.klein{width:28px;height:28px;border-radius:9px}.gi.klein svg{width:16px!important;height:16px!important}
+.gi.gi-mini{width:26px;height:26px;border-radius:8px}.gi.gi-mini svg{width:15px!important;height:15px!important}
+@media (hover:hover) and (pointer:fine){.sb-it:hover .gi,.stu-it:hover .gi{transform:translateY(-1px) scale(1.05)}}
+.sb-it:active .gi,.tabs button:active .gi{transform:scale(.92)}
+.sb-it{gap:12px;padding:7px 10px}
+body.sb-eingeklappt .sb-it{padding:8px}
+.tabs button .gi{margin-bottom:1px}
+html.glas-icons .tabs button:not(.an) .gi{filter:saturate(.55) brightness(.85)}
+html.glas-icons .tabs button.an .gi{transform:translateY(-2px) scale(1.06)}
+.mehr-blatt button .gi{width:38px;height:38px;border-radius:12px}.mehr-blatt button .gi svg{width:20px!important;height:20px!important}
+
+/* ===== v0.25: Raum statt Fläche ===== */
+html.raum .hg{transform:translate3d(calc(var(--px,0)*-26px),calc(var(--py,0)*-18px),0);scale:1.07;transition:scale calc(.9s*var(--tempo,1)) cubic-bezier(.23,1,.32,1),filter calc(.9s*var(--tempo,1)) cubic-bezier(.23,1,.32,1)}
+html.raum.faehrt .hg{scale:1.15;filter:blur(5px) brightness(.8)}
+html.raum .wn-szene{transition:opacity 1.2s cubic-bezier(.23,1,.32,1),scale calc(.9s*var(--tempo,1)) cubic-bezier(.23,1,.32,1),filter calc(.9s*var(--tempo,1)) cubic-bezier(.23,1,.32,1)}
+html.raum.faehrt .wn-szene{scale:1.09;filter:blur(4px) brightness(.8)}
+.stu-it span.gi{flex:none;display:inline-grid;flex-direction:initial;gap:0}
+span.gi{flex:none!important}html.glas-icons span.gi{display:inline-grid!important;padding:0!important;text-decoration:none!important}

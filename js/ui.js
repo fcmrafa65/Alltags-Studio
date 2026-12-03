@@ -28,6 +28,9 @@ window.AS = window.AS || {};
 
   /* ---------- Helfer ---------- */
   AS.i = name => AS.ICONS[name] || AS.ICONS['dots-three'];
+  /* Glas-Icons: Symbol in einem glänzenden Glaskörper in der Farbe der Seite */
+  AS.SEITEN_FARBE = { heute: '#FFB547', kalender: '#4D8DFF', aufgaben: '#38C98A', journal: '#B57BFF', ausbildung: '#2EC5D3', sport: '#FF7A59', essen: '#F2C14E', ideen: '#FFD45C', projekte: '#7B8CFF', geburtstage: '#FF6FA8', studio: '#8C9BB5', archiv: '#8C9BB5', mehr: '#8C9BB5' };
+  AS.glasIcon = (icon, farbe, groesse = '') => `<span class="gi ${groesse}" style="--c:${farbe || 'var(--akzent)'}">${AS.i(icon)}</span>`;
   AS.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   AS.$ = (sel, el = document) => el.querySelector(sel);
   AS.$$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -71,7 +74,7 @@ window.AS = window.AS || {};
           <div class="akku-b duenn"><b style="width:${t.anteil * 100}%;${knapp ? 'background:linear-gradient(90deg,#FF6B6B,#FFB36B)' : ''}"></b></div>`; };
     const titel = G ? ['claude', 'openai', 'elevenlabs'].map(a => { const t = G.stand(a); if (t.unbekannt) return ''; const f = t.einheit === 'credits' ? G.credits : euro; return `${t.name}: ${f(t.verbraucht)} von ${f(t.betrag)} verbraucht`; }).filter(Boolean).join(' · ') : '';
     const it = ([id, name, icon, farbe]) => `<button class="sb-it ${id === aktiv ? 'an' : ''}" data-geh="${id}" title="${name}">
-      ${icon ? AS.i(icon) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
+      ${icon ? AS.glasIcon(icon, farbe || AS.SEITEN_FARBE[id]) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
     return `<aside class="sb glas" aria-label="Seitenleiste">
       <div class="sb-kopf"><div class="sb-av">${AS.esc(d.profil.name.slice(0, 1).toUpperCase())}</div><div class="sb-name"><b>${AS.esc(d.profil.name)}</b><span class="sync-anz-platz">${AS.syncAnzeigeHtml ? AS.syncAnzeigeHtml() : 'Alltags-Studio'}</span></div></div>
       <button class="sb-suche" data-aktion="suche">${AS.i('plus')}<span>Eintragen, suchen</span><kbd>Strg K</kbd></button>
@@ -90,8 +93,8 @@ window.AS = window.AS || {};
   AS.tableiste = function (aktiv) {
     const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil']];
     const inTabs = tabs.some(t => t[0] === aktiv);
-    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.i(ic)}${n}</button>`).join('')}
-      <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.i('dots-three')}Mehr</button></nav>`;
+    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${n}</button>`).join('')}
+      <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.glasIcon('dots-three', AS.SEITEN_FARBE.mehr, 'klein')}Mehr</button></nav>`;
   };
   AS.mehrBlatt = function () {
     AS.ton('auf');
@@ -99,7 +102,7 @@ window.AS = window.AS || {};
     const el = document.createElement('div');
     el.className = 'mehr-blatt glas';
     const liste = [...AS.navGefiltert().flatMap(g => g.seiten), ...AS.UNTEN].filter(s => !['heute', 'kalender', 'aufgaben', 'journal'].includes(s[0]));
-    el.innerHTML = liste.map(([id, n, ic, farbe]) => `<button data-geh="${id}">${ic ? AS.i(ic) : `<i class="punkt" style="width:14px;height:14px;border-radius:50%;background:${farbe}"></i>`}${n}</button>`).join('');
+    el.innerHTML = liste.map(([id, n, ic, farbe]) => `<button data-geh="${id}">${ic ? AS.glasIcon(ic, farbe || AS.SEITEN_FARBE[id], 'klein') : `<i class="punkt" style="width:14px;height:14px;border-radius:50%;background:${farbe}"></i>`}${n}</button>`).join('');
     document.body.appendChild(el);
     setTimeout(() => document.addEventListener('click', function weg(e) { if (!el.contains(e.target)) { el.remove(); document.removeEventListener('click', weg); } }), 0);
   };

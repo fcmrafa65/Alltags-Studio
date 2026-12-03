@@ -4,6 +4,13 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.25
+
+- **Glas-Icons:** Die Symbole in Seitenleiste, Handy-Leiste, Mehr-Blatt, Studio und in den Kartenüberschriften stecken in glänzenden Glaskörpern in der Farbe ihrer Seite.
+- **Raum statt Fläche:** Der Hintergrund bewegt sich mit der Maus leicht gegen die Oberfläche (am Android-Handy mit der Neigung). Beim Seitenwechsel fährt die Kamera: Die alte Seite weicht in die Tiefe, der Raum zoomt kurz mit, die neue kommt nach vorne. Die Bewegung rechnet nur, solange sich etwas ändert.
+- Beides abschaltbar unter Studio → Aussehen → Raum und Glas.
+- **ElevenLabs (v0.24.1):** dritter Guthaben-Topf, Stand direkt aus dem Abo.
+
 ## Neu in v0.24
 
 - **Guthaben je Anbieter:** Claude und OpenAI haben je einen eigenen Topf in Euro. Die Edge Function `ki` liest bei jeder Antwort den echten Verbrauch aus (Tokens, Spracherkennung) und speichert ihn in der Tabelle `ki_verbrauch`. So zählen alle Geräte zusammen. Die Sprachausgabe wird über die Sprechdauer geschätzt. Umgerechnet wird mit dem EZB-Kurs. Ist ein Topf leer, nimmt Nox den anderen. Stand eintragen unter Studio → Gehirn von Nox → Guthaben.
