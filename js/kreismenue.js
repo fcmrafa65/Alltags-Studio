@@ -1,6 +1,5 @@
-/* Kreismenü: lang drücken oder Rechtsklick auf Aufgaben, Termine und Ideen (89),
-   und der Plus-Knopf am Handy fächert seine Möglichkeiten im Kreis auf (31).
-   Beim langen Drücken kann man direkt zum Eintrag gleiten und loslassen. */
+/* Kreismenü: Rechtsklick mit der Maus auf Aufgaben, Termine und Ideen (nur PC).
+   Langes Drücken und das Plus-Rad am Handy sind entfernt, das war auf dem Touchscreen fummelig. */
 (function () {
   const S = AS.store, Z = AS.zeit;
   const ruhig = () => S.d.einstellungen.wenigBewegung || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +62,7 @@
       { icon: 'calendar-blank', text: 'Auf morgen', farbe: '#4FD1E8', aktion: () => AS.mitUndo('Auf morgen verschoben', () => S.aendern(d => { const x = d.aufgaben.find(y => y.id === id); x.faellig = morgen(); if (x.spalte === 'heute') x.spalte = 'woche'; }, 'aufgaben')) },
       { icon: 'star', text: a.wichtig ? 'Nicht mehr wichtig' : 'Wichtig', farbe: '#FFD36A', an: !!a.wichtig, aktion: () => S.aendern(d => { const x = d.aufgaben.find(y => y.id === id); x.wichtig = !x.wichtig || undefined; }, 'aufgaben') },
       { icon: 'tag', text: 'Kategorie', farbe: '#9B8CFF', aktion: () => kategorieMenue(id, quelle) },
-      { icon: 'pencil-simple', text: 'Bearbeiten', farbe: '#3B8CFF', aktion: () => { if (quelle && quelle.classList.contains('ak')) { klickDurchlassen = true; quelle.click(); } else location.hash = '#/aufgaben'; } },
+      { icon: 'pencil-simple', text: 'Bearbeiten', farbe: '#3B8CFF', aktion: () => { if (quelle && quelle.classList.contains('ak')) quelle.click(); else location.hash = '#/aufgaben'; } },
       { icon: 'trash', text: 'Löschen', farbe: '#FF6B6B', gefahr: true, aktion: () => AS.mitUndo('Aufgabe gelöscht', () => S.aendern(d => { d.aufgaben = d.aufgaben.filter(y => y.id !== id); }, 'aufgaben')) }
     ] };
   }
@@ -99,57 +98,22 @@
   }
   const ZIELE = '.ak[data-aid], .af[data-id], .tm[data-tid], #haupt [data-karte]';
 
-  /* ---------- Lang drücken und Rechtsklick ---------- */
-  let druck = null, schlucken = 0, klickDurchlassen = false;
-  function oeffnenAuf(ziel, x, y, gedrueckt) {
+  /* ---------- Nur Rechtsklick mit der Maus (PC) ----------
+     Langes Drücken öffnet kein Menü mehr, das war am Handy fummelig. */
+  let letzteZeiger = 'mouse';
+  function oeffnenAuf(ziel, x, y) {
     if (document.querySelector('.bearbeiten') && ziel.closest('.bearbeiten')) return false;
     const m = itemsFuer(ziel); if (!m) return false;
-    ziel.classList.add('km-quelle'); haptik(14);
-    kreismenue({ x, y, ...m, gedrueckt });
+    ziel.classList.add('km-quelle');
+    kreismenue({ x, y, ...m, gedrueckt: false });
     return true;
   }
-  document.addEventListener('pointerdown', e => {
-    if (offen || e.button > 0) return;
-    const ziel = e.target.closest(ZIELE); if (!ziel || e.target.closest('input,textarea,select,.cb,[data-a="haken"],[data-aktion="abhaken"],[data-aktion="termin-weg"]')) return;
-    druck = { ziel, x: e.clientX, y: e.clientY, id: e.pointerId, t: setTimeout(() => { if (!druck) return; const d = druck; druck = null; if (oeffnenAuf(d.ziel, d.x, d.y, true)) schlucken = Date.now(); }, 480) };
-  }, true);
-  document.addEventListener('pointermove', e => {
-    if (druck && e.pointerId === druck.id && Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 9) { clearTimeout(druck.t); druck = null; }
-    if (offen && offen.gedrueckt) offen.markieren(offen.treffer(e.clientX, e.clientY));
-  }, true);
-  document.addEventListener('pointerup', e => {
-    if (druck) { clearTimeout(druck.t); druck = null; }
-    if (offen && offen.gedrueckt) {
-      offen.gedrueckt = false;
-      const i = offen.treffer(e.clientX, e.clientY);
-      if (i >= 0 && Date.now() - offen.start > 150) { e.preventDefault(); offen.ausfuehren(i); }
-    }
-  }, true);
-  document.addEventListener('pointercancel', () => { if (druck) { clearTimeout(druck.t); druck = null; } }, true);
-  // Den Klick nach dem langen Drücken nicht an die Karte weitergeben
-  document.addEventListener('click', e => {
-    if (klickDurchlassen) { klickDurchlassen = false; return; }
-    if (schlucken && Date.now() - schlucken < 900 && e.target.closest(ZIELE)) { e.preventDefault(); e.stopPropagation(); schlucken = 0; }
-  }, true);
+  document.addEventListener('pointerdown', e => { letzteZeiger = e.pointerType; }, true);
   document.addEventListener('contextmenu', e => {
+    if (letzteZeiger !== 'mouse') return; // Handy: Systemverhalten lassen
     const ziel = e.target.closest(ZIELE); if (!ziel || e.target.closest('input,textarea')) return;
-    if (oeffnenAuf(ziel, e.clientX, e.clientY, false)) e.preventDefault();
+    if (oeffnenAuf(ziel, e.clientX, e.clientY)) e.preventDefault();
   });
-  // Lange gedrückt auf dem Handy: kein Text markieren, kein Systemmenü
-  document.addEventListener('selectstart', e => { if (druck) e.preventDefault(); });
 
-  /* ---------- 31: Plus-Knopf fächert sich auf ---------- */
-  function plusMenue(knopf) {
-    const r = knopf.getBoundingClientRect();
-    kreismenue({ x: r.left + r.width / 2, y: r.top + r.height / 2, titel: 'Neu', icon: 'plus', items: [
-      { icon: 'calendar-blank', text: 'Termin', farbe: '#3B8CFF', aktion: () => AS.terminNeu ? AS.terminNeu() : AS.eingabeAuf('termin') },
-      { icon: 'check-square', text: 'Aufgabe', farbe: '#5FD39A', aktion: () => AS.eingabeAuf('aufgabe') },
-      { icon: 'basket', text: 'Einkauf', farbe: '#FFB36B', aktion: () => AS.eingabeAuf('einkauf') },
-      { icon: 'lightbulb', text: 'Idee', farbe: '#FFD36A', aktion: () => { location.hash = '#/ideen'; setTimeout(() => { const i = document.getElementById('i-neu'); if (i) i.focus(); }, 400); } },
-      { icon: 'drop', text: 'Wasser +0,25 l', farbe: '#4FD1E8', aktion: () => { const t = Z.heute(); let v = 0; S.aendern(d => { const j = d.journal[t] = d.journal[t] || {}; j.liter = j.liter || {}; v = Math.round(((+j.liter.wasser || 0) + .25) * 100) / 100; j.liter.wasser = v; }, 'journal'); AS.hinweis('Wasser heute: ' + (AS.literText ? AS.literText(v) : v + ' l')); } },
-      { icon: 'magnifying-glass', text: 'Eintragen oder suchen', farbe: '#9B8CFF', aktion: () => AS.eingabeAuf() }
-    ] });
-  }
-  AS.plusMenue = plusMenue;
-  document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.ea-knopf'); if (!k) return; e.stopPropagation(); e.preventDefault(); offen ? zu() : plusMenue(k); }, true);
+
 })();

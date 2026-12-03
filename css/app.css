@@ -119,7 +119,7 @@ body.sb-eingeklappt .haupt{margin-left:calc(var(--sb-zu) + 44px)}
 .tm .zeit small{display:block;font-weight:500;color:var(--text3);font-size:11px}
 .tm .ti{flex:1;min-width:0;font-size:14.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm.vorbei{opacity:.45}
-.tm.jetzt{background:color-mix(in srgb,var(--k) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 50%,transparent)}
+.tm.laeuft{background:color-mix(in srgb,var(--k) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 50%,transparent)}
 .kat-chip{font-size:11px;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--k) 22%,transparent);color:color-mix(in srgb,var(--k) 70%,#fff);white-space:nowrap}
 
 /* Aufgaben */
@@ -1829,7 +1829,7 @@ input[type="time"]{cursor:pointer}
 
 /* ---------- v0.21 Wetter-Szene (37) ---------- */
 .wg[data-wid="wetter"]{position:relative;overflow:hidden}
-.wg[data-wid="wetter"]>:not(.ws):not(.weg):not(.wg-gr){position:relative;z-index:1}
+.wg[data-wid="wetter"]>:not(.ws):not(.weg):not(.wg-gr):not(.neig-licht):not(.glanz){position:relative;z-index:1}
 .ws{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
 .ws.tag.ws-klar,.ws.tag.ws-teils{background:radial-gradient(120% 90% at 85% 0%,rgba(255,196,90,.28),transparent 60%)}
 .ws.nacht{background:radial-gradient(120% 90% at 80% 0%,rgba(120,140,255,.18),transparent 60%)}
@@ -1934,3 +1934,34 @@ body.wenig-bewegung .nox-blasen i,body.wenig-bewegung .nox-mik-blasen i{animatio
 .fenster .zeile>.feld{min-width:0}
 .fenster input[type="date"],.fenster input[type="time"]{min-width:0;width:100%}
 @media (max-width:560px){.fenster .zeile{flex-wrap:wrap}.fenster .zeile>.feld{flex:1 1 calc(50% - 6px)}}
+
+/* ---------- v0.22 Handy: kein Zoom beim Tippen, sofortige Reaktion ---------- */
+/* iPhone zoomt bei Eingabefeldern unter 16 px hinein und nicht wieder heraus */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
+/* Kein Doppeltipp-Zoom: Tipps reagieren sofort. Zoom mit zwei Fingern bleibt möglich. */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+/* Knöpfe beim Halten nicht als Text markieren */
+button,[role="button"],.chip,.tabs,.sb-it,.ak,.af,.tm{-webkit-user-select:none;user-select:none}
+button,[role="button"]{-webkit-touch-callout:none}
+
+/* ---------- v0.22 Liquid-Glass-Leiste am Handy (Trend 1) ---------- */
+@media (max-width:760px){
+  .tabs{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05))!important;border:1px solid rgba(255,255,255,.22)!important;backdrop-filter:blur(22px) saturate(1.9) brightness(1.05);-webkit-backdrop-filter:blur(22px) saturate(1.9) brightness(1.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 14px 40px rgba(0,0,0,.45)!important}
+  .tabs::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 50% -20%,rgba(255,255,255,.18),transparent 60%);pointer-events:none}
+  .tabs.mit-pille>button.an{background:transparent;color:#fff}
+  .tabs>button{position:relative;z-index:1;transition:color .3s}
+  .tabs-linse{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1))!important;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -6px 12px rgba(59,140,255,.18),0 4px 16px rgba(0,0,0,.25)!important;border-radius:18px!important;backdrop-filter:blur(4px) saturate(2);-webkit-backdrop-filter:blur(4px) saturate(2)}
+}
+
+/* ---------- v0.22 Holo-Karte für Geburtstage (Trend 5) ---------- */
+@property --hw{syntax:'<number>';inherits:true;initial-value:0}
+.holo,.wg[data-wid="geburtstag"]{position:relative;overflow:hidden}
+.holo-schein{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+.holo-schein::before{content:'';position:absolute;inset:-40%;background:conic-gradient(from calc(var(--hx,var(--hw)) * 360deg) at calc(var(--hx,var(--hw)) * 100%) calc(var(--hy,.4) * 100%),#ff6b6b,#ffd36a,#5fd39a,#4fd1e8,#3b8cff,#c77dff,#ff6b6b);mix-blend-mode:color-dodge;opacity:.12;filter:blur(22px) saturate(1.2);transition:opacity .4s}
+.holo-schein::after{content:'';position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 47%,rgba(255,255,255,.06) 53%,transparent 62%);transform:translateX(calc((var(--hx,var(--hw)) - .5) * 70%));mix-blend-mode:overlay;transition:transform .2s ease-out}
+.holo:not(.holo-aktiv),.wg[data-wid="geburtstag"]:not(.holo-aktiv){animation:holo-wandern 9s ease-in-out infinite alternate}
+.holo-aktiv .holo-schein::before{opacity:.24}
+.holo>:not(.holo-schein):not(.neig-licht):not(.glanz),.wg[data-wid="geburtstag"]>:not(.holo-schein):not(.weg):not(.wg-gr):not(.neig-licht):not(.glanz){position:relative;z-index:1}
+@keyframes holo-wandern{from{--hw:.1}to{--hw:.9}}
+@media (prefers-reduced-motion:reduce){.holo,.wg[data-wid="geburtstag"]{animation:none!important}}
+body.wenig-bewegung .holo,body.wenig-bewegung .wg[data-wid="geburtstag"]{animation:none!important}

@@ -26,7 +26,7 @@
       const ende = t.ende || (t.start ? plusMin(t.start, 60) : '');
       const lauft = t.start && t.start <= jetzt && ende > jetzt;
       const vorbei = ende && ende <= jetzt;
-      return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'jetzt' : ''} ${t.wichtig ? 'wichtig leuchtrand' : ''}" style="--k:${k.farbe}" ${t.virtuell ? '' : `data-tid="${t.id}"`}>
+      return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'laeuft' : ''} ${t.wichtig ? 'wichtig leuchtrand' : ''}" style="--k:${k.farbe}" ${t.virtuell ? '' : `data-tid="${t.id}"`}>
         <div class="zeit">${t.start || 'ganzt.'}${t.ende ? `<small>bis ${t.ende}</small>` : ''}</div>
         <div class="ti">${AS.esc(t.titel)}</div><span class="kat-chip">${AS.esc(k.name)}</span>
         ${t.virtuell ? '<span style="width:34px"></span>' : `<button class="rund" data-aktion="termin-weg" data-id="${t.id}" title="Löschen">${AS.i('x')}</button>`}</div>`;
@@ -138,7 +138,7 @@
     const liste = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })).sort((a, b) => a.n.tage - b.n.tage);
     if (!liste.length) return `<h3>${AS.i('cake')}Nächster Geburtstag</h3><div class="leer">${AS.i('gift')}Noch keine Geburtstage.<button class="btn klein" data-aktion="geburtstag-neu">${AS.i('plus')}Geburtstag</button></div>`;
     const { g, n } = liste[0];
-    return `<h3>${AS.i('cake')}Nächster Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
+    return `<i class="holo-schein" aria-hidden="true"></i><h3>${AS.i('cake')}Nächster Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
       <div class="cd" style="--k:#FF6FB0"><div class="cd-z"><span class="disp">${n.tage === 0 ? 'Heute' : n.tage}</span>${n.tage ? `<span>Tag${n.tage > 1 ? 'e' : ''}</span>` : ''}</div>
       <div class="ti">${AS.esc(g.name)}${n.alter ? ` <span class="mini">wird ${n.alter}</span>` : ''}</div></div>`;
   }

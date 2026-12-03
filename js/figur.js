@@ -170,8 +170,11 @@
   let w = null;
   document.addEventListener('touchstart', e => {
     if (!E().bedienung.wischen || e.touches.length !== 1 || innerWidth > 760) { w = null; return; }
-    if (e.target.closest('input,textarea,select,[contenteditable],.pboard,.psp,.pk,.wk,.sl-z,.ik,.ez,.kal-raster,.fenster,.k-filter,.a-filter,[draggable],.rg')) { w = null; return; }
-    w = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    // Nur vom Bildschirmrand aus, wie die Zurück-Geste am iPhone. Sonst gehört das Wischen dem, was man anfasst.
+    const x0 = e.touches[0].clientX, RAND = 24;
+    if (x0 > RAND && x0 < innerWidth - RAND) { w = null; return; }
+    if (e.target.closest('input,textarea,select,[contenteditable],.fenster,.schleier,.ea-schleier,.zr,.km-schleier,.mehr-blatt,.rg,[data-trrg]')) { w = null; return; }
+    w = { x: x0, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   document.addEventListener('touchend', e => {
     if (!w) return; const t = e.changedTouches[0], dx = t.clientX - w.x, dy = t.clientY - w.y, zeit = Date.now() - w.t; w = null;

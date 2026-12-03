@@ -424,7 +424,7 @@
         <p class="mini" style="margin:10px 0 0">Tipp auf ein Kürzel, dann siehst du es einmal gedrückt. Auf dem Mac gilt Cmd statt Strg und Option statt Alt.</p></div>
       <div class="glas stp-k2"><h3>${AS.i('hand-swipe-left')}Wischen (Handy)</h3>
         <div class="ws-reihe"><div class="ws-handy" id="ws-handy" data-ws><div class="ws-band"><span>Heute</span><span>Kalender</span><span>Aufgaben</span><span>Journal</span></div><i class="ws-finger"></i></div>
-        <div class="ws-r"><div class="st-zeile"><span class="l">Zwischen Heute, Kalender, Aufgaben und Journal wischen</span><button class="schalter ${b.wischen ? 'an' : ''}" data-bed="wischen" aria-label="Wischen"></button></div>
+        <div class="ws-r"><div class="st-zeile"><span class="l">Vom Bildschirmrand wischen wechselt zwischen Heute, Kalender, Aufgaben und Journal</span><button class="schalter ${b.wischen ? 'an' : ''}" data-bed="wischen" aria-label="Wischen"></button></div>
         <div class="st-zeile"><span class="l">Kurz vibrieren beim Wischen und Ziehen</span><button class="schalter ${b.haptik ? 'an' : ''}" data-bed="haptik" aria-label="Vibration"></button></div>
         <p class="mini" style="margin:6px 0 0">Tipp auf das Handy für eine Vorschau. Vibration gibt es auf Android, das iPhone erlaubt sie Web-Apps leider nicht.</p></div></div></div>`;
   }

@@ -2,7 +2,16 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.21, neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.22, Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.22
+
+- **Handy-Bedienung:** Kein Hineinzoomen mehr beim Tippen in Felder (Schrift in Eingabefeldern am Handy 16 px) und kein Doppeltipp-Zoom, Tipps reagieren sofort. Zoom mit zwei Fingern bleibt möglich. Knöpfe markieren beim Halten keinen Text mehr.
+- **Wischen:** Seitenwechsel per Wischen nur noch vom Bildschirmrand aus, wie die Zurück-Geste am iPhone. Aufgaben wegwischen, Karussell, Fotostapel und Tagesablauf funktionieren ungestört.
+- **Kreismenü:** Langes Drücken öffnet kein Rad mehr, der Plus-Knopf öffnet wieder direkt das Eintragen-Feld. Am PC bleibt das Menü per Rechtsklick.
+- **Glas-Leiste (Trend 1):** Die Leiste unten am Handy ist schwebendes Glas, eine Linse gleitet zum aktiven Tab und dehnt sich dabei kurz.
+- **Holo-Karte (Trend 5):** Die Karte vom nächsten Geburtstag schimmert wie eine Sammelkarte, am PC folgt der Schimmer der Maus.
+- **Behoben:** Der gerade laufende Termin rutschte auf der Heute-Seite über die Überschrift.
 
 ## Neu in v0.21
 

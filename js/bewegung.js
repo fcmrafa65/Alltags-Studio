@@ -6,11 +6,11 @@
      Jede .umsch-Leiste bekommt eine Pille hinter dem aktiven Knopf. Wird die Leiste neu gezeichnet,
      startet die Pille an der alten Stelle und gleitet zur neuen. */
   const letzte = new Map();
-  const schluessel = (u, i) => (location.hash.split('?')[0] || '#') + '|' + (u.id || u.className.replace(/\s*mit-pille/, '')) + '|' + i;
+  const schluessel = (u, i) => u.classList.contains('tabs') ? 'tabs' : (location.hash.split('?')[0] || '#') + '|' + (u.id || u.className.replace(/\s*mit-pille/, '')) + '|' + i;
   function pilleSetzen(u, i, animiert) {
     const an = u.querySelector(':scope > button.an'); let p = u.querySelector(':scope > .umsch-pille');
     if (!an) { if (p) p.style.opacity = '0'; return; }
-    if (!p) { p = document.createElement('i'); p.className = 'umsch-pille'; p.setAttribute('aria-hidden', 'true'); u.prepend(p); u.classList.add('mit-pille'); }
+    if (!p) { p = document.createElement('i'); p.className = 'umsch-pille' + (u.classList.contains('tabs') ? ' tabs-linse' : ''); p.setAttribute('aria-hidden', 'true'); u.prepend(p); u.classList.add('mit-pille'); }
     const ur = u.getBoundingClientRect(), br = an.getBoundingClientRect();
     if (!ur.width || !br.width) return;
     const ziel = { x: br.left - ur.left - u.clientLeft, y: br.top - ur.top - u.clientTop, w: br.width, h: br.height };
@@ -19,16 +19,18 @@
     if (!p.dataset.bereit) {
       p.dataset.bereit = '1'; p.style.transition = 'none'; setze(alt && animiert !== false ? alt : ziel); p.getBoundingClientRect();
       p.style.transition = '';
-      if (alt && !ruhig() && (alt.x !== ziel.x || alt.w !== ziel.w)) requestAnimationFrame(() => setze(ziel)); else setze(ziel);
-    } else setze(ziel);
+      if (alt && !ruhig() && (alt.x !== ziel.x || alt.w !== ziel.w)) requestAnimationFrame(() => { setze(ziel); quetschen(p); }); else setze(ziel);
+    } else { const alt2 = letzte.get(k); setze(ziel); if (alt2 && alt2.x !== ziel.x && !ruhig()) quetschen(p); }
     letzte.set(k, ziel);
   }
-  function allePillen() { document.querySelectorAll('.umsch').forEach((u, i) => pilleSetzen(u, i)); }
+  // Flüssiges Glas: Die Linse dehnt sich beim Gleiten und schnappt dann zurück
+  function quetschen(p) { p.animate([{ scale: '1 1' }, { scale: '1.32 .84', offset: .4 }, { scale: '.96 1.04', offset: .75 }, { scale: '1 1' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.4,1)' }); }
+  function allePillen() { document.querySelectorAll('.umsch, .tabs').forEach((u, i) => pilleSetzen(u, i)); }
   let plan = 0; const bald = () => { if (!plan) plan = requestAnimationFrame(() => { plan = 0; allePillen(); }); };
-  new MutationObserver(ms => { if (ms.some(m => m.type === 'childList' || (m.target.closest && m.target.closest('.umsch')))) bald(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(ms => { if (ms.some(m => m.type === 'childList' || (m.target.closest && m.target.closest('.umsch, .tabs')))) bald(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', bald);
   // Klick: Pille sofort zum gedrückten Knopf schieben (die Seite zeichnet danach evtl. neu)
-  document.addEventListener('click', e => { const b = e.target.closest('.umsch > button'); if (!b) return; const u = b.parentElement; u.querySelectorAll(':scope > button').forEach(x => x.classList.toggle('an', x === b)); pilleSetzen(u, [...document.querySelectorAll('.umsch')].indexOf(u)); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest('.umsch > button, .tabs > button[data-geh]'); if (!b) return; const u = b.parentElement; u.querySelectorAll(':scope > button').forEach(x => x.classList.toggle('an', x === b)); pilleSetzen(u, [...document.querySelectorAll('.umsch, .tabs')].indexOf(u)); }, true);
 
   /* ---------- 13: Gummi-Feder ----------
      Knöpfe geben beim Drücken nach und federn beim Loslassen mit leichtem Überschwingen zurück. */
