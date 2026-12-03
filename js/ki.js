@@ -64,7 +64,7 @@
     return r;
   }
 
-  AS.ki = { hat, ende, aufServer, setzen, holen, statusLaden, umziehen, an: f => { hoerer.add(f); return () => hoerer.delete(f); }, get server() { return server; } };
+  AS.ki = { hat, ende, aufServer, setzen, holen, rufen, statusLaden, umziehen, an: f => { hoerer.add(f); return () => hoerer.delete(f); }, get server() { return server; } };
 
   if (AS.sync) AS.sync.an(st => {
     if (st.status === 'ok' && !AS.ki._bereit) { AS.ki._bereit = true; umziehen(); }

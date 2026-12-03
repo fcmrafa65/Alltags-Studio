@@ -28,7 +28,8 @@ window.AS = window.AS || {};
       wetter: null, // { lat, lon, ort }
       claude: { key: '', modell: 'claude-haiku-5-5', limit: 30, zaehler: { datum: '', anzahl: 0 } },
       gehirn: 'auto', openaiModell: 'gpt-4o-mini', // auto = Claude, wenn Schlüssel da, sonst OpenAI
-      budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // Euro pro Monat, getrennt nach Claude und OpenAI-Stimme
+      budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // alt (bis v0.23), nur noch zum Umziehen
+      guthaben: { claude: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 }, openai: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 } }, // aufgeladenes Guthaben je Anbieter
       figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },
       stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false, anbieter: 'openai', el: { key: '', stimme: '', stimmeName: '', modell: 'eleven_flash_v2_5', stimmen: [], preis: '', stabil: 0.45, stil: 0.15 } },
       mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },

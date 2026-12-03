@@ -85,7 +85,7 @@
     return kopf('Aussehen', 'Änderungen siehst du sofort in der Vorschau und in der ganzen App.') + `
       <div class="glas stp-k2 vorschau-k">${miniApp()}</div>
       <div class="glas stp-k2"><h3>${AS.i('swatches')}Looks</h3><div class="looks">${AS.LOOKS.map(x => `<button class="lk ${x.id === a.look ? 'an' : ''}" data-look="${x.id}" style="--c:${x.akzent}"><span class="lk-f" style="background:${AS.lookVerlauf(x, true)}"><i></i><i></i><i></i></span><b>${x.name}</b></button>`).join('')}</div></div>
-      ${wnKarte()}
+      ${wnKarte()}${AS.inselKarte ? AS.inselKarte() : ''}
       <div class="glas stp-k2"><h3>${AS.i('paint-brush')}Akzentfarbe</h3><div class="farben akz-f">${[l.akzent, ...AS.AKZENTE.filter(f => f !== l.akzent)].map((f, i) => `<button data-akz="${i ? f : ''}" class="${(i ? f === a.akzent : !a.akzent) ? 'an' : ''}" style="background:${f}" title="${i ? f : 'Farbe vom Look'}"></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Die erste Farbe gehört zum Look und wechselt mit ihm.</p></div>
       <div class="glas stp-k2"><h3>${AS.i('drop-half-bottom')}Glas und Ecken</h3>
         ${regler('blur', 'Unschärfe hinter dem Glas', 8, 48, a.blur, ' px')}${regler('milch', 'Milchigkeit', 3, 20, a.milch, ' %')}${regler('ecken', 'Ecken', 12, 34, a.ecken, ' px')}</div>
@@ -267,7 +267,7 @@
   const E = () => S.d.einstellungen;
   function welle() { return `<div class="fb-welle" id="fb-welle">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div>`; }
   function pFigur() {
-    const f = E().figur, v = E().stimme, p = AS.POSEN.find(x => x.id === (st.pose || '01')), b = E().budget, m = b.monat === Z.heute().slice(0, 7) ? b.stimme : 0;
+    const f = E().figur, v = E().stimme, p = AS.POSEN.find(x => x.id === (st.pose || '01')), ogh = AS.guthaben ? AS.guthaben.stand('openai') : null;
     const nx = S.d.nox;
     return kopf('Nox und Stimme', 'Nox begleitet dich durch die App. Die Stimme kommt von OpenAI, das Verstehen von Claude.') + `
       <div class="glas stp-k2 fig-buehne ${f.an ? '' : 'aus'}"><div class="fb-licht"></div><div class="fb-boden"></div><img class="fb-figur" id="fb-figur" src="${AS.pose(p.id)}" alt="">${welle()}<div class="fb-info"><b id="fb-name">${p.name}</b><small id="fb-moment">${p.moment}</small></div></div>
@@ -294,7 +294,7 @@
         <div class="feld rg-z"><label>Tempo <b id="w-tempo">${tempoText(v.tempo)}</b></label><div class="rg"><input type="range" data-tempo min="0.75" max="1.25" step="0.05" value="${v.tempo}" style="--f:var(--akzent);--p:${(v.tempo - .75) / .5 * 100}%"></div></div>
         <div class="feld"><label>Hörprobe</label><textarea id="fb-text" rows="2">Guten Morgen, ${AS.esc(S.d.profil.name)}! Heute hast du zwei Termine und drei Aufgaben. Lass uns loslegen.</textarea></div>
         <div class="fb-ab"><button class="btn voll" data-hoeren>${AS.i('play')}Anhören</button><div class="fb-welle klein">${Array.from({ length: 14 }, () => '<i></i>').join('')}</div><span class="mini" id="fb-status">${AS.ki.hat('openai') ? 'Echte OpenAI-Stimme' : 'Ohne Schlüssel liest die Gerätestimme als Probe vor.'}</span></div>
-        <p class="mini fb-kosten">Rund 1,5 Cent pro gesprochener Minute, das zählt zum Monatsbudget im Akku. Diesen Monat: ${m.toFixed(2).replace('.', ',')} €</p></div>`;
+        <p class="mini fb-kosten">Rund 1,3 Cent pro gesprochener Minute, das geht vom OpenAI-Guthaben ab.${ogh ? ` Noch ${AS.guthaben.euro(ogh.rest)} übrig.` : ''}</p></div>`;
   }
   /* KI-Schlüssel: mit Konto verschlüsselt auf dem Server, sonst nur auf diesem Gerät */
   const KI_NAME = { claude: 'Claude', openai: 'OpenAI', elevenlabs: 'ElevenLabs' };
@@ -394,7 +394,7 @@
         </div>
         <div class="fb-ab"><button class="btn" data-mt-test>${AS.i('bell-ringing')}Test-Mitteilung</button></div>
       </div>
-      <div class="glas stp-k2" id="push-karte">${pushKarte()}</div>`;
+      <div class="glas stp-k2" id="push-karte">${pushKarte()}</div>${AS.abschlussKarte ? AS.abschlussKarte() : ''}`;
   }
   function pushKarte() {
     const P = AS.push, an = P && P.aktiv, ang = AS.sync && AS.sync.verbunden();
@@ -519,8 +519,24 @@
       <div class="feld"><label>OpenAI-Modell fürs Denken</label><input data-feld="oamodell" value="${AS.esc(e.openaiModell || 'gpt-4o-mini')}"></div>
       ${kiFeld('claude', 'Claude-Schlüssel (Anthropic Console, optional)', 'sk-ant-…')}
       <div class="zeile"><div class="feld"><label>Modell</label><input data-feld="modell" value="${AS.esc(c.modell)}"></div><div class="feld"><label>Anfragen pro Tag</label><input data-feld="limit" type="number" min="1" max="500" value="${c.limit}"></div></div>
-      <div class="feld"><label>Budget pro Monat in Euro (Claude und Stimme zusammen)</label><input data-feld="budget" type="number" min="1" max="200" step="1" value="${e.budget.limit}"></div>
-      <p class="mini" style="margin:0">Der Akku in der Seitenleiste zeigt beides: übrige Anfragen heute und wie viel vom Monatsbudget verbraucht ist.</p></div>`;
+      <p class="mini" style="margin:0">Das Tageslimit schützt vor Ausreißern. Das Geld zählt das Guthaben darunter.</p></div>
+      <div class="glas stp-k2 gh-karte"><h3>${AS.i('battery-medium')}Guthaben</h3>
+        <p class="mini" style="margin:0 0 14px">Trag den Stand aus deiner Anthropic- bzw. OpenAI-Konsole ein. Ab dann zählt die App jede Anfrage mit den echten Kosten mit, auf allen Geräten zusammen. Ist ein Topf leer, nimmt Nox den anderen.</p>
+        ${['claude', 'openai'].map(ghZeile).join('')}
+        <p class="mini" style="margin:6px 0 0">Die Anbieter rechnen in Dollar ab. Die App rechnet mit dem aktuellen Kurs der EZB um${AS.guthaben ? ` (1 $ = ${AS.guthaben.kurs().toLocaleString('de-DE', { maximumFractionDigits: 3 })} €)` : ''}. Die Sprachausgabe liefert keine genaue Zählung, sie wird über die Sprechdauer geschätzt. ElevenLabs hat ein eigenes Abo und zählt nicht mit.</p></div>`;
+  }
+  function ghNeu() { if (!st.main) return; AS.$$('.gh-z', st.main).forEach(z => { if (!z.contains(document.activeElement)) z.outerHTML = ghZeile(z.dataset.gh); }); }
+  if (AS.guthaben) AS.guthaben.an(() => { if (st.bereich === 'claude') ghNeu(); });
+  function ghZeile(a) {
+    const G = AS.guthaben; if (!G) return '';
+    const t = G.stand(a), roh = E().guthaben[a], seit = roh.seit ? new Date(roh.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) : '';
+    return `<div class="gh-z" data-gh="${a}">
+      <div class="gh-kopf"><b>${t.name}</b><span class="gh-rest ${t.anteil < .2 ? 'knapp' : ''}">${G.euro(t.rest)} übrig</span></div>
+      <div class="akku-b duenn"><b style="width:${t.anteil * 100}%"></b></div>
+      <p class="mini">${G.euro(t.verbraucht)} von ${G.euro(t.betrag)} verbraucht${seit ? ' seit ' + seit : ''}${t.anzahl ? ` · ${t.anzahl} Anfragen` : ''}</p>
+      <div class="gh-eingabe"><input type="number" inputmode="decimal" min="0" step="0.01" value="${(+roh.betrag).toFixed(2)}" aria-label="Guthaben ${t.name}" data-gh-betrag="${a}">
+        <div class="umsch glas" data-gh-w="${a}">${['€', '$'].map(w => `<button class="${(roh.waehrung || '€') === w ? 'an' : ''}" data-wert="${w}">${w}</button>`).join('')}</div>
+        <button class="btn klein" data-gh-setzen="${a}">Übernehmen</button></div></div>`;
   }
   function pDaten() {
     return kopf('Daten', 'Alles liegt im Moment nur auf diesem Gerät. Der Abgleich zwischen den Geräten kommt mit Supabase.') + `<div class="glas stp-k2">
@@ -540,6 +556,8 @@
     const lk = t.closest('[data-look]'); if (lk) return lookWechseln(lk.dataset.look, lk);
     const ak = t.closest('[data-akz]'); if (ak) { speichern(d => d.aussehen.akzent = ak.dataset.akz); AS.aussehenAnwenden(); AS.$$('[data-akz]', st.main).forEach(x => x.classList.toggle('an', x === ak)); AS.ton('klick'); const m = AS.$('.mapp-btn', st.main); if (m && tempo() === 1) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 360, easing: FEDER }); return; }
     const sk = t.closest('[data-schrift]'); if (sk) { speichern(d => d.aussehen.schrift = sk.dataset.schrift); AS.aussehenAnwenden(); AS.$$('[data-schrift]', st.main).forEach(x => x.classList.toggle('an', x === sk)); AS.ton('klick'); const k = AS.$('.mapp-kopf b', st.main); if (k && tempo() === 1) k.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: WEICH }); return; }
+    const ghw = t.closest('[data-gh-w] button'); if (ghw) { AS.$$('button', ghw.parentNode).forEach(b => b.classList.toggle('an', b === ghw)); AS.ton('klick'); return true; }
+    const ghs = t.closest('[data-gh-setzen]'); if (ghs) { const a = ghs.dataset.ghSetzen, z = ghs.closest('.gh-z'), w = AS.$('[data-gh-w] .an', z); AS.guthaben.setzen(a, +String(AS.$('[data-gh-betrag]', z).value).replace(',', '.'), w ? w.dataset.wert : '€'); AS.ton('erledigt'); AS.hinweis && AS.hinweis('Guthaben übernommen, ab jetzt zählt die App mit.'); ghNeu(); return true; }
     const wnk = t.closest('[data-wn]'); if (wnk) { S.aendern(d => { d.einstellungen.weihnachten = Object.assign({ modus: 'auto', akzent: 'gold', ausschnitt: 'baum' }, d.einstellungen.weihnachten, { [wnk.dataset.wn]: wnk.dataset.wert }); }, 'still'); AS.ton('klick'); AS.weihnachten && AS.weihnachten.aktualisieren(); const k = wnk.closest('.stp-k2'); if (k) { const neu = document.createElement('div'); neu.innerHTML = wnKarte(); k.replaceWith(neu.firstElementChild); } return true; }
     if (t.closest('[data-a-reset]')) { AS.fragen('Aussehen zurücksetzen?', 'Look, Farbe, Glas, Ecken und Überschriften gehen zurück auf den Start. Deine Hintergründe bleiben.', 'Zurücksetzen', () => { speichern(d => { const hg = d.aussehen.hg; d.aussehen = Object.assign(AS.AUSSEHEN_STANDARD(), { hg }); }); AS.aussehenAnwenden(); AS.$('#stu-pane', st.main).innerHTML = pane('aussehen'); AS.ton('erledigt'); }); return; }
     const hs = t.closest('[data-hgs]'); if (hs) { st.hgSeite = hs.dataset.hgs; AS.$$('[data-hgs]', st.main).forEach(x => x.classList.toggle('an', x === hs)); AS.$('#hg-ed', st.main).parentNode.querySelector('h3').innerHTML = AS.i('image') + AS.esc(st.hgSeite === '_standard' ? 'Standard für alle Seiten' : hs.querySelector('b').textContent); hgAktualisieren(); AS.ton('klick'); return; }
@@ -634,7 +652,6 @@
     if (f === 'oamodell') S.aendern(d => d.einstellungen.openaiModell = v.trim() || 'gpt-4o-mini', 'still');
     if (f === 'modell') S.aendern(d => d.einstellungen.claude.modell = v.trim(), 'still');
     if (f === 'limit') S.aendern(d => d.einstellungen.claude.limit = Math.max(1, +v || 30), 'profil');
-    if (f === 'budget') S.aendern(d => d.einstellungen.budget.limit = Math.max(1, +v || 5), 'profil');
     if (f === 'mtzeit') { S.aendern(d => d.einstellungen.mitteilungen.aufgabenZeit = v || '08:00', 'still'); AS.mitteilungenPlanen(); }
     if (f === 'ruhevon' || f === 'ruhebis') { S.aendern(d => d.einstellungen.mitteilungen.ruhe[f === 'ruhevon' ? 'von' : 'bis'] = v, 'still'); AS.mitteilungenPlanen(); }
     if (t.id === 'bib-schrift' && t.files[0]) {

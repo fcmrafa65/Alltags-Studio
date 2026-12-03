@@ -64,10 +64,11 @@ window.AS = window.AS || {};
     const b = badges(), d = AS.store.d, c = d.einstellungen.claude;
     const verbraucht = c.zaehler.datum === AS.zeit.heute() ? c.zaehler.anzahl : 0;
     const rest = Math.max(0, c.limit - verbraucht);
-    const bg = d.einstellungen.budget, diesMonat = bg.monat === AS.zeit.heute().slice(0, 7);
-    const ausgegeben = diesMonat ? (bg.claude + bg.stimme) : 0;
-    const euro = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-    const budgetRest = Math.max(0, 1 - ausgegeben / bg.limit);
+    const G = AS.guthaben, euro = G ? G.euro : n => n.toFixed(2) + ' €';
+    const topfZeile = a => { if (!G) return ''; const t = G.stand(a), knapp = t.anteil < .2;
+      return `<div class="akku-z akku-geld lbl"><span style="margin:0">${t.name}</span><span>${euro(t.rest)} übrig</span></div>
+          <div class="akku-b duenn"><b style="width:${t.anteil * 100}%;${knapp ? 'background:linear-gradient(90deg,#FF6B6B,#FFB36B)' : ''}"></b></div>`; };
+    const titel = G ? ['claude', 'openai'].map(a => { const t = G.stand(a); return `${t.name}: ${euro(t.verbraucht)} von ${euro(t.betrag)} verbraucht`; }).join(' · ') : '';
     const it = ([id, name, icon, farbe]) => `<button class="sb-it ${id === aktiv ? 'an' : ''}" data-geh="${id}" title="${name}">
       ${icon ? AS.i(icon) : `<i class="punkt" style="background:${farbe}"></i>`}<span class="lbl">${name}</span>${b[id] ? `<span class="badge">${b[id]}</span>` : ''}</button>`;
     return `<aside class="sb glas" aria-label="Seitenleiste">
@@ -75,11 +76,9 @@ window.AS = window.AS || {};
       <button class="sb-suche" data-aktion="suche">${AS.i('plus')}<span>Eintragen, suchen</span><kbd>Strg K</kbd></button>
       <div class="sb-scroll">${AS.navGefiltert().map(g => `<div class="sb-gruppe">${g.gruppe}${g.plus ? '<button data-aktion="neue-seite" title="Neue Seite">+</button>' : ''}</div>${g.seiten.map(it).join('')}`).join('')}</div>
       <div class="sb-fuss">
-        <button class="akku" data-geh="studio" title="Claude heute: ${rest} von ${c.limit} Anfragen übrig · Budget: ${euro(ausgegeben)} von ${euro(bg.limit)} verbraucht">
-          <div class="akku-z">${AS.i('battery-medium')}<span class="lbl" style="margin:0;color:var(--text);font-size:13px;font-weight:600">Claude</span><span>${rest} von ${c.limit}</span></div>
-          <div class="akku-b"><b style="width:${(rest / c.limit) * 100}%"></b></div>
-          <div class="akku-z akku-geld lbl"><span style="margin:0">Budget</span><span>${euro(ausgegeben)} von ${euro(bg.limit)}</span></div>
-          <div class="akku-b duenn"><b style="width:${budgetRest * 100}%;${budgetRest < .2 ? 'background:linear-gradient(90deg,#FF6B6B,#FFB36B)' : ''}"></b></div></button>
+        <button class="akku" data-geh="studio" title="Nox heute: ${rest} von ${c.limit} Anfragen übrig · ${titel}">
+          <div class="akku-z">${AS.i('battery-medium')}<span class="lbl" style="margin:0;color:var(--text);font-size:13px;font-weight:600">Guthaben</span><span>${rest} von ${c.limit} heute</span></div>
+          ${topfZeile('claude')}${topfZeile('openai')}</button>
         ${AS.UNTEN.map(it).join('')}
       </div>
       <button class="sb-zu" data-aktion="sb-zu" aria-label="Seitenleiste ein- oder ausklappen">${AS.i('caret-left')}</button>

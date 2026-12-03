@@ -48,12 +48,12 @@
   AS.STIMMEN = [['marin', 'Marin', 'klar, empfohlen'], ['cedar', 'Cedar', 'warm, empfohlen'], ['coral', 'Coral', 'freundlich'], ['sage', 'Sage', 'ruhig'], ['ash', 'Ash', 'locker'], ['ballad', 'Ballad', 'weich'], ['verse', 'Verse', 'lebhaft'], ['alloy', 'Alloy', 'neutral'], ['echo', 'Echo', 'tief'], ['fable', 'Fable', 'erzählend'], ['nova', 'Nova', 'hell'], ['onyx', 'Onyx', 'kräftig'], ['shimmer', 'Shimmer', 'sanft']];
   AS.SPRECHARTEN = [['locker', 'Locker', 'locker und freundlich wie ein guter Kumpel'], ['ruhig', 'Ruhig', 'ruhig, entspannt und warm'], ['motiviert', 'Motiviert', 'motiviert und energiegeladen wie ein Trainer']];
   const TEMPO_TEXT = t => t <= .8 ? 'deutlich langsamer als normal' : t < .95 ? 'etwas langsamer als normal' : t <= 1.05 ? 'in normalem Tempo' : t < 1.2 ? 'etwas schneller als normal' : 'deutlich schneller als normal';
-  const EURO_PRO_MINUTE = 0.015 * 0.92; // OpenAI gibt rund 1,5 US-Cent pro Minute an
+  const USD_PRO_MINUTE = 0.015; // OpenAI gibt rund 1,5 US-Cent pro Minute an
   function kostenBuchen(text, anbieter) {
-    const el = E().stimme.el || {}, min = Math.max(.05, text.split(/\s+/).length / 150);
-    const euro = anbieter === 'elevenlabs' ? text.length / 1000 * (+el.preis || 0) : min * EURO_PRO_MINUTE;
-    if (!euro) return;
-    S.aendern(d => { const b = d.einstellungen.budget, m = AS.zeit.heute().slice(0, 7); if (b.monat !== m) { b.monat = m; b.claude = 0; b.stimme = 0; } b.stimme = +(b.stimme + euro).toFixed(4); }, 'profil');
+    // ElevenLabs läuft über ein eigenes Abo und zählt nicht zu den Guthaben-Töpfen
+    if (anbieter === 'elevenlabs' || !AS.guthaben) return;
+    const min = Math.max(.05, text.split(/\s+/).length / 150);
+    AS.guthaben.nachAnfrage('openai', min * USD_PRO_MINUTE);
   }
   let laeuft = null;
   /* ElevenLabs: Stimmen aus dem eigenen Konto laden */

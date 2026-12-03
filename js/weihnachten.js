@@ -92,8 +92,10 @@
       bild = new Image(); bild.decoding = 'async'; bild.src = innerWidth * (devicePixelRatio || 1) > 1700 ? 'bilder/weihnachten-gross.jpg' : 'bilder/weihnachten.jpg';
       maske = new Image(); maske.src = 'bilder/weihnachten-maske.png';
       await new Promise(res => { bild.onload = res; bild.onerror = res; });
-      cv.classList.add('da');
-    }
+    } else if (!bild.complete) await new Promise(res => { bild.addEventListener('load', res, { once: true }); bild.addEventListener('error', res, { once: true }); });
+    // Inzwischen ausgeschaltet? Dann nichts mehr einblenden
+    if (!aktiv()) return;
+    cv.classList.add('da');
     seiteGewechselt(AS.aktiveSeite || 'heute');
     groesse(); starten();
   }

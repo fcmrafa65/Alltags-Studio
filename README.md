@@ -4,6 +4,13 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.24
+
+- **Guthaben je Anbieter:** Claude und OpenAI haben je einen eigenen Topf in Euro. Die Edge Function `ki` liest bei jeder Antwort den echten Verbrauch aus (Tokens, Spracherkennung) und speichert ihn in der Tabelle `ki_verbrauch`. So zählen alle Geräte zusammen. Die Sprachausgabe wird über die Sprechdauer geschätzt. Umgerechnet wird mit dem EZB-Kurs. Ist ein Topf leer, nimmt Nox den anderen. Stand eintragen unter Studio → Gehirn von Nox → Guthaben.
+- **Tagesabschluss:** Ab einer Uhrzeit (Standard 20 Uhr) zeigt „Heute“ eine Karte: erledigt, offen (mit einem Tippen auf morgen), der erste Termin von morgen und ein Satz fürs Journal. Auf Wunsch mit Mitteilung, Nox liest vor. Einstellung unter Studio → Benachrichtigungen.
+- **Dynamic Island:** Pille oben in der Mitte mit laufendem Termin und Restzeit, Countdown vor dem nächsten Termin, „Nox spricht“ und Offline-Hinweis. Antippen klappt sie auf. Abschaltbar unter Studio → Aussehen.
+- **Fix:** Die Weihnachtsszene erscheint wieder, wenn man den Modus aus- und wieder einschaltet.
+
 ## Neu in v0.23
 
 - **Weihnachtsmodus:** Ein Wohnzimmer-Foto liegt hinter der App und lebt: Das Kaminfeuer flackert und wirft Licht in den Raum, Funken steigen auf, Lichterketten schimmern und funkeln, Kerzen und Kronleuchter flackern, hinter den Fenstern fällt Schnee (nur auf dem Glas). Die Kamera fährt langsam heran, am PC bewegt sich das Bild leicht mit der Maus.

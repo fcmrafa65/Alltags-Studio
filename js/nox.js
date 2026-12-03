@@ -208,7 +208,7 @@
         const r = await AS.ki.holen('openai', '/v1/audio/transcriptions', { method: 'POST', body: fd });
         if (!r.ok) throw new Error(r.status);
         const j = await r.json(); status('bereit');
-        S.aendern(d => { const b = d.einstellungen.budget, m = Z.heute().slice(0, 7); if (b.monat !== m) { b.monat = m; b.claude = 0; b.stimme = 0; } b.stimme = +(b.stimme + dauer / 60 * 0.003 * 0.92).toFixed(5); }, 'profil');
+        if (AS.guthaben) AS.guthaben.nachAnfrage('openai', dauer / 60 * 0.003);
         if (j.text && j.text.trim()) verarbeiten(j.text.trim()); else posieren('steht');
       } catch (e) { status('bereit'); posieren('ups'); sagen(String(e.message) === '401' ? 'Der OpenAI-Schlüssel stimmt nicht.' : 'Ich konnte dich gerade nicht verstehen. Versuch es nochmal oder schreib es.', { mitText: true }); }
       weckwortStarten();
@@ -704,7 +704,15 @@ Termine ohne Endzeit dauern eine Stunde. Mehrtägige Termine (Urlaub, Lehrgang, 
 Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}\nGetränke heute (Liter): ${S.d.getraenke.filter(g => !g.aus).map(g => g.name + ' ' + AS.literWert(heute, g.id) + (AS.getraenkeInfo(g).ziel ? ' von ' + AS.getraenkeInfo(g).ziel : '')).join(', ')}`;
   }
   /* Welches Gehirn: Claude Haiku, sonst OpenAI mit dem Stimmen-Schlüssel */
-  function gehirn() { const w = E().gehirn || 'auto'; if ((w === 'auto' || w === 'claude') && AS.ki.hat('claude')) return 'claude'; if ((w === 'auto' || w === 'openai') && AS.ki.hat('openai')) return 'openai'; return null; }
+  function gehirn() {
+    const w = E().gehirn || 'auto', G = AS.guthaben, ok = a => AS.ki.hat(a) && !(G && G.leer(a));
+    // Ist ein Topf leer, nimmt Nox automatisch den anderen
+    if ((w === 'auto' || w === 'claude') && ok('claude')) return 'claude';
+    if ((w === 'auto' || w === 'openai') && ok('openai')) return 'openai';
+    if (w === 'auto' && ok('claude') === false && ok('openai') === false && (AS.ki.hat('claude') || AS.ki.hat('openai'))) return 'leer';
+    if ((w === 'claude' && AS.ki.hat('claude')) || (w === 'openai' && AS.ki.hat('openai'))) return 'leer';
+    return null;
+  }
   const PREIS_OAI = { ein: 0.15 / 1e6, aus: 0.60 / 1e6 }; // gpt-4o-mini laut OpenAI
   async function frageGehirn(art, text, verlaufN) {
     if (art === 'claude') {
@@ -712,18 +720,18 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
       const r = await AS.ki.holen('claude', '/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 900, system: systemText(), tools: WERKZEUGE, messages: [...verlaufN, { role: 'user', content: text }] }) });
       if (!r.ok) return { fehler: r.status };
       const j = await r.json(), u = j.usage || {};
-      return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ name: x.name, input: x.input || {} })), euro: ((u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus) * 0.92 };
+      return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ name: x.name, input: x.input || {} })), usd: (u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus };
     }
     const r = await AS.ki.holen('openai', '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: 900, messages: [{ role: 'system', content: systemText() }, ...verlaufN, { role: 'user', content: text }], tools: WERKZEUGE.map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
     if (!r.ok) return { fehler: r.status };
     const j = await r.json(), m = (j.choices && j.choices[0] && j.choices[0].message) || {}, u = j.usage || {};
-    return { antwort: (m.content || '').trim(), werkzeuge: (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { name: t.function.name, input: i }; }), euro: ((u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus) * 0.92 };
+    return { antwort: (m.content || '').trim(), werkzeuge: (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { name: t.function.name, input: i }; }), usd: (u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus };
   }
   async function claude(text) {
     const art = gehirn(); if (!art) return false;
-    const c = E().claude, heute = Z.heute(), z = c.zaehler, monat = heute.slice(0, 7), b = E().budget;
+    const c = E().claude, heute = Z.heute(), z = c.zaehler;
+    if (art === 'leer') { posieren('ups'); const w = E().gehirn || 'auto'; sagen(w === 'auto' ? 'Das Guthaben bei Claude und OpenAI ist aufgebraucht. Lad eins auf und trag den neuen Stand im Studio ein. Einfache Sachen wie Eintragen gehen trotzdem.' : `Das ${w === 'claude' ? 'Claude' : 'OpenAI'}-Guthaben ist aufgebraucht. Lad es auf und trag den neuen Stand im Studio ein, oder stell das Gehirn auf Automatisch.`); return true; }
     if (z.datum === heute && z.anzahl >= c.limit) { posieren('ups'); sagen(`Mein Tageslimit von ${c.limit} Anfragen ist erreicht. Einfache Sachen wie Eintragen und Navigieren gehen trotzdem.`); return true; }
-    if (b.monat === monat && b.claude + b.stimme >= b.limit) { posieren('ups'); sagen('Das Monatsbudget ist aufgebraucht. Du kannst es im Studio erhöhen.'); return true; }
     posieren('denkt'); status('denkt nach …'); st.panel.classList.add('denkt');
     const verlaufN = N().verlauf.slice(-8).map(v => ({ role: v.r, content: v.t }));
     let erg; try { erg = await frageGehirn(art, text, verlaufN); } catch (x) { erg = { fehler: 'netz' }; }
@@ -733,7 +741,8 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
       posieren('ups'); const wer = art === 'claude' ? 'Claude' : 'OpenAI';
       sagen(erg.fehler === 401 ? `Der ${wer}-Schlüssel stimmt nicht. Schau mal im Studio.` : erg.fehler === 429 ? `${wer} ist gerade überlastet oder das Guthaben ist leer.` : erg.fehler === 'netz' ? `Ich komme gerade nicht zu ${wer} durch. Ist das Internet an?` : `${wer} hat nicht geantwortet (${erg.fehler}).`); return true;
     }
-    S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; const bb = d.einstellungen.budget; if (bb.monat !== monat) { bb.monat = monat; bb.claude = 0; bb.stimme = 0; } bb.claude = +(bb.claude + erg.euro).toFixed(5); }, 'profil');
+    S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; }, 'profil');
+    if (AS.guthaben) AS.guthaben.nachAnfrage(art, erg.usd);
     const antwort = erg.antwort;
     let karten = null, ersetzen = false, bestaetigt = false, verworfen = false;
     erg.werkzeuge.forEach(({ name: n, input: i }) => {
