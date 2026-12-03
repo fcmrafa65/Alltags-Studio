@@ -2,7 +2,16 @@
 
 Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und lässt sich auf iPhone, iPad und Windows wie eine normale App installieren.
 
-**Stand:** Version 0.22, Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+**Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
+
+## Neu in v0.23
+
+- **Weihnachtsmodus:** Ein Wohnzimmer-Foto liegt hinter der App und lebt: Das Kaminfeuer flackert und wirft Licht in den Raum, Funken steigen auf, Lichterketten schimmern und funkeln, Kerzen und Kronleuchter flackern, hinter den Fenstern fällt Schnee (nur auf dem Glas). Die Kamera fährt langsam heran, am PC bewegt sich das Bild leicht mit der Maus.
+- **Zeitraum:** automatisch vom 1. Dezember bis 6. Januar, im Studio unter Aussehen auch „Immer an“ oder „Aus“. Dazu Akzent Gold oder die eigene Farbe und der Ausschnitt am Handy (Baum oder Kamin). Gilt auf allen Geräten.
+- **Warmes Glas und Lesbarkeit:** Im Weihnachtsmodus ist das Glas warm getönt, auf allen Seiten außer Heute wird der Raum stärker abgedunkelt.
+- **Adventskalender-Widget:** Tage bis Heiligabend mit Tür und brennenden Adventskerzen, danach Weihnachten, Silvester und Neujahr, dazu der nächste Termin.
+- **Sparsam:** Bei „Weniger Bewegung“ ein ruhiges Standbild, im Hintergrund pausiert die Animation, Handys rechnen mit kleinerem Bild.
+- **Bilder:** `bilder/weihnachten.jpg` (Handy), `bilder/weihnachten-gross.jpg` (große Bildschirme), `bilder/weihnachten-maske.png` (Fensterglas), `bilder/weihnachten-lichter.json` (gefundene Lichter und Kerzen).
 
 ## Neu in v0.22
 

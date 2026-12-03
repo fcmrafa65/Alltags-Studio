@@ -23,6 +23,7 @@ window.AS = window.AS || {};
       sounds: true,
       sbEingeklappt: false,
       wenigBewegung: false,
+      weihnachten: { modus: 'auto', akzent: 'gold', ausschnitt: 'baum' }, // auto: 1. Dezember bis 6. Januar
       begruessungAm: '',
       wetter: null, // { lat, lon, ort }
       claude: { key: '', modell: 'claude-haiku-5-5', limit: 30, zaehler: { datum: '', anzahl: 0 } },

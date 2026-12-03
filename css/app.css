@@ -1965,3 +1965,27 @@ button,[role="button"]{-webkit-touch-callout:none}
 @keyframes holo-wandern{from{--hw:.1}to{--hw:.9}}
 @media (prefers-reduced-motion:reduce){.holo,.wg[data-wid="geburtstag"]{animation:none!important}}
 body.wenig-bewegung .holo,body.wenig-bewegung .wg[data-wid="geburtstag"]{animation:none!important}
+
+/* ---------- v0.23 Weihnachtsmodus ---------- */
+.wn-szene{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s cubic-bezier(.23,1,.32,1);background:#140b06}
+.wn-szene.da{opacity:1}
+html.weihnachten .hg{opacity:0;transition:opacity .8s}
+/* Warmes Glas statt kühlem Blau, damit alles zum Kaminlicht passt */
+html.weihnachten{--glas:linear-gradient(160deg,rgba(255,240,220,.10),rgba(255,240,220,.03)),rgba(30,19,12,.5)!important;--glas-rand:rgba(255,226,190,.16)!important}
+html.weihnachten.wn-gold{--akzent:#FFB547!important;--akzent-hell:#FFD48A!important;--duo:#FFC266!important}
+html.weihnachten .glas{box-shadow:inset 0 1px 0 rgba(255,240,220,.14),0 18px 40px rgba(0,0,0,.32)}
+html.weihnachten .kopf h1,html.weihnachten .kopf .datum,html.weihnachten #kopf-titel{text-shadow:0 2px 26px rgba(0,0,0,.55)}
+@media (prefers-reduced-motion:reduce){.wn-szene{transition:none}}
+
+/* Adventskalender-Widget */
+.adv{display:flex;align-items:center;gap:14px}
+.adv-z{font-family:Archivo,Inter,sans-serif;font-stretch:62%;font-weight:900;font-size:52px;line-height:1;color:var(--akzent);text-shadow:0 0 24px color-mix(in srgb,var(--akzent) 45%,transparent);font-variant-numeric:tabular-nums}
+.adv-t{min-width:0}
+.adv-t strong{display:block;font-size:15px;font-weight:650}
+.adv-t span{font-size:13px;color:var(--text2)}
+.kerzen{display:flex;gap:6px;margin-top:12px}
+.kerzen i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
+.kerzen i.an{background:var(--akzent);box-shadow:0 0 10px var(--akzent);animation:kerze 2.6s ease-in-out infinite}
+.kerzen i.an:nth-child(2){animation-delay:-.7s}.kerzen i.an:nth-child(3){animation-delay:-1.4s}.kerzen i.an:nth-child(4){animation-delay:-2s}
+@keyframes kerze{50%{opacity:.75}}
+@media (prefers-reduced-motion:reduce){.kerzen i.an{animation:none}}

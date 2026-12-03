@@ -85,11 +85,21 @@
     return kopf('Aussehen', 'Änderungen siehst du sofort in der Vorschau und in der ganzen App.') + `
       <div class="glas stp-k2 vorschau-k">${miniApp()}</div>
       <div class="glas stp-k2"><h3>${AS.i('swatches')}Looks</h3><div class="looks">${AS.LOOKS.map(x => `<button class="lk ${x.id === a.look ? 'an' : ''}" data-look="${x.id}" style="--c:${x.akzent}"><span class="lk-f" style="background:${AS.lookVerlauf(x, true)}"><i></i><i></i><i></i></span><b>${x.name}</b></button>`).join('')}</div></div>
+      ${wnKarte()}
       <div class="glas stp-k2"><h3>${AS.i('paint-brush')}Akzentfarbe</h3><div class="farben akz-f">${[l.akzent, ...AS.AKZENTE.filter(f => f !== l.akzent)].map((f, i) => `<button data-akz="${i ? f : ''}" class="${(i ? f === a.akzent : !a.akzent) ? 'an' : ''}" style="background:${f}" title="${i ? f : 'Farbe vom Look'}"></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Die erste Farbe gehört zum Look und wechselt mit ihm.</p></div>
       <div class="glas stp-k2"><h3>${AS.i('drop-half-bottom')}Glas und Ecken</h3>
         ${regler('blur', 'Unschärfe hinter dem Glas', 8, 48, a.blur, ' px')}${regler('milch', 'Milchigkeit', 3, 20, a.milch, ' %')}${regler('ecken', 'Ecken', 12, 34, a.ecken, ' px')}</div>
       <div class="glas stp-k2"><h3>${AS.i('text-aa')}Überschriften</h3><div class="schriften">${AS.SCHRIFTEN.map(x => `<button class="sk ${a.schrift === x.id ? 'an' : ''}" data-schrift="${x.id}"><b class="disp sk-${x.id}">Heute</b><small>${x.info}</small></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Eigene Schriften hochladen kommt mit den Bibliotheken in Teil 2.</p></div>
       <div class="stp-fuss"><button class="btn" data-a-reset>${AS.i('arrow-counter-clockwise')}Aussehen zurücksetzen</button></div>`;
+  }
+  function wnKarte() {
+    const w = S.d.einstellungen.weihnachten || {}, seg = (feld, opts) => `<div class="umsch">${opts.map(([v, n]) => `<button class="${(w[feld] || opts[0][0]) === v ? 'an' : ''}" data-wn="${feld}" data-wert="${v}">${n}</button>`).join('')}</div>`;
+    const an = AS.weihnachten && AS.weihnachten.aktiv();
+    return `<div class="glas stp-k2"><h3>${AS.i('star')}Weihnachtsmodus<span class="mini" style="margin-left:auto">${an ? 'gerade an' : 'gerade aus'}</span></h3>
+      <p class="mini" style="margin:0 0 12px">Ein warmes Wohnzimmer mit Kamin, Lichterketten und Schnee hinter der App. Automatisch läuft er vom 1. Dezember bis 6. Januar.</p>
+      <div class="feld"><label>Modus</label>${seg('modus', [['auto', 'Automatisch'], ['an', 'Immer an'], ['aus', 'Aus']])}</div>
+      <div class="feld"><label>Akzentfarbe im Weihnachtsmodus</label>${seg('akzent', [['gold', 'Gold'], ['eigen', 'Meine Farbe']])}</div>
+      <div class="feld"><label>Ausschnitt am Handy</label>${seg('ausschnitt', [['baum', 'Baum'], ['kamin', 'Kamin']])}</div></div>`;
   }
   function lookWechseln(id, knopf) {
     if (A().look === id) return;
@@ -530,6 +540,7 @@
     const lk = t.closest('[data-look]'); if (lk) return lookWechseln(lk.dataset.look, lk);
     const ak = t.closest('[data-akz]'); if (ak) { speichern(d => d.aussehen.akzent = ak.dataset.akz); AS.aussehenAnwenden(); AS.$$('[data-akz]', st.main).forEach(x => x.classList.toggle('an', x === ak)); AS.ton('klick'); const m = AS.$('.mapp-btn', st.main); if (m && tempo() === 1) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 360, easing: FEDER }); return; }
     const sk = t.closest('[data-schrift]'); if (sk) { speichern(d => d.aussehen.schrift = sk.dataset.schrift); AS.aussehenAnwenden(); AS.$$('[data-schrift]', st.main).forEach(x => x.classList.toggle('an', x === sk)); AS.ton('klick'); const k = AS.$('.mapp-kopf b', st.main); if (k && tempo() === 1) k.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: WEICH }); return; }
+    const wnk = t.closest('[data-wn]'); if (wnk) { S.aendern(d => { d.einstellungen.weihnachten = Object.assign({ modus: 'auto', akzent: 'gold', ausschnitt: 'baum' }, d.einstellungen.weihnachten, { [wnk.dataset.wn]: wnk.dataset.wert }); }, 'still'); AS.ton('klick'); AS.weihnachten && AS.weihnachten.aktualisieren(); const k = wnk.closest('.stp-k2'); if (k) { const neu = document.createElement('div'); neu.innerHTML = wnKarte(); k.replaceWith(neu.firstElementChild); } return true; }
     if (t.closest('[data-a-reset]')) { AS.fragen('Aussehen zurücksetzen?', 'Look, Farbe, Glas, Ecken und Überschriften gehen zurück auf den Start. Deine Hintergründe bleiben.', 'Zurücksetzen', () => { speichern(d => { const hg = d.aussehen.hg; d.aussehen = Object.assign(AS.AUSSEHEN_STANDARD(), { hg }); }); AS.aussehenAnwenden(); AS.$('#stu-pane', st.main).innerHTML = pane('aussehen'); AS.ton('erledigt'); }); return; }
     const hs = t.closest('[data-hgs]'); if (hs) { st.hgSeite = hs.dataset.hgs; AS.$$('[data-hgs]', st.main).forEach(x => x.classList.toggle('an', x === hs)); AS.$('#hg-ed', st.main).parentNode.querySelector('h3').innerHTML = AS.i('image') + AS.esc(st.hgSeite === '_standard' ? 'Standard für alle Seiten' : hs.querySelector('b').textContent); hgAktualisieren(); AS.ton('klick'); return; }
     const ht = t.closest('[data-hgtyp]'); if (ht) { const typ = ht.dataset.hgtyp; hgSetzen(c => { c.typ = typ; if (typ === 'farbe' && !c.farbe) c.farbe = AS.AKZENTE[0]; }); AS.ton('klick'); if (typ === 'foto' && !(st.hgSeite === '_standard' ? A().hg.standard : A().hg.seiten[st.hgSeite]).bild) setTimeout(() => AS.$('#hg-datei', st.main)?.click(), 50); return; }
