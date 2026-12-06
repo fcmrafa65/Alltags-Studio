@@ -71,8 +71,14 @@
       { fontStretch: '62%', fontWeight: 850, opacity: 1, transform: 'none' }
     ], { duration: 720, delay: i * 34, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }
+  let letzterTitel = '';
   function titelPruefen() {
-    document.querySelectorAll('#kopf-titel, .kopf h1.disp').forEach(h => { if (zerlegen(h)) auftritt(h); });
+    document.querySelectorAll('#kopf-titel, .kopf h1.disp').forEach(h => {
+      if (!zerlegen(h)) return;
+      const k = (AS.aktiveSeite || '') + '|' + h.dataset.vf;
+      if (k !== letzterTitel) auftritt(h);
+      letzterTitel = k;
+    });
   }
   const haupt = document.getElementById('haupt');
   if (haupt) new MutationObserver(() => requestAnimationFrame(titelPruefen)).observe(haupt, { childList: true, subtree: true });

@@ -2134,3 +2134,4 @@ html.raum .wn-szene{transition:opacity 1.2s cubic-bezier(.23,1,.32,1),scale calc
 html.raum.faehrt .wn-szene{scale:1.09;filter:blur(4px) brightness(.8)}
 .stu-it span.gi{flex:none;display:inline-grid;flex-direction:initial;gap:0}
 span.gi{flex:none!important}html.glas-icons span.gi{display:inline-grid!important;padding:0!important;text-decoration:none!important}
+.diag summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}.diag summary .mini{margin-left:auto;font-weight:500}.diag[open] summary{margin-bottom:8px}

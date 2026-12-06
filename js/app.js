@@ -10,7 +10,19 @@
      Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */
   const EINTRITT = new Set(['rein', 'ta-rein', 'auf', 'auffaechern', 'aufspringen', 'w3-auf', 'wachsen', 'balken', 'fuellen', 'zfuellen', 'md-fuellen', 'donut', 'zeichnen', 'landen', 'hoch', 'bearb-ein']);
   AS.eintrittBeenden = el => { if (!el || !el.getAnimations) return; try { el.getAnimations({ subtree: true }).forEach(a => { if (EINTRITT.has(a.animationName)) { try { a.finish(); } catch (e) { } } }); } catch (e) { } };
-  function stillNeu() { const main = document.getElementById('haupt'); seite(aktiv).render(main); AS.eintrittBeenden(main); }
+  /* Neu zeichnen wegen Daten: nur, wenn sich für diese Seite wirklich etwas geändert hat.
+     Kommt ein Signal ohne neue Daten (z. B. Sync ohne Änderung), bleibt die Seite unangetastet:
+     keine zurückgesetzten Räder, Zähler oder Titel. */
+  let letzterStand = '';
+  const stand = () => { try { return aktiv + '|' + AS.geraet() + '|' + AS.zeit.heute() + '|' + (AS.dateien ? AS.dateien.anzahl() : 0) + '|' + JSON.stringify(S.d); } catch (e) { return String(Math.random()); } };
+  AS.zeichenProtokoll = [];
+  function stillNeu(grund) {
+    const main = document.getElementById('haupt'), jetzt = stand();
+    if (jetzt === letzterStand && main.firstElementChild) { AS.zeichenProtokoll.push([new Date().toLocaleTimeString('de-DE'), grund || '?', 'übersprungen']); AS.zeichenProtokoll.splice(0, AS.zeichenProtokoll.length - 30); return; }
+    letzterStand = jetzt;
+    AS.zeichenProtokoll.push([new Date().toLocaleTimeString('de-DE'), grund || '?', 'neu']); AS.zeichenProtokoll.splice(0, AS.zeichenProtokoll.length - 30);
+    seite(aktiv).render(main); AS.eintrittBeenden(main);
+  }
   AS.stillNeu = stillNeu;
 
   function rahmen() {
@@ -26,7 +38,7 @@
     if (AS.hintergrund) AS.hintergrund(id);
     const main = document.getElementById('haupt');
     if (wechsel) main.onclick = main.oninput = main.onkeydown = main.onchange = main.ondblclick = main.ontouchstart = main.ontouchend = main.onpointerdown = main.onpointermove = main.onpointerup = main.onpointercancel = main.onpointerover = main.ondragover = main.ondragleave = main.ondrop = null;
-    const zeichnen = () => seite(id).render(main);
+    const zeichnen = () => { seite(id).render(main); letzterStand = stand(); };
     const vt = wechsel && AS.seitenUebergang ? AS.seitenUebergang(main, zeichnen) : false;
     const tiefe = !vt && wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
     if (!vt) { zeichnen(); if (!wechsel) AS.eintrittBeenden(main); }
@@ -59,15 +71,15 @@
   /* Neu zeichnen, wenn sich Daten ändern */
   S.an('alles', () => {});
   ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'profil', 'alles'].forEach(b => S.an(b, () => {
-    if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) stillNeu(); }
+    if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) stillNeu(b); }
   }));
   S.an('alles', () => { /* nach Import oder Zurücksetzen */ });
   const altMelden = S.melden;
-  S.melden = function (b) { altMelden(b); if (/-still$/.test(b) && b !== 'widgets-still') rahmen(); if (b === 'alles') { if (AS.aussehenAnwenden) AS.aussehenAnwenden(); rahmen(); stillNeu(); } };
+  S.melden = function (b) { altMelden(b); if (/-still$/.test(b) && b !== 'widgets-still') rahmen(); if (b === 'alles') { if (AS.aussehenAnwenden) AS.aussehenAnwenden(); rahmen(); stillNeu('alles'); } };
 
   /* Gerätewechsel (z. B. Tablet drehen): eigene Anordnung laden */
   let geraet = AS.geraet();
-  addEventListener('resize', () => { const g = AS.geraet(); if (g !== geraet) { geraet = g; if (aktiv === 'heute') stillNeu(); } });
+  addEventListener('resize', () => { const g = AS.geraet(); if (g !== geraet) { geraet = g; if (aktiv === 'heute') { letzterStand = ''; stillNeu('geraet'); } } });
 
   /* Uhr: Heute alle 60 Sekunden aktualisieren, um Mitternacht neu laden */
   let tag = AS.zeit.heute();

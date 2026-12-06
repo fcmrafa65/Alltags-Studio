@@ -548,7 +548,10 @@
         <button class="btn klein" data-gh-setzen="${a}">Übernehmen</button></div></div>`;
   }
   function pDaten() {
-    return kopf('Daten', 'Alles liegt im Moment nur auf diesem Gerät. Der Abgleich zwischen den Geräten kommt mit Supabase.') + `<div class="glas stp-k2">
+    const zp = (AS.zeichenProtokoll || []).slice(-12).reverse();
+    return kopf('Daten', 'Sichern, einspielen und prüfen, was die App gerade tut.') + `<details class="glas stp-k2 diag"><summary>${AS.i('waveform')}Diagnose: Neuzeichnen<span class="mini">${zp.length ? zp.filter(z => z[2] === 'neu').length + ' von ' + zp.length + ' neu gezeichnet' : 'noch nichts'}</span></summary>
+      <p class="mini">Zeigt, wann die aktuelle Seite wegen Daten neu gezeichnet wurde. Zuckt eine Seite, mach hiervon einen Screenshot.</p>
+      ${zp.map(z => `<div class="st-zeile"><span class="l">${z[0]} · ${AS.esc(z[1])}</span><span class="mini">${z[2]}</span></div>`).join('') || ''}</details><div class="glas stp-k2">
       <div class="st-zeile"><span class="l">Sicherung herunterladen</span><button class="btn klein" data-aktion="export">${AS.i('download-simple')}Export</button></div>
       <div class="st-zeile"><span class="l">Sicherung einspielen</span><label class="btn klein">${AS.i('upload-simple')}Import<input type="file" accept="application/json" data-aktion="import" hidden></label></div>
       <div class="st-zeile"><span class="l">Archiv</span><span class="mini">Einträge werden nach 90 Tagen gelöscht</span></div>

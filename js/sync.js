@@ -120,7 +120,13 @@
         if (r.geloescht) delete st.basis.pfade[r.pfad]; else st.basis.pfade[r.pfad] = fp(wertText);
         if (!st.basis.seit || r.geaendert_am > st.basis.seit) st.basis.seit = r.geaendert_am;
       });
-      if (aenderungen.length) S.vonAussen(d => aenderungen.sort((a, b) => (a[0].endsWith('/#') ? 1 : 0) - (b[0].endsWith('/#') ? 1 : 0)).forEach(([p, w, g]) => anwenden(d, p, w, g)));
+      if (aenderungen.length) {
+        S.vonAussen(d => aenderungen.sort((a, b) => (a[0].endsWith('/#') ? 1 : 0) - (b[0].endsWith('/#') ? 1 : 0)).forEach(([p, w, g]) => anwenden(d, p, w, g)));
+        // Was gerade vom Konto kam, gilt als abgeglichen, auch wenn die App beim Übernehmen Standardwerte ergänzt hat.
+        // Sonst schicken sich zwei Geräte (z. B. mit unterschiedlicher App-Version) dieselbe Einstellung endlos hin und her.
+        const nachher = zerlegen(S.d);
+        aenderungen.forEach(([p, , g]) => { if (g || !(p in nachher)) delete st.basis.pfade[p]; else st.basis.pfade[p] = fp(nachher[p]); });
+      }
       // 2. Eigene Änderungen hochladen
       const jetzt = zerlegen(S.d), hoch = [];
       for (const [p, w] of Object.entries(jetzt)) if (st.basis.pfade[p] !== fp(w)) hoch.push({ user_id: st.nutzer.id, pfad: p, wert: JSON.parse(w), geloescht: false, geraet: st.geraet });

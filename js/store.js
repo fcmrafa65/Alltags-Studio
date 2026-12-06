@@ -163,7 +163,7 @@ window.AS = window.AS || {};
       if (store.sync) store.sync(bereich);
     },
     /* Änderungen von außen (Sync): speichern und neu zeichnen, ohne wieder hochzuladen */
-    vonAussen(fn) { fn(daten); if (AS.getraenkeUmrechnen) AS.getraenkeUmrechnen(daten); daten = mischen(STANDARD(), daten); schreiben(daten); store.melden('alles'); },
+    vonAussen(fn) { const vorher = JSON.stringify(daten); fn(daten); if (AS.getraenkeUmrechnen) AS.getraenkeUmrechnen(daten); daten = mischen(STANDARD(), daten); if (JSON.stringify(daten) === vorher) return; schreiben(daten); store.melden('alles'); },
     an(bereich, fn) { (hoerer[bereich] = hoerer[bereich] || []).push(fn); },
     melden(bereich) {
       (hoerer[bereich] || []).forEach(f => f());
