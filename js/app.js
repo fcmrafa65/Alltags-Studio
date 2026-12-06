@@ -6,6 +6,13 @@
 
   function seite(id) { return AS.seiten[id] || AS.platzhalter(id); }
 
+  /* Eingangs-Animationen (Karten gleiten rein, Balken füllen sich) nur beim Öffnen einer Seite.
+     Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */
+  const EINTRITT = new Set(['rein', 'ta-rein', 'auf', 'auffaechern', 'aufspringen', 'w3-auf', 'wachsen', 'balken', 'fuellen', 'zfuellen', 'md-fuellen', 'donut', 'zeichnen', 'landen', 'hoch', 'bearb-ein']);
+  AS.eintrittBeenden = el => { if (!el || !el.getAnimations) return; try { el.getAnimations({ subtree: true }).forEach(a => { if (EINTRITT.has(a.animationName)) { try { a.finish(); } catch (e) { } } }); } catch (e) { } };
+  function stillNeu() { const main = document.getElementById('haupt'); seite(aktiv).render(main); AS.eintrittBeenden(main); }
+  AS.stillNeu = stillNeu;
+
   function rahmen() {
     const leiste = document.getElementById('leiste');
     leiste.innerHTML = AS.seitenleiste(aktiv) + AS.tableiste(aktiv);
@@ -22,7 +29,7 @@
     const zeichnen = () => seite(id).render(main);
     const vt = wechsel && AS.seitenUebergang ? AS.seitenUebergang(main, zeichnen) : false;
     const tiefe = !vt && wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
-    if (!vt) zeichnen();
+    if (!vt) { zeichnen(); if (!wechsel) AS.eintrittBeenden(main); }
     if (wechsel) {
       if (vt) { } else if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
       window.scrollTo(0, 0);
@@ -52,15 +59,15 @@
   /* Neu zeichnen, wenn sich Daten ändern */
   S.an('alles', () => {});
   ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'profil', 'alles'].forEach(b => S.an(b, () => {
-    if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) p.render(document.getElementById('haupt')); }
+    if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) stillNeu(); }
   }));
   S.an('alles', () => { /* nach Import oder Zurücksetzen */ });
   const altMelden = S.melden;
-  S.melden = function (b) { altMelden(b); if (/-still$/.test(b) && b !== 'widgets-still') rahmen(); if (b === 'alles') { if (AS.aussehenAnwenden) AS.aussehenAnwenden(); rahmen(); seite(aktiv).render(document.getElementById('haupt')); } };
+  S.melden = function (b) { altMelden(b); if (/-still$/.test(b) && b !== 'widgets-still') rahmen(); if (b === 'alles') { if (AS.aussehenAnwenden) AS.aussehenAnwenden(); rahmen(); stillNeu(); } };
 
   /* Gerätewechsel (z. B. Tablet drehen): eigene Anordnung laden */
   let geraet = AS.geraet();
-  addEventListener('resize', () => { const g = AS.geraet(); if (g !== geraet) { geraet = g; if (aktiv === 'heute') seite('heute').render(document.getElementById('haupt')); } });
+  addEventListener('resize', () => { const g = AS.geraet(); if (g !== geraet) { geraet = g; if (aktiv === 'heute') stillNeu(); } });
 
   /* Uhr: Heute alle 60 Sekunden aktualisieren, um Mitternacht neu laden */
   let tag = AS.zeit.heute();

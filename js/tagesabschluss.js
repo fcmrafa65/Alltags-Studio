@@ -48,8 +48,14 @@
     const raster = main && main.querySelector('#raster');
     const alt = main && main.querySelector('#tagesabschluss');
     if (!raster || raster.classList.contains('bearbeiten') || AS.aktiveSeite !== 'heute' || !soll()) { if (alt) alt.remove(); return; }
-    if (alt) { if (!alt.contains(document.activeElement)) alt.outerHTML = karte(); return; }
-    raster.insertAdjacentHTML('afterbegin', karte());
+    if (alt) {
+      // Nur austauschen, wenn sich wirklich etwas geändert hat, und dann ohne Eingangs-Animation
+      if (alt.contains(document.activeElement)) return;
+      const neu = karte(); if (alt.dataset.html === neu) return;
+      alt.outerHTML = neu; const k = document.getElementById('tagesabschluss'); if (k) { k.dataset.html = neu; k.style.animation = 'none'; }
+      return;
+    }
+    const neu = karte(); raster.insertAdjacentHTML('afterbegin', neu); const k = document.getElementById('tagesabschluss'); if (k) k.dataset.html = neu;
   }
   function weg(animiert) {
     const k = document.getElementById('tagesabschluss'); if (!k) return;
