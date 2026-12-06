@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.26
+
+- **Nox setzt um:** neue Werkzeuge zum Anlegen, Ändern, Verschieben, Abhaken und Löschen von Terminen und Aufgaben, dazu Ideen, Journal-Satz und Geburtstage. Mit „suchen“ findet er alles, auch weit in der Zukunft. Er bekommt die Ergebnisse seiner Werkzeuge zurück und arbeitet in mehreren Schritten (bis zu sechs Runden). Klare Befehle führt er direkt aus, mit „Rückgängig“.
+- **Wie selbstständig:** Studio → Gehirn von Nox: „Fragt vorher“, „Nur bei Unklarem“ (Standard) oder „Macht einfach“.
+- **Chat wie mit einem Menschen:** Getippt im Nox-Fenster antwortet er ausführlich, gesprochen kurz. Der Verlauf bleibt erhalten (auch nach Neuladen), das Fenster lässt sich vergrößern, „Neues Gespräch“ leert ihn. Das Tageslimit steigt von 30 auf 200, das Guthaben passt auf die Kosten auf.
+- **Nox-Protokoll:** Studio → Gehirn von Nox zeigt, was Nox verstanden und getan hat.
+- **Wiederkehrende Termine:** täglich, wöchentlich mit Wochentagen, alle zwei Wochen, monatlich, jährlich, optional mit Enddatum. Einzelne Tage einer Serie lassen sich entfernen. Erinnerungen per Push gelten auch für Serien (Edge Function `erinnern`).
+- **Gesehen:** Die Zähler an Kalender, Aufgaben und Geburtstagen zeigen nur Neues seit dem letzten Ansehen. Rechtsklick oder langer Druck markiert als gelesen. Auch am App-Symbol und in der Handy-Leiste.
+
 ## Neu in v0.25
 
 - **Glas-Icons:** Die Symbole in Seitenleiste, Handy-Leiste, Mehr-Blatt, Studio und in den Kartenüberschriften stecken in glänzenden Glaskörpern in der Farbe ihrer Seite.

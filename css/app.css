@@ -2135,3 +2135,31 @@ html.raum.faehrt .wn-szene{scale:1.09;filter:blur(4px) brightness(.8)}
 .stu-it span.gi{flex:none;display:inline-grid;flex-direction:initial;gap:0}
 span.gi{flex:none!important}html.glas-icons span.gi{display:inline-grid!important;padding:0!important;text-decoration:none!important}
 .diag summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}.diag summary .mini{margin-left:auto;font-weight:500}.diag[open] summary{margin-bottom:8px}
+
+/* ===== v0.26: Nox als Gesprächspartner ===== */
+.nv{white-space:pre-wrap;overflow-wrap:anywhere}
+#nox-panel header .rund{width:34px;height:34px}
+#nox-panel.gross{width:min(720px,calc(100vw - 32px));max-height:min(860px,calc(100vh - 40px))}
+#nox-panel.gross .nv{max-width:78%;font-size:14.5px}
+.nv.nv-aktionen{align-self:stretch;max-width:100%;padding:0;display:flex;flex-direction:column;gap:6px;background:none}
+.nv-aktion{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;font-size:13px;text-align:left;background:color-mix(in srgb,#38C98A 14%,rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px color-mix(in srgb,#38C98A 35%,transparent);color:var(--text);transition:transform .14s ease-out,background .2s;touch-action:manipulation}
+.nv-aktion svg{width:16px;height:16px;color:#5CE1A0;flex:none}
+.nv-aktion span{flex:1;min-width:0}
+.nv-aktion:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.nv-aktion:hover{background:color-mix(in srgb,#38C98A 22%,rgba(255,255,255,.06))}}
+.nv.nv-notiz{align-self:center;font-size:12px;color:var(--text3);background:none;padding:2px 8px}
+@media (max-width:760px){#nox-panel.gross{left:8px;right:8px;width:auto;max-height:calc(100vh - 180px - var(--safe-b))}}
+.wdh-feld .wdh-mehr{display:none;margin-top:10px;gap:10px;flex-direction:column}
+.wdh-feld[data-wdh-art="woechentlich"] .wdh-mehr,.wdh-feld[data-wdh-art="zweiwoechentlich"] .wdh-mehr{display:flex}
+.wdh-feld[data-wdh-art="taeglich"] .wdh-mehr,.wdh-feld[data-wdh-art="monatlich"] .wdh-mehr,.wdh-feld[data-wdh-art="jaehrlich"] .wdh-mehr{display:flex}
+.wdh-feld[data-wdh-art="taeglich"] .wdh-tage,.wdh-feld[data-wdh-art="monatlich"] .wdh-tage,.wdh-feld[data-wdh-art="jaehrlich"] .wdh-tage{display:none}
+.wdh-arten{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px}.wdh-arten button{padding:8px 10px;border-radius:12px;align-items:center}.wdh-arten button b{font-size:13px;font-weight:600;white-space:nowrap}
+.wdh-hinweis{display:flex;align-items:center;gap:6px;margin:-4px 0 10px}
+.wdh-hinweis svg{width:14px;height:14px}
+.pk-e{padding:12px 0;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:6px}
+.pk-k{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pk-k b{font-size:13.5px;font-weight:600}
+.pk-s{display:flex;gap:8px;font-size:12.5px;color:var(--text2);align-items:baseline}
+.pk-s code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--text);flex:none}
+.pk-a{font-size:12.5px;color:var(--text);opacity:.85}
+.tabs button{position:relative}.tab-badge{background:var(--akzent);color:#fff;font-weight:700;text-align:center;box-shadow:0 0 10px color-mix(in srgb,var(--akzent) 60%,transparent);position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;font-size:10.5px;line-height:17px;border-radius:99px;margin:0!important}

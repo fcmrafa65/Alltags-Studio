@@ -26,8 +26,9 @@ window.AS = window.AS || {};
       weihnachten: { modus: 'auto', akzent: 'gold', ausschnitt: 'baum' }, // auto: 1. Dezember bis 6. Januar
       begruessungAm: '',
       wetter: null, // { lat, lon, ort }
-      claude: { key: '', modell: 'claude-haiku-5-5', limit: 30, zaehler: { datum: '', anzahl: 0 } },
+      claude: { key: '', modell: 'claude-haiku-5-5', limit: 200, zaehler: { datum: '', anzahl: 0 } },
       gehirn: 'auto', openaiModell: 'gpt-4o-mini', // auto = Claude, wenn Schlüssel da, sonst OpenAI
+      gesehen: {},   // je Seite die Kennungen, die du schon gesehen hast (für die Zähler)
       budget: { limit: 5, monat: '', claude: 0, stimme: 0 }, // alt (bis v0.23), nur noch zum Umziehen
       guthaben: { claude: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 }, openai: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 } }, // aufgeladenes Guthaben je Anbieter
       figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },

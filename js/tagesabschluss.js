@@ -13,8 +13,9 @@
     const heute = Z.heute(), morgen = Z.plusTage(heute, 1);
     const erledigt = S.d.aufgaben.filter(a => a.erledigt && a.erledigtAm && String(a.erledigtAm).slice(0, 10) === heute);
     const offen = S.d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute)));
-    const termine = S.d.termine.filter(t => t.datum === heute || (t.bis && t.datum < heute && t.bis >= heute));
-    const morgenT = S.d.termine.filter(t => t.datum === morgen || (t.bis && t.datum < morgen && t.bis >= morgen)).sort((a, b) => (a.start || '00:00').localeCompare(b.start || '00:00'));
+    const W = iso => AS.wiederholTermine ? AS.wiederholTermine(iso) : [];
+    const termine = S.d.termine.filter(t => t.datum === heute || (t.bis && t.datum < heute && t.bis >= heute)).concat(W(heute));
+    const morgenT = S.d.termine.concat(W(morgen)).filter(t => t.datum === morgen || (t.bis && t.datum < morgen && t.bis >= morgen)).sort((a, b) => (a.start || '00:00').localeCompare(b.start || '00:00'));
     const satz = ((S.d.journal || {})[heute] || {}).satz || '';
     return { heute, morgen, erledigt, offen, termine, morgenT, satz };
   }

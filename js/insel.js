@@ -15,7 +15,7 @@
   function berechnen() {
     if (spricht) return { art: 'spricht', titel: 'Nox spricht', text: sprichtText };
     const heute = Z.heute(), j = jetztMin();
-    const liste = S.d.termine.filter(t => t.datum === heute && t.start).map(t => ({ t, a: min(t.start), e: t.ende ? min(t.ende) : min(t.start) + 60 })).sort((x, y) => x.a - y.a);
+    const liste = S.d.termine.concat(AS.wiederholTermine ? AS.wiederholTermine(heute) : []).filter(t => t.datum === heute && t.start).map(t => ({ t, a: min(t.start), e: t.ende ? min(t.ende) : min(t.start) + 60 })).sort((x, y) => x.a - y.a);
     const lauf = liste.find(x => x.a <= j && j < x.e);
     if (lauf) return { art: 'laeuft', t: lauf.t, rest: lauf.e - j, anteil: (j - lauf.a) / (lauf.e - lauf.a), titel: lauf.t.titel };
     const bald = liste.find(x => x.a > j && x.a - j <= BALD);

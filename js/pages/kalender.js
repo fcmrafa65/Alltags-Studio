@@ -16,7 +16,7 @@
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const FEDER = 'cubic-bezier(.2,.9,.25,1.12)', WEICH = 'cubic-bezier(.3,.8,.2,1)';
   function termineAm(iso) {
-    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.sportTermine ? AS.sportTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []);
+    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.sportTermine ? AS.sportTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
     return S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(extra.filter(t => !String(t.id).startsWith('v-b-'))).filter(t => !st.aus.has(t.kat))
       .sort((a, b) => (a.start ? min(a.start) : -1) - (b.start ? min(b.start) : -1));
   }
@@ -369,7 +369,7 @@
     const mw = AS.$('#mw', st.main); if (!mw) return;
     let zug = null;
     mw.onpointerdown = e => {
-      const eb = e.target.closest('.eb:not(.geist)'); if (!eb || e.button > 0 || (eb.dataset.tid || '').startsWith('v-')) return;
+      const eb = e.target.closest('.eb:not(.geist)'); if (!eb || e.button > 0 || (eb.dataset.tid || '').startsWith('v-') || (eb.dataset.tid || '').includes('~')) return;
       zug = { eb, x: e.clientX, y: e.clientY, aktiv: false, id: eb.dataset.tid };
     };
     mw.onpointermove = e => {
@@ -417,8 +417,8 @@
     za.onpointerdown = e => {
       const zb = e.target.closest('.zb'); if (!zb) return;
       if (zb.dataset.tid.startsWith('v-')) { location.hash = AS.virtuellZiel(zb.dataset.tid); return; }
-      const t = S.d.termine.find(x => x.id === zb.dataset.tid);
-      zug = { zb, t, art: e.target.classList.contains('griff') ? 'dauer' : 'zug', y: e.clientY, a: min(t.start), e: t.ende ? min(t.ende) : min(t.start) + 60, aktiv: false, letzt: null };
+      const t = AS.terminBasis(zb.dataset.tid); if (!t) return;
+      zug = { zb, t, tag: AS.istVorkommen(zb.dataset.tid) ? zb.dataset.tid.split('~')[1] : null, art: e.target.classList.contains('griff') ? 'dauer' : 'zug', y: e.clientY, a: min(t.start), e: t.ende ? min(t.ende) : min(t.start) + 60, aktiv: false, letzt: null };
     };
     za.onpointermove = e => {
       if (!zug) return;
@@ -435,7 +435,7 @@
     };
     za.onpointerup = za.onpointercancel = () => {
       if (!zug) return; const z = zug; zug = null;
-      if (!z.aktiv) { terminFenster(z.t); return; }
+      if (!z.aktiv) { terminFenster(z.t, z.tag); return; }
       z.zb.classList.remove('hebt');
       if (z.neu) { S.aendern(d => { const t = d.termine.find(x => x.id === z.t.id); t.start = hm(z.neu[0]); t.ende = hm(Math.min(z.neu[1], 23 * 60 + 59)); }, 'termine-still'); AS.ton('erledigt'); nurInhalt('still'); }
     };
@@ -469,7 +469,7 @@
     S.aendern(d => { d.tagLabels = (d.tagLabels || []).filter(x => !(x.von === l.von && !x.bis && !l.bis)); d.tagLabels.push({ id: S.id(), von: l.von, bis: l.bis || '', art: l.art, text: l.text || '' }); }, 'termine-still');
     if (st.main && location.hash.startsWith('#/kalender')) nurInhalt('still');
   };
-  function terminFenster(t) {
+  function terminFenster(t, amTag) {
     const neu = !t;
     t = t ? { ...t } : { titel: '', datum: st.datum, start: '', ende: '', kat: S.d.kategorien[0].id, icon: null };
     const katHtml = () => S.d.kategorien.map(k => `<button class="chip ${k.id === t.kat ? 'an' : ''}" data-kat="${k.id}" style="--k:${k.farbe}"><i></i>${AS.esc(k.name)}</button>`).join('') + `<button class="chip" data-k="neue-kat">${AS.i('plus')}Neue Kategorie</button>`;
@@ -477,11 +477,13 @@
       <div class="feld"><label>Was?</label><input id="t-titel" value="${AS.esc(t.titel)}" maxlength="80" placeholder="z. B. Zahnarzt"></div>
       <div class="zeile"><div class="feld"><label>Datum</label><input id="t-datum" type="date" value="${t.datum}"></div><div class="feld"><label>Von</label><input id="t-start" type="time" value="${t.start || ''}"></div><div class="feld"><label>Bis</label><input id="t-ende" type="time" value="${t.ende || ''}"></div></div>
       <div class="feld"><label>Mehrere Tage? Letzter Tag <span class="mini">· leer lassen, wenn nur ein Tag</span></label><input id="t-bis" type="date" value="${t.bis || ''}"></div>
+      ${AS.wdhFeld ? AS.wdhFeld(t.wdh, t.datum) : ''}${amTag ? `<p class="mini wdh-hinweis">${AS.i('arrows-clockwise')}Teil einer Serie (${AS.esc(AS.wdhText(t.wdh))}). Änderungen gelten für alle Termine der Serie.</p>` : ''}
       <div class="feld"><label>Kategorie</label><div class="chips" id="t-kats">${katHtml()}</div><div id="t-neukat"></div></div>
       <div class="feld"><label>Symbol <span class="mini">· sonst das der Kategorie</span></label><div class="symbole" id="t-sym">${SYMBOLE.map(s => `<button class="${t.icon === s ? 'an' : ''}" data-sym="${s}" title="${s}">${AS.i(s)}</button>`).join('')}</div></div>
-      <div class="fuss">${neu ? '' : `<button class="btn rot" id="t-weg">${AS.i('trash')}Löschen</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="t-ok">${AS.i('check')}Speichern</button></div>`,
+      <div class="fuss">${neu ? '' : amTag ? `<button class="btn rot" id="t-weg-tag">${AS.i('trash')}Nur ${Z.kurz(amTag)} löschen</button><button class="btn rot" id="t-weg">Serie löschen</button>` : `<button class="btn rot" id="t-weg">${AS.i('trash')}${t.wdh ? 'Serie löschen' : 'Löschen'}</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="t-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
         el.style.width = 'min(600px,100%)';
+        if (AS.wdhBinden) AS.wdhBinden(el);
         el.onclick = e => {
           const k = e.target.closest('[data-kat]'); if (k) { t.kat = k.dataset.kat; AS.$$('[data-kat]', el).forEach(x => x.classList.toggle('an', x === k)); AS.ton('klick'); }
           const s = e.target.closest('[data-sym]'); if (s) { t.icon = t.icon === s.dataset.sym ? null : s.dataset.sym; AS.$$('[data-sym]', el).forEach(x => x.classList.toggle('an', x.dataset.sym === t.icon)); AS.ton('klick'); }
@@ -492,11 +494,16 @@
           t.datum = AS.$('#t-datum', el).value || st.datum; t.start = AS.$('#t-start', el).value; t.ende = AS.$('#t-ende', el).value;
           if (t.start && t.ende && t.ende < t.start) t.ende = '';
           const bis = AS.$('#t-bis', el).value; if (bis && bis > t.datum) t.bis = bis; else delete t.bis;
-          S.aendern(d => { if (neu) d.termine.push({ id: S.id(), ...t }); else Object.assign(d.termine.find(x => x.id === t.id), t); }, 'termine-still');
+          const w = AS.wdhLesen ? AS.wdhLesen(el, t.datum) : null;
+          if (w) { if (t.wdh && t.wdh.aus) w.aus = t.wdh.aus.filter(x => x > t.datum); t.wdh = w; delete t.bis; if (neu) t.datum = AS.wdhStart(t.datum, w); } else delete t.wdh;
+          S.aendern(d => { if (neu) d.termine.push({ id: S.id(), ...t }); else { const z = d.termine.find(x => x.id === t.id); Object.keys(z).forEach(x => { if (!(x in t)) delete z[x]; }); Object.assign(z, t); } }, 'termine-still');
           st.datum = t.datum; AS.ton('erledigt'); zu(); nurInhalt('still');
         };
         AS.$('#t-ok', el).onclick = ok;
         AS.$('#t-titel', el).onkeydown = e => { if (e.key === 'Enter') ok(); };
+        const wegTag = AS.$('#t-weg-tag', el);
+        if (wegTag) wegTag.onclick = () => { zu(); S.aendern(d => { const z = d.termine.find(x => x.id === t.id); z.wdh.aus = [...new Set([...(z.wdh.aus || []), amTag])]; }, 'termine-still'); nurInhalt('still'); AS.ton('zu');
+          AS.hinweis('Termin am ' + Z.kurz(amTag) + ' entfernt', 'Rückgängig', () => { S.aendern(d => { const z = d.termine.find(x => x.id === t.id); z.wdh.aus = (z.wdh.aus || []).filter(x => x !== amTag); }, 'termine-still'); nurInhalt('still'); }); };
         const weg = AS.$('#t-weg', el);
         if (weg) weg.onclick = () => {
           const alt = S.d.termine.find(x => x.id === t.id); zu();
@@ -556,7 +563,7 @@
     }
     const tid = b.closest('[data-tid]');
     if (tid && tid.dataset.tid.startsWith('v-')) { location.hash = AS.virtuellZiel(tid.dataset.tid); return; }
-    if (tid && !b.closest('.zb')) { terminFenster(S.d.termine.find(x => x.id === tid.dataset.tid)); return; }
+    if (tid && !b.closest('.zb')) { const id = tid.dataset.tid; terminFenster(AS.terminBasis(id), AS.istVorkommen(id) ? id.split('~')[1] : null); return; }
     const jm = b.closest('[data-monat]');
     if (jm) { const j = +st.datum.slice(0, 4), m = +jm.dataset.monat; st.datum = (j === +Z.heute().slice(0, 4) && m === new Date().getMonth()) ? Z.heute() : Z.iso(new Date(j, m, 1)); zoom(jm, 'monat'); return; }
     const wt = b.closest('.wo-t'); if (wt) { zuTag(wt.dataset.tag); return; }

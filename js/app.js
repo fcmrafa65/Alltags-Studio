@@ -26,6 +26,8 @@
   AS.stillNeu = stillNeu;
 
   function rahmen() {
+    // Was auf der offenen Seite neu dazukommt, siehst du ja gerade: gleich als gesehen merken
+    if (AS.alsGesehen && !document.hidden && aktiv) AS.alsGesehen(aktiv);
     const leiste = document.getElementById('leiste');
     leiste.innerHTML = AS.seitenleiste(aktiv) + AS.tableiste(aktiv);
   }
@@ -42,6 +44,8 @@
     const vt = wechsel && AS.seitenUebergang ? AS.seitenUebergang(main, zeichnen) : false;
     const tiefe = !vt && wechsel && AS.seitenWechsel ? AS.seitenWechsel(main) : null;
     if (!vt) { zeichnen(); if (!wechsel) AS.eintrittBeenden(main); }
+    // Zähler: Seite angesehen
+    if (AS.alsGesehen) setTimeout(() => { if (aktiv === id && !document.hidden) AS.alsGesehen(id); }, 1200);
     if (wechsel) {
       if (vt) { } else if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
       window.scrollTo(0, 0);

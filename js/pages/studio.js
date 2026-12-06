@@ -520,6 +520,9 @@
       ${kiFeld('claude', 'Claude-Schlüssel (Anthropic Console, optional)', 'sk-ant-…')}
       <div class="zeile"><div class="feld"><label>Modell</label><input data-feld="modell" value="${AS.esc(c.modell)}"></div><div class="feld"><label>Anfragen pro Tag</label><input data-feld="limit" type="number" min="1" max="500" value="${c.limit}"></div></div>
       <p class="mini" style="margin:0">Das Tageslimit schützt vor Ausreißern. Das Geld zählt das Guthaben darunter.</p></div>
+      <div class="glas stp-k2"><h3>${AS.i('check-circle')}Wie selbstständig ist Nox?</h3>
+        <div class="seg-wahl">${[['immer', 'Fragt vorher', 'neue Einträge als Karten, ändern erst nach deinem Ja'], ['unklar', 'Nur bei Unklarem', 'klare Befehle sofort, mit Rückgängig'], ['nie', 'Macht einfach', 'setzt alles direkt um']].map(([id, n, i]) => `<button class="${(e.noxFragt || 'unklar') === id ? 'an' : ''}" data-noxfragt="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
+      ${noxProtokollKarte()}
       <div class="glas stp-k2 gh-karte"><h3>${AS.i('battery-medium')}Guthaben</h3>
         <p class="mini" style="margin:0 0 14px">Trag den Stand aus deiner Anthropic- bzw. OpenAI-Konsole ein. Ab dann zählt die App jede Anfrage mit den echten Kosten mit, auf allen Geräten zusammen. Ist ein Topf leer, nimmt Nox den anderen.</p>
         ${['claude', 'openai'].map(ghZeile).join('')}${AS.ki.hat('elevenlabs') ? ghZeileEl() : ''}
@@ -527,6 +530,17 @@
   }
   function ghNeu() { if (!st.main) return; AS.$$('.gh-z', st.main).forEach(z => { if (!z.contains(document.activeElement) || z.dataset.gh === 'elevenlabs') z.outerHTML = z.dataset.gh === 'elevenlabs' ? ghZeileEl() : ghZeile(z.dataset.gh); }); }
   if (AS.guthaben) AS.guthaben.an(() => { if (st.bereich === 'claude') ghNeu(); });
+  function noxProtokollKarte() {
+    const l = (AS.noxProtokoll ? AS.noxProtokoll.lesen() : []).slice(-10).reverse();
+    const zeit = iso => new Date(iso).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<details class="glas stp-k2 diag nox-pk"><summary>${AS.i('waveform')}Nox-Protokoll<span class="mini">${l.length ? 'letzte ' + l.length + ' Anfragen' : 'noch leer'}</span></summary>
+      <p class="mini">Was Nox verstanden und getan hat. Hilft, wenn etwas nicht so umgesetzt wurde, wie du wolltest.</p>
+      ${l.map(p => `<div class="pk-e"><div class="pk-k"><b>„${AS.esc(p.text)}“</b><span class="mini">${zeit(p.am)} · ${p.gehirn === 'openai' ? 'OpenAI' : 'Claude'}</span></div>
+        ${(p.schritte || []).map(x => `<div class="pk-s"><code>${AS.esc(x.werkzeug)}</code><span>${AS.esc(String(x.ergebnis).split('\n')[0].slice(0, 140))}</span></div>`).join('')}
+        ${(p.sonstige || []).length ? `<div class="pk-s"><code>${AS.esc(p.sonstige.join(', '))}</code><span>Vorschlag oder Ansicht</span></div>` : ''}
+        <div class="pk-a">${p.fehler ? 'Fehler: ' + AS.esc(String(p.fehler)) : AS.esc(String(p.antwort || '').slice(0, 220))}</div></div>`).join('')}
+      ${l.length ? '<button class="btn klein" data-pk-leeren>Protokoll leeren</button>' : ''}</details>`;
+  }
   function ghZeileEl() {
     const G = AS.guthaben; if (!G) return '';
     const t = G.stand('elevenlabs'), reset = t.reset ? new Date(t.reset).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) : '';
@@ -568,6 +582,8 @@
     const lk = t.closest('[data-look]'); if (lk) return lookWechseln(lk.dataset.look, lk);
     const ak = t.closest('[data-akz]'); if (ak) { speichern(d => d.aussehen.akzent = ak.dataset.akz); AS.aussehenAnwenden(); AS.$$('[data-akz]', st.main).forEach(x => x.classList.toggle('an', x === ak)); AS.ton('klick'); const m = AS.$('.mapp-btn', st.main); if (m && tempo() === 1) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 360, easing: FEDER }); return; }
     const sk = t.closest('[data-schrift]'); if (sk) { speichern(d => d.aussehen.schrift = sk.dataset.schrift); AS.aussehenAnwenden(); AS.$$('[data-schrift]', st.main).forEach(x => x.classList.toggle('an', x === sk)); AS.ton('klick'); const k = AS.$('.mapp-kopf b', st.main); if (k && tempo() === 1) k.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: WEICH }); return; }
+    const nf = t.closest('[data-noxfragt]'); if (nf) { S.aendern(d => d.einstellungen.noxFragt = nf.dataset.noxfragt, 'still'); AS.$$('[data-noxfragt]', st.main).forEach(b => b.classList.toggle('an', b === nf)); AS.ton('klick'); return true; }
+    if (t.closest('[data-pk-leeren]')) { AS.noxProtokoll.leeren(); const k = AS.$('.nox-pk', st.main); if (k) k.outerHTML = noxProtokollKarte(); AS.ton('zu'); return true; }
     if (t.closest('[data-gh-el]')) { AS.ton('klick'); AS.guthaben.elLaden().then(ghNeu); return true; }
     const ghw = t.closest('[data-gh-w] button'); if (ghw) { AS.$$('button', ghw.parentNode).forEach(b => b.classList.toggle('an', b === ghw)); AS.ton('klick'); return true; }
     const ghs = t.closest('[data-gh-setzen]'); if (ghs) { const a = ghs.dataset.ghSetzen, z = ghs.closest('.gh-z'), w = AS.$('[data-gh-w] .an', z); AS.guthaben.setzen(a, +String(AS.$('[data-gh-betrag]', z).value).replace(',', '.'), w ? w.dataset.wert : '€'); AS.ton('erledigt'); AS.hinweis && AS.hinweis('Guthaben übernommen, ab jetzt zählt die App mit.'); ghNeu(); return true; }

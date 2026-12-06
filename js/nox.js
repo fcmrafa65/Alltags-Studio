@@ -25,7 +25,7 @@
     document.body.appendChild(el);
     const mini = document.createElement('button'); mini.id = 'nox-mini'; mini.className = 'glas'; mini.title = 'Nox zurückholen'; mini.innerHTML = `<img src="${AS.pose('01')}" alt="">`; mini.hidden = true; document.body.appendChild(mini);
     const pn = document.createElement('div'); pn.id = 'nox-panel'; pn.className = 'glas'; pn.hidden = true;
-    pn.innerHTML = `<header><b class="disp">Nox</b><span class="nox-status" id="nox-status">bereit</span><button class="rund" data-nox="zu" title="Schließen">${AS.i('x')}</button></header>
+    pn.innerHTML = `<header><b class="disp">Nox</b><span class="nox-status" id="nox-status">bereit</span><button class="rund" data-nox="neu" title="Neues Gespräch">${AS.i('arrow-counter-clockwise')}</button><button class="rund" data-nox="gross" title="Größer">${AS.i('arrows-out-simple')}</button><button class="rund" data-nox="zu" title="Schließen">${AS.i('x')}</button></header>
       <div class="nox-verlauf" id="nox-verlauf"></div><div class="nox-karten" id="nox-karten"></div>
       <form class="nox-ein" id="nox-ein"><span class="nox-mik-blasen" aria-hidden="true"><i></i><i></i><i></i><i></i></span><button type="button" class="rund nox-mik" data-nox="hoeren" title="Sprechen">${AS.i('microphone')}</button><input id="nox-text" placeholder="Schreib oder sprich mit Nox" autocomplete="off"><button class="rund" title="Senden">${AS.i('paper-plane-right')}</button></form>`;
     document.body.appendChild(pn);
@@ -34,7 +34,7 @@
     Object.assign(st, { el, img: AS.$('.nox-img', el), blase: AS.$('.nox-blase', el), panel: pn, mini });
     pose('sitzt'); sichtbarkeit();
     el.addEventListener('click', klick); pn.addEventListener('click', klick); mini.addEventListener('click', () => zeigen());
-    AS.$('#nox-ein', pn).addEventListener('submit', e => { e.preventDefault(); const i = AS.$('#nox-text', pn), t = i.value.trim(); if (!t) return; i.value = ''; verarbeiten(t); });
+    AS.$('#nox-ein', pn).addEventListener('submit', e => { e.preventDefault(); const i = AS.$('#nox-text', pn), t = i.value.trim(); if (!t) return; i.value = ''; i.style.height = ''; verarbeiten(t, 'text'); });
     ziehen();
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, aktiv, { passive: true }));
     setInterval(ruhe, 30000);
@@ -78,6 +78,18 @@
     const v = AS.$('#nox-verlauf', st.panel); if (!v) return;
     const m = document.createElement('div'); m.className = 'nv nv-' + wer; m.textContent = text; v.appendChild(m); v.scrollTop = v.scrollHeight;
     if (tempo() === 1) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: WEICH });
+  }
+  /* Gespräch aus dem Speicher wieder anzeigen (auch nach Neuladen und auf anderen Geräten) */
+  function verlaufLaden() {
+    const l = N().verlauf.filter(v => v.r === 'user' || v.r === 'assistant').slice(-16);
+    if (!l.length) { verlauf('nox', `Hey ${name()}! Schreib oder sprich einfach mit mir, wie mit einem Freund. Ich kann Termine und Aufgaben eintragen, verschieben, abhaken und löschen, Serien wie „jeden Montag Training“ anlegen, suchen und dich beraten.`); return; }
+    const v = AS.$('#nox-verlauf', st.panel);
+    l.forEach(x => {
+      const teile = String(x.t).split('\n[Erledigt: '), text = teile[0];
+      if (text && text !== 'Okay.') { const m = document.createElement('div'); m.className = 'nv nv-' + (x.r === 'user' ? 'du' : 'nox'); m.textContent = text; v.appendChild(m); }
+      if (teile[1]) { const a = teile[1].replace(/\]$/, '').split('; ').map(t => ({ aktion: t })); aktionenZeigen(a, true); }
+    });
+    v.scrollTop = v.scrollHeight;
   }
   function status(t) { const s = AS.$('#nox-status', st.panel); if (s) s.textContent = t; }
 
@@ -141,7 +153,8 @@
   function panelAuf() {
     if (st.offen) return; st.offen = true; st.panel.hidden = false; posieren('steht'); blaseZu();
     if (tempo() === 1) st.panel.animate([{ opacity: 0, transform: 'translateY(20px) scale(.94)', transformOrigin: '100% 100%' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
-    if (!AS.$('#nox-verlauf', st.panel).children.length) verlauf('nox', `Hey ${name()}! Sag oder schreib mir einfach, was du brauchst. Zum Beispiel: „Trag mir Donnerstag 18 Uhr Training ein“ oder „Was steht heute an?“`);
+    st.panel.classList.toggle('gross', !!N().panelGross);
+    if (!AS.$('#nox-verlauf', st.panel).children.length) verlaufLaden();
     if (AS.geraet() !== 'handy') setTimeout(() => AS.$('#nox-text', st.panel).focus(), 80);
   }
   function panelZu() {
@@ -152,9 +165,12 @@
   }
   function panelUmschalten() { st.offen ? panelZu() : panelAuf(); AS.ton(st.offen ? 'auf' : 'zu'); }
   function klick(e) {
+    const g = e.target.closest('[data-nox-geh]'); if (g && g.dataset.noxGeh) { location.hash = '#/' + g.dataset.noxGeh; return; }
     const a = e.target.closest('[data-nox]'); if (!a) return; e.stopPropagation();
     if (a.dataset.nox === 'zu') { panelZu(); AS.ton('zu'); }
     if (a.dataset.nox === 'hoeren') { panelAuf(); hoeren(); }
+    if (a.dataset.nox === 'gross') { S.aendern(d => d.nox.panelGross = !d.nox.panelGross, 'still'); st.panel.classList.toggle('gross', !!N().panelGross); AS.ton('klick'); const v = AS.$('#nox-verlauf', st.panel); v.scrollTop = v.scrollHeight; }
+    if (a.dataset.nox === 'neu') { S.aendern(d => d.nox.verlauf = [], 'still'); AS.$('#nox-verlauf', st.panel).innerHTML = ''; verlaufLaden(); AS.ton('zu'); }
   }
 
   /* ---------- Spracherkennung ---------- */
@@ -229,7 +245,7 @@
 
   /* ---------- Daten für Briefing und Muster ---------- */
   function termineAm(iso) {
-    const v = [].concat(AS.ausbildungTermine ? AS.ausbildungTermine(iso) : [], AS.sportTermine ? AS.sportTermine(iso) : [], AS.projektTermine ? AS.projektTermine(iso) : []);
+    const v = [].concat(AS.ausbildungTermine ? AS.ausbildungTermine(iso) : [], AS.sportTermine ? AS.sportTermine(iso) : [], AS.projektTermine ? AS.projektTermine(iso) : [], AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
     return S.d.termine.filter(t => t.datum === iso).concat(v).sort((a, b) => (a.start || '00').localeCompare(b.start || '00'));
   }
   const uhr = hm => { if (!hm) return 'ganztägig'; const [h, m] = hm.split(':'); return +m ? `${+h}:${m} Uhr` : `${+h} Uhr`; };
@@ -687,21 +703,28 @@
     { name: 'vergessen', description: 'Löscht gemerkte Infos, die zu einem Stichwort passen.', input_schema: { type: 'object', properties: { stichwort: { type: 'string' } }, required: ['stichwort'] } },
     { name: 'trinken', description: 'Trägt Getränke in Litern ins heutige Journal ein, z. B. „ein halber Liter Wasser“ = 0.5. Ein Glas = 0.25, eine Flasche ohne Angabe = 0.5, eine Tasse = 0.2. Mit setzen=true wird die Tagesmenge ersetzt statt erhöht.', input_schema: { type: 'object', properties: { getraenk: { type: 'string', description: 'Name wie in der Getränkeliste' }, liter: { type: 'number' }, setzen: { type: 'boolean' } }, required: ['getraenk', 'liter'] } }
   ];
-  function systemText() {
+  const alleWerkzeuge = () => WERKZEUGE.concat(AS.noxWerkzeuge ? AS.noxWerkzeuge.liste() : []);
+  function systemText(quelle) {
     const heute = Z.heute(), tage = [...Array(14)].map((_, i) => Z.plusTage(heute, i));
-    const termine = tage.flatMap(d => termineAm(d).map(t => `${d} ${t.start || 'ganztägig'} ${t.titel}`)).slice(0, 60).join('\n') || 'keine';
-    const aufgaben = S.d.aufgaben.filter(a => !a.erledigt).slice(0, 40).map(a => `- ${a.titel}${a.faellig ? ' (fällig ' + a.faellig + ')' : ''}`).join('\n') || 'keine';
+    const termine = tage.flatMap(d => termineAm(d).map(t => String(t.id).startsWith('v-') ? `${d} ${t.start || 'ganztägig'} ${t.titel} (automatisch, nicht änderbar)` : `id=${t.serie || t.id} | ${d} | ${t.start ? t.start + (t.ende ? '-' + t.ende : '') : 'ganztägig'} | ${t.titel}${t.wdh ? ' | Serie: ' + AS.wdhText(t.wdh) : ''}`)).slice(0, 80).join('\n') || 'keine';
+    const aufgaben = S.d.aufgaben.filter(a => !a.erledigt).slice(0, 50).map(a => `id=${a.id} | ${a.titel}${a.faellig ? ' | fällig ' + a.faellig : ''}${a.erinnerung && a.erinnerung.zeit ? ' | Erinnerung ' + a.erinnerung.zeit : ''}`).join('\n') || 'keine';
+    const modus = E().noxFragt || 'unklar', chat = quelle === 'text';
     const gb = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })).filter(x => x.n.tage <= 30).map(x => `${x.g.name} am ${x.n.iso}`).join(', ') || 'keine';
     const merk = N().gedaechtnis.map(g => `- ${g.text}`).join('\n') || 'nichts';
     const karten = st.karten.length ? JSON.stringify(st.karten.map(({ id, ...k }) => k)) : 'keine';
-    return `Du bist Nox, der Assistent in der App „Alltags-Studio“ von ${name()} (Azubi zum Verwaltungsfachangestellten in Sachsen-Anhalt, Torwart beim SV Kaiserpfalz, Fan vom 1. FC Magdeburg). Sprich Deutsch, duze ihn, antworte kurz (höchstens drei Sätze), locker und freundlich, ohne Aufzählungszeichen und ohne lange Bindestriche. Erfinde keine Termine oder Fakten.
+    return `Du bist Nox, der Assistent in der App „Alltags-Studio“ von ${name()} (Azubi zum Verwaltungsfachangestellten in Sachsen-Anhalt, Torwart beim SV Kaiserpfalz, Fan vom 1. FC Magdeburg). Sprich Deutsch, duze ihn, locker und freundlich, ohne lange Bindestriche. Erfinde keine Termine oder Fakten. ${chat ? 'Er schreibt dir im Chat: Antworte so ausführlich, wie die Frage es braucht. Bei Plänen, Erklärungen oder Ideen gern in kurzen Absätzen oder einer kleinen Liste mit Bindestrich am Zeilenanfang. Bei einfachen Befehlen reicht ein Satz.' : 'Er spricht mit dir, deine Antwort wird vorgelesen: höchstens zwei, drei kurze Sätze, keine Listen.'} Du kannst ganz normal mit ihm reden, beraten und Fragen beantworten, nicht nur Befehle ausführen.
 Jetzt: ${Z.lang()}, ${Z.jetztHM()} Uhr (${heute}).
 Kalender der nächsten 14 Tage: ${tage.map(d => d + ' ' + Z.TAGE[Z.datum(d).getDay()]).join(', ')}. Rechne relative Angaben (morgen, nächsten Freitag, in zwei Wochen, am Wochenende) immer mit dieser Liste aus.
 Kategorien: ${(S.d.kategorien || []).map(k => k.name).join(', ') || 'keine'}.
-Du trägst nie selbst etwas ein. Wenn er etwas eintragen will oder du etwas Sinnvolles erkennst, nutze das Werkzeug „vorschlagen“, er bestätigt dann. Nutze „merken“, wenn er dir etwas Dauerhaftes über sich erzählt. Antworte immer zusätzlich mit einem kurzen Satz Text.
+${modus === 'immer'
+  ? 'Neue Einträge schlägst du mit „vorschlagen“ vor, er bestätigt sie. Bevor du etwas änderst, verschiebst oder löschst, fragst du kurz nach und machst es erst nach seinem Ja mit den Werkzeugen termin_aendern, termin_loeschen, aufgabe_aendern usw.'
+  : modus === 'nie'
+  ? 'Du setzt alles direkt um, was er sagt: anlegen mit termin_anlegen, aufgabe_anlegen usw., ändern, verschieben, abhaken und löschen mit den passenden Werkzeugen. Frag nur nach, wenn eine Angabe wirklich fehlt (zum Beispiel kein Tag).'
+  : 'Ist klar, was er will, setzt du es direkt um: anlegen mit termin_anlegen, aufgabe_anlegen usw., ändern, verschieben, abhaken und löschen mit den passenden Werkzeugen. Er kann alles mit „Rückgängig“ zurücknehmen. Ist etwas unklar oder hast du selbst eine Idee, die er nicht verlangt hat, nutze „vorschlagen“, dann bestätigt er. Vor dem Löschen mehrerer Einträge oder einer ganzen Serie fragst du kurz nach.'}
+Für Änderungen brauchst du die id. Steht der Eintrag nicht im Überblick unten, finde ihn zuerst mit „suchen“. Nach einem Werkzeug bekommst du das Ergebnis zurück: Prüfe es und mach weiter, bis alles erledigt ist. Sag ihm am Ende in einem kurzen Satz, was du getan hast. Wiederkehrende Termine („jeden Montag“, „alle zwei Wochen“, „jeden Monat am 1.“) legst du mit termin_anlegen und wiederholung an. Nutze „merken“, wenn er dir etwas Dauerhaftes über sich erzählt.
 Wichtig bei offenen Vorschlagskarten: Will er etwas ändern (Uhrzeit, Tag, Titel, Dauer, eine Karte mehr oder weniger), sende IMMER „vorschlagen“ mit ersetzen=true und der kompletten neuen Liste in derselben Reihenfolge, auch unveränderte Karten. „Ja, aber …“ oder „Nein, lieber …“ ist eine Änderung, keine Bestätigung. Nur bei klarer Zustimmung ohne Änderung nutzt du „eintragen“, bei klarer Ablehnung „verwerfen“.
 Termine ohne Endzeit dauern eine Stunde. Mehrtägige Termine (Urlaub, Lehrgang, Reise, Berufsschulblock): datum ist der erste Tag, bis der letzte. Aufgaben mit Uhrzeit („erinner mich Donnerstag um 17 Uhr“) bekommen faellig und zeit. Wenn er nur nebenbei erzählt, frag kurz nach, statt zu raten.
-Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}\nGetränke heute (Liter): ${S.d.getraenke.filter(g => !g.aus).map(g => g.name + ' ' + AS.literWert(heute, g.id) + (AS.getraenkeInfo(g).ziel ? ' von ' + AS.getraenkeInfo(g).ziel : '')).join(', ')}`;
+Termine der nächsten 14 Tage (Überblick):\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGeburtstage in den nächsten 30 Tagen: ${gb}\nDas weißt du über ihn:\n${merk}\nGerade offene Vorschlagskarten: ${karten}\nGetränke heute (Liter): ${S.d.getraenke.filter(g => !g.aus).map(g => g.name + ' ' + AS.literWert(heute, g.id) + (AS.getraenkeInfo(g).ziel ? ' von ' + AS.getraenkeInfo(g).ziel : '')).join(', ')}`;
   }
   /* Welches Gehirn: Claude Haiku, sonst OpenAI mit dem Stimmen-Schlüssel */
   function gehirn() {
@@ -714,36 +737,82 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
     return null;
   }
   const PREIS_OAI = { ein: 0.15 / 1e6, aus: 0.60 / 1e6 }; // gpt-4o-mini laut OpenAI
-  async function frageGehirn(art, text, verlaufN) {
+  /* Eine Runde beim Modell. Nachrichten im Claude-Format; für OpenAI wird umgewandelt. */
+  async function frageGehirn(art, nachrichten, quelle) {
+    const maxT = quelle === 'text' ? 1600 : 700;
     if (art === 'claude') {
       const c = E().claude;
-      const r = await AS.ki.holen('claude', '/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: 900, system: systemText(), tools: WERKZEUGE, messages: [...verlaufN, { role: 'user', content: text }] }) });
+      const r = await AS.ki.holen('claude', '/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: c.modell || 'claude-haiku-5-5', max_tokens: maxT, system: systemText(quelle), tools: alleWerkzeuge(), messages: nachrichten }) });
       if (!r.ok) return { fehler: r.status };
       const j = await r.json(), u = j.usage || {};
-      return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join(' ').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ name: x.name, input: x.input || {} })), usd: (u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus };
+      return { antwort: (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n').trim(), werkzeuge: (j.content || []).filter(x => x.type === 'tool_use').map(x => ({ id: x.id, name: x.name, input: x.input || {} })), roh: j.content || [], usd: (u.input_tokens || 0) * PREIS.ein + (u.output_tokens || 0) * PREIS.aus };
     }
-    const r = await AS.ki.holen('openai', '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: 900, messages: [{ role: 'system', content: systemText() }, ...verlaufN, { role: 'user', content: text }], tools: WERKZEUGE.map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
+    // OpenAI: Werkzeug-Aufrufe und -Ergebnisse in deren Format übersetzen
+    const oai = [{ role: 'system', content: systemText(quelle) }];
+    nachrichten.forEach(m => {
+      if (typeof m.content === 'string') { oai.push({ role: m.role, content: m.content }); return; }
+      if (m.role === 'assistant') { const txt = m.content.filter(x => x.type === 'text').map(x => x.text).join('\n'), tc = m.content.filter(x => x.type === 'tool_use').map(x => ({ id: x.id, type: 'function', function: { name: x.name, arguments: JSON.stringify(x.input || {}) } })); oai.push(Object.assign({ role: 'assistant', content: txt || null }, tc.length ? { tool_calls: tc } : {})); }
+      else m.content.forEach(x => { if (x.type === 'tool_result') oai.push({ role: 'tool', tool_call_id: x.tool_use_id, content: String(x.content) }); else if (x.type === 'text') oai.push({ role: 'user', content: x.text }); });
+    });
+    const r = await AS.ki.holen('openai', '/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: E().openaiModell || 'gpt-4o-mini', max_tokens: maxT, messages: oai, tools: alleWerkzeuge().map(w => ({ type: 'function', function: { name: w.name, description: w.description, parameters: w.input_schema } })) }) });
     if (!r.ok) return { fehler: r.status };
     const j = await r.json(), m = (j.choices && j.choices[0] && j.choices[0].message) || {}, u = j.usage || {};
-    return { antwort: (m.content || '').trim(), werkzeuge: (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { name: t.function.name, input: i }; }), usd: (u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus };
+    const werkzeuge = (m.tool_calls || []).map(t => { let i = {}; try { i = JSON.parse(t.function.arguments || '{}'); } catch (x) { } return { id: t.id, name: t.function.name, input: i }; });
+    const roh = [].concat(m.content ? [{ type: 'text', text: m.content }] : [], werkzeuge.map(w => ({ type: 'tool_use', id: w.id, name: w.name, input: w.input })));
+    return { antwort: (m.content || '').trim(), werkzeuge, roh, usd: (u.prompt_tokens || 0) * PREIS_OAI.ein + (u.completion_tokens || 0) * PREIS_OAI.aus };
   }
-  async function claude(text) {
+  async function claude(text, quelle) {
     const art = gehirn(); if (!art) return false;
     const c = E().claude, heute = Z.heute(), z = c.zaehler;
     if (art === 'leer') { posieren('ups'); const w = E().gehirn || 'auto'; sagen(w === 'auto' ? 'Das Guthaben bei Claude und OpenAI ist aufgebraucht. Lad eins auf und trag den neuen Stand im Studio ein. Einfache Sachen wie Eintragen gehen trotzdem.' : `Das ${w === 'claude' ? 'Claude' : 'OpenAI'}-Guthaben ist aufgebraucht. Lad es auf und trag den neuen Stand im Studio ein, oder stell das Gehirn auf Automatisch.`); return true; }
     if (z.datum === heute && z.anzahl >= c.limit) { posieren('ups'); sagen(`Mein Tageslimit von ${c.limit} Anfragen ist erreicht. Einfache Sachen wie Eintragen und Navigieren gehen trotzdem.`); return true; }
     posieren('denkt'); status('denkt nach …'); st.panel.classList.add('denkt');
-    const verlaufN = N().verlauf.slice(-8).map(v => ({ role: v.r, content: v.t }));
-    let erg; try { erg = await frageGehirn(art, text, verlaufN); } catch (x) { erg = { fehler: 'netz' }; }
+    const verlaufN = N().verlauf.filter(v => v.r === 'user' || v.r === 'assistant').slice(-16).map(v => ({ role: v.r, content: v.t }));
+    // Verlauf muss mit einer Nutzernachricht beginnen
+    while (verlaufN.length && verlaufN[0].role !== 'user') verlaufN.shift();
+    const nachrichten = [...verlaufN, { role: 'user', content: text }];
+    const vorher = AS.schnappschuss ? AS.schnappschuss() : null, aktionen = [], protokoll = { am: new Date().toISOString(), text, gehirn: art, schritte: [] };
+    let erg, summeUsd = 0, alleWerkzeugAufrufe = [];
+    for (let runde = 0; runde < 6; runde++) {
+      try { erg = await frageGehirn(art, nachrichten, quelle); } catch (x) { erg = { fehler: 'netz' }; }
+      if (erg.fehler) break;
+      summeUsd += erg.usd || 0;
+      const direkt = erg.werkzeuge.filter(w => AS.noxWerkzeuge && AS.noxWerkzeuge.kennt(w.name));
+      alleWerkzeugAufrufe = alleWerkzeugAufrufe.concat(erg.werkzeuge.filter(w => !direkt.includes(w)));
+      if (!direkt.length) break;
+      // Direkte Werkzeuge ausführen und Ergebnisse zurückgeben
+      nachrichten.push({ role: 'assistant', content: erg.roh });
+      const ergebnisse = erg.werkzeuge.map(w => {
+        if (!direkt.includes(w)) return { type: 'tool_result', tool_use_id: w.id, content: 'Erledigt.' };
+        status(w.name === 'suchen' ? 'sucht …' : 'trägt ein …');
+        const e = AS.noxWerkzeuge.ausfuehren(w.name, w.input);
+        protokoll.schritte.push({ werkzeug: w.name, eingabe: w.input, ergebnis: e.text });
+        if (e.ok && e.aktion) aktionen.push(e);
+        return { type: 'tool_result', tool_use_id: w.id, content: e.text, is_error: !e.ok || undefined };
+      });
+      nachrichten.push({ role: 'user', content: ergebnisse });
+      if (runde === 5) { erg = { antwort: aktionen.length ? 'Ich habe einiges erledigt, schau kurz drüber.' : 'Das wurde mir zu verschachtelt. Sag es mir bitte etwas genauer.', werkzeuge: [] }; }
+    }
+    if (erg && erg.fehler && aktionen.length) erg = { antwort: 'Erledigt.', werkzeuge: [] };
+    if (erg && !erg.fehler) erg.werkzeuge = alleWerkzeugAufrufe;
     st.panel.classList.remove('denkt'); status('bereit');
+    protokoll.antwort = erg && (erg.antwort || ''); protokoll.fehler = erg && erg.fehler; protokoll.sonstige = alleWerkzeugAufrufe.map(w => w.name);
+    if (AS.noxProtokoll) AS.noxProtokoll.schreiben(protokoll);
     if (erg.fehler) {
       if (erg.fehler !== 401 && lokal(text)) return true; // ohne Netz einfache Sachen trotzdem erledigen
       posieren('ups'); const wer = art === 'claude' ? 'Claude' : 'OpenAI';
       sagen(erg.fehler === 401 ? `Der ${wer}-Schlüssel stimmt nicht. Schau mal im Studio.` : erg.fehler === 429 ? `${wer} ist gerade überlastet oder das Guthaben ist leer.` : erg.fehler === 'netz' ? `Ich komme gerade nicht zu ${wer} durch. Ist das Internet an?` : `${wer} hat nicht geantwortet (${erg.fehler}).`); return true;
     }
     S.aendern(d => { const cz = d.einstellungen.claude.zaehler; if (cz.datum !== heute) { cz.datum = heute; cz.anzahl = 0; } cz.anzahl++; }, 'profil');
-    if (AS.guthaben) AS.guthaben.nachAnfrage(art, erg.usd);
+    if (AS.guthaben) AS.guthaben.nachAnfrage(art, summeUsd);
     const antwort = erg.antwort;
+    // Was Nox direkt getan hat: im Verlauf zeigen und zurücknehmbar machen
+    if (aktionen.length) {
+      aktionenZeigen(aktionen);
+      AS.ton('erledigt'); posieren(aktionen.length > 2 ? 'jubel' : 'daumen');
+      if (vorher && AS.undoAnbieten) AS.undoAnbieten(aktionen.length === 1 ? aktionen[0].aktion : `${aktionen.length} Änderungen von Nox`, vorher, () => verlauf('notiz', 'Rückgängig gemacht.'));
+      const seite = AS.aktiveSeite; if (AS.stillNeu && aktionen.some(a => a.seite === seite || seite === 'heute')) AS.stillNeu('nox');
+    }
     let karten = null, ersetzen = false, bestaetigt = false, verworfen = false;
     erg.werkzeuge.forEach(({ name: n, input: i }) => {
       if (n === 'vorschlagen' && Array.isArray(i.karten)) { karten = i.karten; ersetzen = !!i.ersetzen || st.karten.length > 0; }
@@ -755,7 +824,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
       if (n === 'trinken' && i.getraenk && +i.liter >= 0) { const g = S.d.getraenke.find(x => norm(x.name) === norm(i.getraenk)) || S.d.getraenke.find(x => norm(x.name).includes(norm(i.getraenk)) || norm(i.getraenk).includes(norm(x.name))); if (g) { const tag = heute, neu = Math.round(((i.setzen ? 0 : AS.literWert(tag, g.id)) + +i.liter) * 100) / 100; S.aendern(d => { const j = d.journal[tag] = d.journal[tag] || {}; j.liter = j.liter || {}; j.liter[g.id] = Math.max(0, Math.min(10, neu)); }, 'journal'); } }
       if (n === 'vergessen' && i.stichwort) { const w = norm(i.stichwort); S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => !norm(g.text).includes(w)), 'still'); }
     });
-    S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: antwort || (karten ? 'Karten: ' + karten.map(k => k.titel).join(', ') : 'Okay.') }); d.nox.verlauf = d.nox.verlauf.slice(-20); }, 'still');
+    S.aendern(d => { d.nox.verlauf.push({ r: 'user', t: text }, { r: 'assistant', t: (antwort || (karten ? 'Karten: ' + karten.map(k => k.titel).join(', ') : 'Okay.')) + (aktionen.length ? '\n[Erledigt: ' + aktionen.map(a => a.aktion).join('; ') + ']' : '') }); d.nox.verlauf = d.nox.verlauf.slice(-40); }, 'still');
     if (verworfen && st.karten.length) { kartenEnde(antwort || 'Okay, dann lassen wir das.'); return true; }
     if (karten && karten.length) {
       const sauber = karten.map(k => ({ typ: k.typ, titel: k.titel, datum: k.datum, bis: k.bis && k.bis > (k.datum || '') ? k.bis : '', start: k.start || '', ende: k.ende || (k.start ? plusStunde(k.start) : ''), faellig: k.faellig || null, zeit: k.zeit || '', kat: katId(k.kategorie), grund: k.grund }));
@@ -766,18 +835,26 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
         posieren('zeigtL'); if (bestaetigt) eintragen(); else sagen(antwort || 'So angepasst. Passt es?', { bleibt: true });
       } else kartenZeigen(sauber, antwort || 'Soll ich das eintragen?');
     } else if (bestaetigt && st.karten.length) { eintragen(); }
-    else { posieren('steht'); sagen(antwort || 'Okay.'); }
+    else { if (!aktionen.length) posieren('steht'); sagen(antwort || (aktionen.length ? 'Erledigt.' : 'Okay.')); }
     return true;
+  }
+  /* Erledigte Aktionen als kleine Zeilen im Chat */
+  function aktionenZeigen(l, still) {
+    const v = AS.$('#nox-verlauf', st.panel); if (!v) return;
+    const m = document.createElement('div'); m.className = 'nv nv-aktionen';
+    m.innerHTML = l.map(a => `<button class="nv-aktion" data-nox-geh="${a.seite || ''}">${AS.i('check-circle')}<span>${AS.esc(a.aktion)}</span></button>`).join('');
+    v.appendChild(m); v.scrollTop = v.scrollHeight;
+    if (!still && tempo() === 1) m.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: WEICH });
   }
   function katId(name) { if (!name) return undefined; const k = (S.d.kategorien || []).find(x => norm(x.name) === norm(name)); return k ? k.id : undefined; }
 
   /* ---------- Verarbeiten ---------- */
-  async function verarbeiten(text) {
+  async function verarbeiten(text, quelle) {
     aktiv(); verlauf('du', text); blaseZu();
     const l = text.toLowerCase().replace(/[!?.]+$/g, '').trim();
-    if (st.karten.length) { const k = kartenBefehl(l); if (k === true) return; if (k === 'claude') { await claude(text); return; } }
+    if (st.karten.length) { const k = kartenBefehl(l); if (k === true) return; if (k === 'claude') { await claude(text, quelle); return; } }
     // Mit Schlüssel: schnelle Befehle lokal, alles andere (Eintragen, Ändern, Gespräche) versteht das Gehirn
-    if (gehirn()) { if (lokal(text, true)) return; if (await claude(text)) return; }
+    if (gehirn()) { if (lokal(text, true)) return; if (await claude(text, quelle)) return; }
     else if (lokal(text)) return;
     posieren('ups'); sagen('Das habe ich nicht verstanden. Einfache Befehle gehen auch ohne Schlüssel, für richtige Gespräche brauche ich den Claude-Schlüssel im Studio.', { danach: () => setTimeout(() => posieren('steht'), 1500) });
   }
@@ -823,5 +900,7 @@ Termine der nächsten 14 Tage:\n${termine}\nOffene Aufgaben:\n${aufgaben}\nGebur
 
   /* Gedächtnis: Unwichtiges nach 90 Tagen vergessen */
   function aufraeumen() { const grenze = Z.plusTage(Z.heute(), -90); if (N().gedaechtnis.some(g => !g.wichtig && g.am < grenze)) S.aendern(d => d.nox.gedaechtnis = d.nox.gedaechtnis.filter(g => g.wichtig || g.am >= grenze), 'still'); }
+  // v0.26: Tageslimit war 30 und hat Gespräche abgewürgt. Das Guthaben passt jetzt auf die Kosten auf.
+  if (E().claude && E().claude.limit === 30 && !N().limitV26) S.aendern(d => { d.einstellungen.claude.limit = 200; d.nox.limitV26 = true; }, 'still');
   setTimeout(() => { aufraeumen(); bauen(); }, 0);
 })();

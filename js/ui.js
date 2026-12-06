@@ -47,13 +47,47 @@ window.AS = window.AS || {};
   AS.alleSeiten = () => [...AS.NAV.flatMap(g => g.seiten), ...AS.UNTEN];
 
   /* ---------- Badges ---------- */
-  function badges() {
-    const d = AS.store.d, heute = AS.zeit.heute();
-    const auf = d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute))).length;
-    const ter = d.termine.filter(t => t.datum === heute).length;
-    const geb = d.geburtstage.filter(g => { const n = AS.naechsterGeburtstag(g); return n.tage <= 7; }).length;
-    return { aufgaben: auf, kalender: ter, geburtstage: geb };
+  /* Zähler an Kalender, Aufgaben und Geburtstagen: nur, was neu ist, seit du die Seite zuletzt angesehen hast */
+  function aktuelleIds() {
+    const d = AS.store.d, heute = AS.zeit.heute(), jahr = heute.slice(0, 4);
+    return {
+      aufgaben: d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute))).map(a => a.id + (a.faellig || '')),
+      kalender: d.termine.filter(t => t.datum === heute).map(t => t.id + '@' + heute).concat(AS.wiederholTermine ? AS.wiederholTermine(heute).map(t => t.id) : []),
+      geburtstage: d.geburtstage.filter(g => AS.naechsterGeburtstag(g).tage <= 7).map(g => g.id + '@' + jahr)
+    };
   }
+  function badges() {
+    const g = AS.store.d.einstellungen.gesehen || {}, ids = aktuelleIds(), b = {};
+    Object.keys(ids).forEach(k => { const s = new Set(g[k] || []); b[k] = ids[k].filter(x => !s.has(x)).length; });
+    // Zahl am App-Symbol (Handy, installierte App)
+    const summe = b.aufgaben + b.kalender + b.geburtstage;
+    try { if ('setAppBadge' in navigator) { if (summe) navigator.setAppBadge(summe).catch(() => { }); else navigator.clearAppBadge().catch(() => { }); } } catch (e) { }
+    return b;
+  }
+  AS.alsGesehen = function (seite) {
+    const ids = aktuelleIds(); if (!ids[seite]) return;
+    const alt = (AS.store.d.einstellungen.gesehen || {})[seite] || [];
+    if (ids[seite].every(x => alt.includes(x))) return;
+    AS.store.aendern(d => { d.einstellungen.gesehen = Object.assign({}, d.einstellungen.gesehen); d.einstellungen.gesehen[seite] = ids[seite].slice(0, 200); }, 'gesehen-still');
+  };
+  AS.badges = badges;
+  /* Als gelesen markieren: Rechtsklick oder langer Druck auf einen Eintrag mit Zahl */
+  function markieren(el) {
+    const id = el.dataset.geh; if (!id || !el.querySelector('.badge')) return false;
+    AS.alsGesehen(id); AS.ton && AS.ton('klick'); AS.hinweis && AS.hinweis('Als gelesen markiert'); return true;
+  }
+  document.addEventListener('contextmenu', e => { const el = e.target.closest && e.target.closest('#leiste [data-geh]'); if (el && markieren(el)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  let halten = null;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    const el = e.target.closest && e.target.closest('#leiste [data-geh]'); if (!el || !el.querySelector('.badge')) return;
+    clearTimeout(halten); halten = setTimeout(() => { halten = 'fertig'; markieren(el); if (navigator.vibrate) navigator.vibrate(12); }, 550);
+    const ab = () => { if (halten !== 'fertig') clearTimeout(halten); removeEventListener('pointerup', ab, true); removeEventListener('pointercancel', ab, true); removeEventListener('pointermove', weg, true); };
+    const x0 = e.clientX, y0 = e.clientY, weg = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) { clearTimeout(halten); ab(); } };
+    addEventListener('pointerup', ab, true); addEventListener('pointercancel', ab, true); addEventListener('pointermove', weg, true);
+  }, true);
+  // Nach langem Druck nicht zusätzlich die Seite öffnen
+  document.addEventListener('click', e => { if (halten === 'fertig') { halten = null; e.preventDefault(); e.stopPropagation(); } }, true);
 
   AS.naechsterGeburtstag = function (g) {
     const heute = AS.zeit.heute(), jahr = +heute.slice(0, 4);
@@ -92,8 +126,8 @@ window.AS = window.AS || {};
   /* ---------- Handy-Leiste ---------- */
   AS.tableiste = function (aktiv) {
     const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil']];
-    const inTabs = tabs.some(t => t[0] === aktiv);
-    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${n}</button>`).join('')}
+    const inTabs = tabs.some(t => t[0] === aktiv), z = badges();
+    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${z[id] ? `<span class="badge tab-badge">${z[id]}</span>` : ''}${n}</button>`).join('')}
       <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.glasIcon('dots-three', AS.SEITEN_FARBE.mehr, 'klein')}Mehr</button></nav>`;
   };
   AS.mehrBlatt = function () {
