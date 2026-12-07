@@ -561,9 +561,23 @@
         <div class="umsch glas" data-gh-w="${a}">${['€', '$'].map(w => `<button class="${(roh.waehrung || '€') === w ? 'an' : ''}" data-wert="${w}">${w}</button>`).join('')}</div>
         <button class="btn klein" data-gh-setzen="${a}">Übernehmen</button></div></div>`;
   }
+  async function sicherungenLaden() {
+    const box = document.getElementById('sich-liste'); if (!box || !AS.sicherung) return;
+    try {
+      const l = await AS.sicherung.liste();
+      box.innerHTML = l.map(x => `<div class="st-zeile"><span class="l">${new Date(x.erstellt).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}<span class="mini" style="display:block">${Math.round((x.groesse || 0) / 1024)} KB${x.geraet ? ' · ' + AS.esc(x.geraet) : ''}</span></span><button class="btn klein" data-aktion="sich-hol" data-id="${x.id}">${AS.i('download-simple')}</button><button class="btn klein" data-aktion="sich-zurueck" data-id="${x.id}">${AS.i('arrow-counter-clockwise')}Wiederherstellen</button></div>`).join('') || '<p class="mini">Noch keine Sicherung. Die erste entsteht automatisch, sobald Daten da sind.</p>';
+    } catch (e) { box.innerHTML = `<p class="mini">${AS.esc(AS.verstaendlich ? AS.verstaendlich(e.message) : e.message)}</p>`; }
+  }
   function pDaten() {
     const zp = (AS.zeichenProtokoll || []).slice(-12).reverse();
-    return kopf('Daten', 'Sichern, einspielen und prüfen, was die App gerade tut.') + `<details class="glas stp-k2 diag"><summary>${AS.i('waveform')}Diagnose: Neuzeichnen<span class="mini">${zp.length ? zp.filter(z => z[2] === 'neu').length + ' von ' + zp.length + ' neu gezeichnet' : 'noch nichts'}</span></summary>
+    const fl = AS.fehlerListe ? AS.fehlerListe().slice().reverse() : [], zul = AS.sicherung ? AS.sicherung.zuletzt() : 0;
+    setTimeout(sicherungenLaden, 0);
+    return kopf('Daten', 'Sichern, einspielen und prüfen, was die App gerade tut.') + `<div class="glas stp-k2 sich-k"><div class="st-zeile"><span class="l">${AS.i('cloud-check')}Wöchentliche Sicherung<span class="mini" style="display:block">${zul ? 'zuletzt ' + new Date(zul).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) : 'noch keine'} · ${AS.sync && AS.sync.verbunden() ? 'in deinem Konto, die letzten 8 Wochen' : 'auf diesem Gerät, melde dich für die Cloud an'}</span></span><button class="btn klein" data-aktion="sich-jetzt">${AS.i('cloud-arrow-up')}Jetzt sichern</button></div><div id="sich-liste"><p class="mini">lädt …</p></div></div>
+      <details class="glas stp-k2 diag fehler-k"><summary>${AS.i('warning')}Fehler<span class="mini">${fl.length ? fl.length + ' gemerkt' : 'keine'}</span></summary>
+      <p class="mini">Wenn etwas schiefgeht, steht es hier in normaler Sprache. Schick mir bei Problemen einen Screenshot davon.</p>
+      ${fl.map(f => `<div class="st-zeile fz"><span class="l">${new Date(f.am).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}${f.wo ? ' · ' + AS.esc(f.wo) : ''}<span class="mini" style="display:block">${AS.esc(f.text)}</span><code>${AS.esc(f.roh)}</code></span></div>`).join('')}
+      ${fl.length ? `<button class="btn klein" data-aktion="fehler-leeren">${AS.i('trash')}Liste leeren</button>` : ''}</details>
+      <details class="glas stp-k2 diag"><summary>${AS.i('waveform')}Diagnose: Neuzeichnen<span class="mini">${zp.length ? zp.filter(z => z[2] === 'neu').length + ' von ' + zp.length + ' neu gezeichnet' : 'noch nichts'}</span></summary>
       <p class="mini">Zeigt, wann die aktuelle Seite wegen Daten neu gezeichnet wurde. Zuckt eine Seite, mach hiervon einen Screenshot.</p>
       ${zp.map(z => `<div class="st-zeile"><span class="l">${z[0]} · ${AS.esc(z[1])}</span><span class="mini">${z[2]}</span></div>`).join('') || ''}</details><div class="glas stp-k2">
       <div class="st-zeile"><span class="l">Sicherung herunterladen</span><button class="btn klein" data-aktion="export">${AS.i('download-simple')}Export</button></div>
@@ -603,6 +617,10 @@
     if (a === 'sounds') { S.aendern(d => d.einstellungen.sounds = !d.einstellungen.sounds, 'still'); ak2.classList.toggle('an'); AS.ton('klick'); }
     else if (a === 'bewegung') { S.aendern(d => d.einstellungen.wenigBewegung = !d.einstellungen.wenigBewegung, 'still'); ak2.classList.toggle('an'); document.body.classList.toggle('wenig-bewegung', S.d.einstellungen.wenigBewegung); AS.ton('klick'); }
     else if (a === 'gruss') { location.hash = '#/heute'; setTimeout(() => AS.seiten.heute.begruessungZeigen(), 300); }
+    else if (a === 'sich-jetzt') { const b = e.target.closest('[data-aktion]'); b.disabled = true; AS.sicherung.anlegen('von Hand').then(() => { AS.ton('erledigt'); AS.hinweis('Sicherung angelegt'); sicherungenLaden(); }).catch(x => AS.fehlerMelden(x, 'Sicherung')).finally(() => b.disabled = false); }
+    else if (a === 'sich-hol') { AS.sicherung.holen(e.target.closest('[data-id]').dataset.id).then(d => { const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'alltags-studio-sicherung.json'; l.click(); }).catch(x => AS.fehlerMelden(x, 'Sicherung laden')); }
+    else if (a === 'sich-zurueck') { const id = e.target.closest('[data-id]').dataset.id; AS.fragen('Sicherung wiederherstellen?', 'Deine jetzigen Daten werden durch diesen Stand ersetzt. Vorher lege ich automatisch noch eine Sicherung vom jetzigen Stand an.', 'Wiederherstellen', async () => { try { await AS.sicherung.anlegen('vor Wiederherstellen'); const d = await AS.sicherung.holen(id); S.importieren(JSON.stringify(d)); S.aendern(() => { }, 'alles'); AS.ton('erledigt'); AS.hinweis('Sicherung wiederhergestellt'); } catch (x) { AS.fehlerMelden(x, 'Wiederherstellen'); } }); }
+    else if (a === 'fehler-leeren') { AS.fehlerLeeren(); AS.ton('zu'); const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane('daten'); }
     else if (a === 'export') { const blob = new Blob([S.exportieren()], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'alltags-studio-' + Z.heute() + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); AS.ton('erledigt'); }
     else if (a === 'reset') AS.fragen('Alles löschen?', 'Termine, Aufgaben, Journal und Einstellungen auf diesem Gerät werden gelöscht. Lade vorher eine Sicherung herunter, wenn du sie behalten willst.', 'Ja, löschen', () => { S.alles_loeschen(); AS.ton('zu'); AS.hinweis('Alles zurückgesetzt'); });
   }

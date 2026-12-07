@@ -143,16 +143,46 @@
   let klickSperre = false;
 
   /* ---------- Berufsschule ---------- */
+  const ARTEN = [['Klassenarbeit', 2, 'exam'], ['Test', 1, 'list-checks'], ['Abgabe', 1, 'paper-plane-tilt'], ['Referat', 1, 'microphone'], ['Prüfung', 2, 'flag'], ['Sonstiges', 1, 'calendar-blank']];
+  const NOTEN_ARTEN = [['Klausur', 2], ['Test', 1], ['Mündlich', 1], ['Referat', 1], ['Hausarbeit', 1], ['Sonstiges', 1]];
+  const artIcon = a => (ARTEN.find(x => x[0] === a) || [0, 0, 'exam'])[2];
+  const fn = n => String(n).replace('.', ',');
+  function schulTermine(fid) { return [...A().pruefungen].filter(p => !fid || p.fach === fid).sort((a, b) => (a.datum + (a.zeit || '')).localeCompare(b.datum + (b.zeit || ''))); }
+  function naechsteTermine(n) { const h = Z.heute(); return schulTermine().filter(p => p.datum >= h).slice(0, n); }
+  function terminZeile(p, i) {
+    const f = fach(p.fach), c = /zwischen|abschluss/i.test(p.titel) ? '#FFD36A' : f ? f.farbe : '#9B8CFF', t = Z.tageBis(p.datum), lern = p.lern ? S.d.aufgaben.find(a => a.id === p.lern) : null;
+    return `<button class="pe2 ${p.datum < Z.heute() ? 'vorbei' : ''}" data-pruef="${p.id}" data-bezug-ziel="schultermin|${p.id}" style="--c:${c};--v:${i}"><span class="pi">${AS.i(artIcon(p.art))}</span><div><b>${AS.esc(p.titel)}</b><span class="mini">${fd(p.datum)}${p.zeit ? ' · ' + p.zeit : ''}${f ? ' · ' + AS.esc(f.name) : ''} · im Kalender${lern ? ` · ${AS.i(lern.erledigt ? 'check-circle' : 'check-square')}Lernen ${lern.faellig ? Z.kurz(lern.faellig) : ''}` : ''}</span></div>${t >= 0 ? `<span class="pt">${t === 0 ? 'heute' : t === 1 ? 'morgen' : 'in ' + t + ' T.'}</span>` : ''}</button>`;
+  }
+  function brauche(fid, ziel, w) {
+    const l = A().noten.filter(n => n.fach === fid);
+    if (!l.length) return { text: 'Mit deiner ersten Note legst du den Schnitt fest.' };
+    const g = l.reduce((s, n) => s + n.gewicht, 0), sum = l.reduce((s, n) => s + n.note * n.gewicht, 0);
+    const x = (ziel * (g + w) - sum) / w;
+    if (x >= 6) return { text: `Du liegst so gut, dass jede Note reicht, um bei ${fn(ziel.toFixed(1))} oder besser zu bleiben.`, ok: true };
+    if (x < 1) { const y = (ziel * (g + 2 * w) - sum) / (2 * w); return { text: y >= 1 ? `Mit einer Note allein schaffst du ${fn(ziel.toFixed(1))} nicht. Mit zwei solchen Noten bräuchtest du je eine ${fn((Math.floor(y * 10 + 1e-6) / 10).toFixed(1))}.` : `${fn(ziel.toFixed(1))} ist mit den nächsten Noten kaum noch drin. Ein realistischeres Ziel wäre ${fn(Math.min(6, Math.ceil((sum + w * 1.5) / (g + w) * 10) / 10).toFixed(1))}.`, schwer: true }; }
+    return { text: `Für einen Schnitt von ${fn(ziel.toFixed(1))} brauchst du in der nächsten ×${fn(w)}-Note mindestens eine ${fn((Math.floor(x * 10 + 1e-6) / 10).toFixed(1))}.`, note: x };
+  }
+  function fachKarte(f, i) {
+    const l = A().noten.filter(n => n.fach === f.id).sort((a, b) => (a.datum || '').localeCompare(b.datum || '')), sch = schnitt(f.id), nt = schulTermine(f.id).find(p => p.datum >= Z.heute());
+    return `<button class="fk2" data-fach-k="${f.id}" data-bezug-ziel="fach|${f.id}" style="--c:${f.farbe};--v:${i}"><span class="fk2-k"><b>${AS.esc(f.name)}</b>${f.lehrer ? `<span class="mini">${AS.esc(f.lehrer)}</span>` : ''}</span>
+      <span class="fk2-s disp">${sch != null ? f1(sch) : '–'}</span>
+      <span class="fk2-n">${l.slice(-6).map(n => `<i>${fn(n.note)}</i>`).join('') || '<span class="mini">noch keine Noten</span>'}</span>
+      <span class="fk2-t mini">${nt ? `${AS.i(artIcon(nt.art))}${AS.esc(nt.art || 'Termin')} ${Z.tageBis(nt.datum) === 0 ? 'heute' : Z.tageBis(nt.datum) === 1 ? 'morgen' : Z.kurz(nt.datum)}` : 'kein Termin'}</span></button>`;
+  }
   function schule() {
-    const a = A(), h = Z.heute();
+    const a = A(), h = Z.heute(), ges = gesamt(), nt = naechsteTermine(3);
     const bl = [...a.bloecke].sort((x, y) => (x.von || '').localeCompare(y.von || ''));
     const naechster = bl.find(b => b.bis && b.bis >= h);
     const blHtml = bl.map((b, i) => { const vorbei = b.bis && b.bis < h, jetzt = b.von <= h && b.bis >= h; return `<button class="bw ${b === naechster ? 'an' : ''} ${vorbei ? 'vorbei' : ''}" data-block="${b.id}" style="--v:${i}"><i></i><div><b>${AS.esc(b.name)}</b><span class="mini">${fd(b.von)} bis ${fd(b.bis)}</span></div>${jetzt ? '<span class="bws jetzt">jetzt</span>' : b === naechster ? '<span class="bws">nächster</span>' : vorbei ? '<span class="bws">vorbei</span>' : ''}</button>`; }).join('');
-    return `<div class="au-schule">
+    return `<div class="au-schule au-schule2">
+      <section class="glas wg-k s-ueber"><div class="ng-t"><div class="disp ng-z" data-schnitt="${ges != null ? ges.toFixed(2) : ''}">${ges != null ? f1(ges) : '–'}</div><span class="mini">Gesamtschnitt · ${a.faecher.length} Fächer · ${a.noten.length} Noten</span></div>
+        <div class="s-naechst"><span class="mini">Als Nächstes</span>${nt.map(terminZeile).join('') || '<p class="mini">Keine Termine. Leg eine Klassenarbeit oder Abgabe an.</p>'}</div>
+        <div class="s-knoepfe"><button class="btn" data-a="fach-neu">${AS.i('plus')}Fach</button><button class="btn" data-a="note-neu">${AS.i('graduation-cap')}Note</button><button class="btn voll" data-a="termin-neu">${AS.i('calendar-plus')}Termin</button></div></section>
+      <section class="glas wg-k s-faecher"><h3>${AS.i('books')}Deine Fächer<span class="mini">antippen für Noten, Termine und „Was brauche ich?“</span></h3>
+        <div class="fk2-g">${a.faecher.map(fachKarte).join('')}<button class="fk2 neu" data-a="fach-neu">${AS.i('plus')}<b>Fach anlegen</b><span class="mini">z. B. Verwaltungsrecht</span></button></div></section>
+      <section class="glas wg-k s-pruef"><h3>${AS.i('calendar-dots')}Alle Termine<span class="mini">Klassenarbeiten, Tests, Abgaben · stehen im Kalender</span></h3>${schulTermine().filter(p => p.datum >= Z.plusTage(h, -14)).map(terminZeile).join('') || '<p class="mini">Noch keine Termine eingetragen.</p>'}<button class="addc2" data-a="termin-neu">${AS.i('plus')}Termin eintragen</button></section>
       <section class="glas wg-k s-block"><h3>${AS.i('calendar-dots')}Blockwochen<span class="mini">stehen auch im Kalender</span></h3>${blHtml || '<p class="mini">Noch keine Blöcke.</p>'}<button class="addc2" data-a="block-neu">${AS.i('plus')}Block eintragen</button></section>
-      <section class="glas wg-k s-plan"><h3>${AS.i('clock')}Stundenplan<span class="mini">Fach antippen zum Ändern</span><button class="btn klein" data-a="zeiten">${AS.i('pencil-simple')}Zeiten</button></h3>${stundenplan()}</section>
-      <section class="glas wg-k s-noten"><h3>${AS.i('graduation-cap')}Noten<span class="mini">Gewichtung frei einstellbar</span><button class="btn klein" data-a="note-neu">${AS.i('plus')}Note</button></h3>${noten()}</section>
-      <section class="glas wg-k s-pruef"><h3>${AS.i('exam')}Prüfungen<span class="mini">erscheinen auch im Kalender</span></h3>${pruefungen()}<button class="addc2" data-a="pruefung-neu">${AS.i('plus')}Prüfung eintragen</button></section></div>`;
+      <section class="glas wg-k s-plan"><h3>${AS.i('clock')}Stundenplan<span class="mini">Fach antippen zum Ändern</span><button class="btn klein" data-a="zeiten">${AS.i('pencil-simple')}Zeiten</button></h3>${stundenplan()}</section></div>`;
   }
   function fach(id) { return A().faecher.find(f => f.id === id); }
   function stundenplan() {
@@ -165,16 +195,42 @@
     const g = l.reduce((s, n) => s + n.gewicht, 0); return l.reduce((s, n) => s + n.note * n.gewicht, 0) / g;
   }
   function gesamt() { const w = A().faecher.map(f => schnitt(f.id)).filter(x => x != null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; }
-  function noten() {
-    const fs = A().faecher, ges = gesamt();
-    if (!fs.length) return `<p class="mini">Leg zuerst deine Fächer an, dann kannst du Noten mit Gewichtung eintragen.</p><button class="addc2" data-a="faecher">${AS.i('plus')}Fächer anlegen</button>`;
-    return `<div class="ng2"><div class="ng-t"><div class="disp ng-z" data-schnitt="${ges != null ? ges.toFixed(2) : ''}">${ges != null ? f1(ges) : '–'}</div><span class="mini">Gesamtschnitt</span></div>
-      <div class="ng-l">${fs.map((f, i) => { const l = A().noten.filter(n => n.fach === f.id).sort((a, b) => (a.datum || '').localeCompare(b.datum || '')), s = schnitt(f.id); return `<div class="nr2" style="--c:${f.farbe};--v:${i}"><span class="nf3">${AS.esc(f.name)}</span><span class="nc">${l.map(n => `<button class="nchip" data-note="${n.id}" title="${AS.esc(n.art || '')} ${n.datum ? fd(n.datum) : ''}">${String(n.note).replace('.', ',')} <small>×${String(n.gewicht).replace('.', ',')}</small></button>`).join('')}</span><b>${s != null ? f1(s) : '–'}</b></div>`; }).join('')}
-      <button class="addc2" data-a="faecher" style="margin-top:4px">${AS.i('pencil-simple')}Fächer bearbeiten</button></div></div>`;
-  }
-  function pruefungen() {
-    const h = Z.heute(), l = [...A().pruefungen].sort((a, b) => a.datum.localeCompare(b.datum));
-    return l.map((p, i) => { const f = fach(p.fach), c = /zwischen|abschluss/i.test(p.titel) ? '#FFD36A' : f ? f.farbe : '#9B8CFF', t = Z.tageBis(p.datum); return `<button class="pe2 ${p.datum < h ? 'vorbei' : ''}" data-pruef="${p.id}" style="--c:${c};--v:${i}"><span class="pi">${AS.i('exam')}</span><div><b>${AS.esc(p.titel)}</b><span class="mini">${fd(p.datum)} · ${AS.i('calendar-blank')}im Kalender</span></div>${t >= 0 ? `<span class="pt">${t === 0 ? 'heute' : 'in ' + t + ' T.'}</span>` : ''}</button>`; }).join('') || '<p class="mini">Noch keine Prüfungen eingetragen.</p>';
+
+  /* Fach-Fenster: alles zu einem Fach an einem Ort */
+  function fachFenster(id) {
+    const alt = id ? fach(id) : null, f = alt ? JSON.parse(JSON.stringify(alt)) : { id: S.id(), name: '', farbe: FARBEN[A().faecher.length % FARBEN.length], lehrer: '', raum: '', ziel: 2 };
+    let w = 2;
+    const notenHtml = () => { const l = A().noten.filter(n => n.fach === f.id).sort((a, b) => (b.datum || '').localeCompare(a.datum || '')); return l.map(n => `<button class="nz2" data-note="${n.id}"><b>${fn(n.note)}</b><span>${AS.esc(n.art || 'Note')}</span><span class="mini">×${fn(n.gewicht)}${n.datum ? ' · ' + Z.kurz(n.datum) : ''}</span></button>`).join('') || '<p class="mini">Noch keine Noten.</p>'; };
+    const termHtml = () => schulTermine(f.id).filter(p => p.datum >= Z.plusTage(Z.heute(), -30)).map(terminZeile).join('') || '<p class="mini">Keine Termine.</p>';
+    const braucheHtml = () => { const b = brauche(f.id, +f.ziel || 2, w); return `<div class="br2 ${b.ok ? 'gut' : b.schwer ? 'schwer' : ''}">${AS.i(b.ok ? 'check-circle' : b.schwer ? 'warning' : 'target')}<span>${b.text}</span></div>`; };
+    AS.fenster(`<div class="ff-k" style="--c:${f.farbe}"><button class="sw gross" id="ff-farbe" style="background:${f.farbe}" title="Farbe wechseln"></button><input id="ff-name" value="${AS.esc(f.name)}" placeholder="Fach, z. B. Verwaltungsrecht" maxlength="30"><span class="disp ff-s" id="ff-s">${schnitt(f.id) != null ? f1(schnitt(f.id)) : '–'}</span></div>
+      <div class="zeile"><div class="feld"><label>Lehrkraft</label><input id="ff-lehrer" value="${AS.esc(f.lehrer || '')}" maxlength="40"></div><div class="feld" style="flex:.6"><label>Raum</label><input id="ff-raum" value="${AS.esc(f.raum || '')}" maxlength="20"></div></div>
+      ${alt ? `<div class="ff-zwei">
+        <div><div class="ff-h"><b>Noten</b><button class="btn klein" data-ff="note">${AS.i('plus')}Note</button></div><div id="ff-noten" class="nz2-l">${notenHtml()}</div></div>
+        <div><div class="ff-h"><b>Termine</b><button class="btn klein" data-ff="termin">${AS.i('plus')}Termin</button></div><div id="ff-termine">${termHtml()}</div></div></div>
+      <div class="ff-br"><div class="ff-h"><b>Was brauche ich?</b><span class="mini">Wunschschnitt <b id="ff-ziel-z">${fn((+f.ziel || 2).toFixed(1))}</b></span></div>
+        <input type="range" id="ff-ziel" min="1" max="4" step="0.1" value="${+f.ziel || 2}" style="--f:${f.farbe};--p:${((+f.ziel || 2) - 1) / 3 * 100}%">
+        <div class="chips" style="margin:8px 0">${[[2, 'nächste Klausur ×2'], [1, 'nächster Test ×1']].map(([g, n]) => `<button class="chip ${g === w ? 'an' : ''}" data-ffw="${g}">${n}</button>`).join('')}</div><div id="ff-br">${braucheHtml()}</div></div>` : '<p class="mini">Nach dem Anlegen kannst du hier Noten und Termine eintragen.</p>'}
+      <div class="fuss">${alt ? `<button class="btn rot" id="ff-weg">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Schließen</button><button class="btn voll" id="ff-ok">${AS.i('check')}${alt ? 'Fertig' : 'Anlegen'}</button></div>`,
+      (el, zu) => {
+        el.style.width = 'min(760px,100%)'; el.classList.add('ff');
+        const speichern = () => { f.name = AS.$('#ff-name', el).value.trim(); f.lehrer = AS.$('#ff-lehrer', el).value.trim(); f.raum = AS.$('#ff-raum', el).value.trim(); if (!f.name) return false; aendern(a => { const i = a.faecher.findIndex(x => x.id === f.id); if (i >= 0) a.faecher[i] = Object.assign(a.faecher[i], f); else a.faecher.push(f); }); return true; };
+        const auffrischen = () => { const n = AS.$('#ff-noten', el); if (n) n.innerHTML = notenHtml(); const t = AS.$('#ff-termine', el); if (t) t.innerHTML = termHtml(); const b = AS.$('#ff-br', el); if (b) b.innerHTML = braucheHtml(); AS.$('#ff-s', el).textContent = schnitt(f.id) != null ? f1(schnitt(f.id)) : '–'; };
+        el._auffrischen = auffrischen;
+        el.onclick = e => {
+          const t = e.target;
+          if (t.closest('#ff-farbe')) { f.farbe = FARBEN[(FARBEN.indexOf(f.farbe) + 1) % FARBEN.length]; t.closest('#ff-farbe').style.background = f.farbe; AS.$('.ff-k', el).style.setProperty('--c', f.farbe); AS.ton('klick'); return; }
+          const ww = t.closest('[data-ffw]'); if (ww) { w = +ww.dataset.ffw; AS.$$('[data-ffw]', el).forEach(x => x.classList.toggle('an', x === ww)); AS.$('#ff-br', el).innerHTML = braucheHtml(); AS.ton('klick'); return; }
+          const ff = t.closest('[data-ff]')?.dataset.ff;
+          if (ff === 'note') { speichern(); noteFenster(null, f.id, auffrischen); return; }
+          if (ff === 'termin') { speichern(); schulTerminFenster(null, f.id, auffrischen); return; }
+          const n = t.closest('[data-note]'); if (n) { noteFenster(n.dataset.note, null, auffrischen); return; }
+          const p = t.closest('[data-pruef]'); if (p) { schulTerminFenster(p.dataset.pruef, null, auffrischen); return; }
+        };
+        const zr = AS.$('#ff-ziel', el); if (zr) zr.oninput = e => { f.ziel = Math.round(+e.target.value * 10) / 10; e.target.style.setProperty('--p', (f.ziel - 1) / 3 * 100 + '%'); AS.$('#ff-ziel-z', el).textContent = fn(f.ziel.toFixed(1)); AS.$('#ff-br', el).innerHTML = braucheHtml(); };
+        AS.$('#ff-ok', el).onclick = () => { if (!speichern()) { AS.ton('fehler'); AS.$('#ff-name', el).focus(); return; } AS.ton('erledigt'); zu(); neuZeichnen(); if (!alt) fachFenster(f.id); };
+        const wg = AS.$('#ff-weg', el); if (wg) wg.onclick = () => { zu(); AS.fragen(`${AS.esc(f.name)} löschen?`, 'Das Fach mit seinen Noten wird gelöscht. Termine bleiben ohne Fach erhalten.', 'Löschen', () => { AS.mitUndo(`Fach gelöscht: ${AS.esc(f.name)}`, () => aendern(a => { a.faecher = a.faecher.filter(x => x.id !== f.id); a.noten = a.noten.filter(n => n.fach !== f.id); a.pruefungen.forEach(p => { if (p.fach === f.id) p.fach = ''; }); Object.keys(a.plan.zellen).forEach(k => { if (a.plan.zellen[k] === f.id) delete a.plan.zellen[k]; }); }), neuZeichnen); neuZeichnen(); }); };
+      });
   }
 
   /* ---------- Zeichnen und Animationen ---------- */
@@ -292,46 +348,68 @@
         };
       });
   }
-  function noteFenster(id) {
-    if (!A().faecher.length) { faecherFenster(); return; }
-    const neu = !id, n = neu ? { fach: A().faecher[0].id, note: 2, gewicht: 1, art: 'Klausur', datum: Z.heute() } : { ...A().noten.find(x => x.id === id) };
+  function noteFenster(id, fachId, danach) {
+    if (!A().faecher.length) { fachFenster(null); return; }
+    const neu = !id, n = neu ? { fach: fachId || A().faecher[0].id, note: 2, gewicht: 2, art: 'Klausur', datum: Z.heute() } : { ...A().noten.find(x => x.id === id) };
     AS.fenster(`<h2 class="disp">${neu ? 'Neue Note' : 'Note'}</h2>
       <div class="feld"><label>Fach</label><div class="chips">${A().faecher.map(f => `<button class="chip ${n.fach === f.id ? 'an' : ''}" data-fach="${f.id}" style="--k:${f.farbe}"><i></i>${AS.esc(f.name)}</button>`).join('')}</div></div>
       <div class="zeile"><div class="feld"><label>Note</label><input id="n-note" type="number" min="1" max="6" step="0.1" value="${n.note}"></div>
         <div class="feld"><label>Gewichtung <b id="n-gew-z" class="gew-z">×${String(n.gewicht).replace('.', ',')}</b></label><div class="rg"><input type="range" id="n-gew" min="0.5" max="4" step="0.1" value="${n.gewicht}" style="--f:#3B8CFF;--p:${(n.gewicht - .5) / 3.5 * 100}%"><div class="rg-l"><span>×0,5</span><span>×4</span></div></div></div></div>
-      <div class="zeile"><div class="feld"><label>Art</label><select id="n-art">${['Klausur', 'Test', 'Mündlich', 'Referat', 'Hausarbeit', 'Sonstiges'].map(o => `<option ${n.art === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div><div class="feld"><label>Datum</label><input id="n-datum" type="date" value="${n.datum || ''}"></div></div>
+      <div class="zeile"><div class="feld"><label>Art</label><select id="n-art">${NOTEN_ARTEN.map(([o]) => `<option ${n.art === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div><div class="feld"><label>Datum</label><input id="n-datum" type="date" value="${n.datum || ''}"></div></div>
       <div class="fuss">${neu ? '' : `<button class="btn rot" id="n-weg">${AS.i('trash')}</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="n-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
         el.onclick = e => {
           const f = e.target.closest('[data-fach]'); if (f) { n.fach = f.dataset.fach; AS.$$('[data-fach]', el).forEach(x => x.classList.toggle('an', x === f)); AS.ton('klick'); }
         };
         let letzt = n.gewicht;
+        AS.$('#n-art', el).onchange = e => { if (!neu) return; const g = (NOTEN_ARTEN.find(x => x[0] === e.target.value) || [0, 1])[1]; n.gewicht = g; const r = AS.$('#n-gew', el); r.value = g; r.style.setProperty('--p', (g - .5) / 3.5 * 100 + '%'); AS.$('#n-gew-z', el).textContent = '×' + String(g).replace('.', ','); };
         AS.$('#n-gew', el).oninput = e => { n.gewicht = Math.round(+e.target.value * 10) / 10; e.target.style.setProperty('--p', (n.gewicht - .5) / 3.5 * 100 + '%'); AS.$('#n-gew-z', el).textContent = '×' + String(n.gewicht).replace('.', ','); if (n.gewicht !== letzt) { letzt = n.gewicht; AS.ton('klick'); } };
         AS.$('#n-ok', el).onclick = () => {
           n.note = Math.min(6, Math.max(1, +AS.$('#n-note', el).value || 0)); n.art = AS.$('#n-art', el).value; n.datum = AS.$('#n-datum', el).value;
           const vorher = gesamt();
           aendern(a => { if (neu) a.noten.push({ ...n, id: S.id() }); else Object.assign(a.noten.find(x => x.id === id), n); });
-          AS.ton('erledigt'); zu(); neuZeichnen();
+          AS.ton('erledigt'); zu(); neuZeichnen(); if (danach) danach();
           const z = AS.$('.ng-z', st.main), nach = gesamt();
           if (z && nach != null) { hoch(z, vorher ?? 6, nach, v => f1(v)); z.animate([{ textShadow: '0 0 0 transparent' }, { textShadow: '0 0 30px rgba(140,190,255,.9)' }, { textShadow: '0 0 0 transparent' }], { duration: 1200 }); }
         };
-        const w = AS.$('#n-weg', el); if (w) w.onclick = () => { aendern(a => a.noten = a.noten.filter(x => x.id !== id)); zu(); neuZeichnen(); AS.ton('zu'); };
+        const w = AS.$('#n-weg', el); if (w) w.onclick = () => { aendern(a => a.noten = a.noten.filter(x => x.id !== id)); zu(); neuZeichnen(); if (danach) danach(); AS.ton('zu'); };
       });
   }
-  function pruefungFenster(id) {
-    const neu = !id, p = neu ? { titel: '', datum: '', fach: '' } : { ...A().pruefungen.find(x => x.id === id) };
-    AS.fenster(`<h2 class="disp">${neu ? 'Neue Prüfung' : 'Prüfung'}</h2><div class="feld"><label>Was?</label><input id="p-titel" value="${AS.esc(p.titel)}" placeholder="z. B. Klausur Verwaltungsrecht" maxlength="60"></div>
-      <div class="zeile"><div class="feld"><label>Datum</label><input id="p-datum" type="date" value="${p.datum}"></div><div class="feld"><label>Fach</label><select id="p-fach"><option value="">keins</option>${A().faecher.map(f => `<option value="${f.id}" ${p.fach === f.id ? 'selected' : ''}>${AS.esc(f.name)}</option>`).join('')}</select></div></div>
+  function schulTerminFenster(id, fachId, danach) {
+    const neu = !id, alt = neu ? null : A().pruefungen.find(x => x.id === id);
+    const p = neu ? { titel: '', datum: '', zeit: '', fach: fachId || '', art: 'Klassenarbeit' } : { art: 'Prüfung', zeit: '', ...alt };
+    const lernAlt = p.lern ? S.d.aufgaben.find(a => a.id === p.lern) : null;
+    const lernTage = lernAlt && lernAlt.faellig && p.datum ? Math.round((Z.datum(p.datum) - Z.datum(lernAlt.faellig)) / 864e5) : 3;
+    AS.fenster(`<h2 class="disp">${neu ? 'Neuer Termin' : 'Termin'}</h2>
+      <div class="feld"><label>Art</label><div class="chips">${ARTEN.map(([a, , ic]) => `<button class="chip ${p.art === a ? 'an' : ''}" data-art="${a}">${AS.i(ic)}${a}</button>`).join('')}</div></div>
+      <div class="zeile"><div class="feld"><label>Fach</label><select id="p-fach"><option value="">keins</option>${A().faecher.map(f => `<option value="${f.id}" ${p.fach === f.id ? 'selected' : ''}>${AS.esc(f.name)}</option>`).join('')}</select></div><div class="feld"><label>Titel (optional)</label><input id="p-titel" value="${AS.esc(p.titel)}" placeholder="wird sonst aus Art und Fach gebaut" maxlength="60"></div></div>
+      <div class="zeile"><div class="feld"><label>Datum</label><input id="p-datum" type="date" value="${p.datum}"></div><div class="feld" style="flex:.6"><label>Uhrzeit</label><input id="p-zeit" type="time" value="${p.zeit || ''}"></div></div>
+      <label class="lern2"><input type="checkbox" id="p-lern" ${neu ? (['Klassenarbeit', 'Test', 'Prüfung'].includes(p.art) ? 'checked' : '') : (lernAlt ? 'checked' : '')}> Lern-Aufgabe anlegen, <select id="p-lt">${[1, 2, 3, 5, 7].map(t => `<option value="${t}" ${t === lernTage ? 'selected' : ''}>${t} Tag${t > 1 ? 'e' : ''}</option>`).join('')}</select> vorher</label>
       <div class="fuss">${neu ? '' : `<button class="btn rot" id="p-weg">${AS.i('trash')}</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="p-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
+        el.style.width = 'min(600px,100%)';
+        el.onclick = e => { const a = e.target.closest('[data-art]'); if (a) { p.art = a.dataset.art; AS.$$('[data-art]', el).forEach(x => x.classList.toggle('an', x === a)); if (neu) AS.$('#p-lern', el).checked = ['Klassenarbeit', 'Test', 'Prüfung'].includes(p.art); AS.ton('klick'); } };
         AS.$('#p-ok', el).onclick = () => {
-          p.titel = AS.$('#p-titel', el).value.trim(); p.datum = AS.$('#p-datum', el).value; p.fach = AS.$('#p-fach', el).value;
-          if (!p.titel || !p.datum) { AS.ton('fehler'); return; }
-          let nid = id; aendern(a => { if (neu) { nid = S.id(); a.pruefungen.push({ ...p, id: nid }); } else Object.assign(a.pruefungen.find(x => x.id === id), p); });
-          AS.ton('erledigt'); zu(); neuZeichnen();
+          p.fach = AS.$('#p-fach', el).value; p.datum = AS.$('#p-datum', el).value; p.zeit = AS.$('#p-zeit', el).value;
+          const f = fach(p.fach); p.titel = AS.$('#p-titel', el).value.trim() || (p.art + (f ? ' ' + f.name : ''));
+          if (!p.datum) { AS.ton('fehler'); AS.$('#p-datum', el).focus(); return; }
+          const lern = AS.$('#p-lern', el).checked, lt = +AS.$('#p-lt', el).value;
+          let nid = id;
+          S.aendern(d => {
+            const a = d.ausbildung;
+            if (neu) { nid = S.id(); a.pruefungen.push({ ...p, id: nid }); } else Object.assign(a.pruefungen.find(x => x.id === id), p);
+            const pp = a.pruefungen.find(x => x.id === nid), alteAufg = pp.lern ? d.aufgaben.find(x => x.id === pp.lern) : null;
+            if (lern) {
+              const faellig = Z.plusTage(p.datum, -lt) < Z.heute() ? Z.heute() : Z.plusTage(p.datum, -lt), n = Z.tageBis(faellig);
+              const daten = { titel: 'Lernen: ' + p.titel, faellig, spalte: n <= 0 ? 'heute' : n <= 7 ? 'woche' : 'spaeter', kat: 'schule', bezug: { typ: 'schultermin', id: nid, titel: p.titel } };
+              if (alteAufg) Object.assign(alteAufg, daten); else { const aid = S.id(); d.aufgaben.push({ id: aid, erledigt: false, teile: [], notiz: '', ...daten }); pp.lern = aid; }
+            } else if (alteAufg) { if (!alteAufg.erledigt) d.aufgaben = d.aufgaben.filter(x => x.id !== alteAufg.id); delete pp.lern; }
+          }, 'ausbildung');
+          AS.ton('erledigt'); zu(); neuZeichnen(); if (danach) danach();
           const k = AS.$(`[data-pruef="${nid}"]`, st.main); if (k) { k.classList.add('neu-p'); fliegZumKalender(k); }
+          if (lern) AS.hinweis('Termin im Kalender, Lern-Aufgabe in „Aufgaben“');
         };
-        const w = AS.$('#p-weg', el); if (w) w.onclick = () => { aendern(a => a.pruefungen = a.pruefungen.filter(x => x.id !== id)); zu(); neuZeichnen(); AS.ton('zu'); };
+        const w = AS.$('#p-weg', el); if (w) w.onclick = () => { zu(); AS.mitUndo(`Termin gelöscht: ${AS.esc(p.titel)}`, () => S.aendern(d => { const x = d.ausbildung.pruefungen.find(y => y.id === id); if (x && x.lern) d.aufgaben = d.aufgaben.filter(a => a.id !== x.lern || a.erledigt); d.ausbildung.pruefungen = d.ausbildung.pruefungen.filter(y => y.id !== id); }, 'ausbildung'), () => { neuZeichnen(); if (danach) danach(); }); neuZeichnen(); if (danach) danach(); };
       });
   }
   function zeitenFenster() {
@@ -347,7 +425,7 @@
   }
   function zelleWaehlen(key, quelle) {
     const fs = A().faecher;
-    if (!fs.length) { faecherFenster(); return; }
+    if (!fs.length) { fachFenster(null); return; }
     AS.fenster(`<h2 class="disp">Fach wählen</h2><div class="chips">${fs.map(f => `<button class="chip" data-wahl="${f.id}" style="--k:${f.farbe}"><i></i>${AS.esc(f.name)}</button>`).join('')}<button class="chip" data-wahl="">Frei</button></div><div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button></div>`,
       (el, zu) => el.onclick = e => { const w = e.target.closest('[data-wahl]'); if (!w) return; aendern(a => { if (w.dataset.wahl) a.plan.zellen[key] = w.dataset.wahl; else delete a.plan.zellen[key]; }); AS.ton('klick'); zu(); neuZeichnen(); const z = AS.$(`[data-zelle="${key}"]`, st.main); if (z) z.classList.add('rastet'); });
   }
@@ -375,13 +453,15 @@
     if (a === 'block-neu') return blockFenster(null);
     if (a === 'note-neu') return noteFenster(null);
     if (a === 'faecher') return faecherFenster();
-    if (a === 'pruefung-neu') return pruefungFenster(null);
+    if (a === 'pruefung-neu' || a === 'termin-neu') return schulTerminFenster(null);
+    if (a === 'fach-neu') return fachFenster(null);
+    const fk = t.closest('[data-fach-k]'); if (fk) return fachFenster(fk.dataset.fachK);
     if (a === 'zeiten') return zeitenFenster();
     const r = t.closest('[data-rad]');
     if (r) { const i = +r.dataset.rad; if (i === Math.round(st.radZiel)) stationFenster(sortiert()[i].id, r); else radZu(i); return; }
     const b = t.closest('[data-block]'); if (b) return blockFenster(b.dataset.block);
     const n = t.closest('[data-note]'); if (n) return noteFenster(n.dataset.note);
-    const p = t.closest('[data-pruef]'); if (p) return pruefungFenster(p.dataset.pruef);
+    const p = t.closest('[data-pruef]'); if (p) return schulTerminFenster(p.dataset.pruef);
     const z = t.closest('[data-zelle]'); if (z) return zelleWaehlen(z.dataset.zelle, z);
     const d = t.closest('[data-doc]');
     if (d) { const url = dateienLesen()[d.dataset.doc]; if (url) { const w = window.open(); if (w) w.document.write(`<iframe src="${url}" style="border:0;width:100%;height:100vh"></iframe>`); else AS.hinweis('Öffnen wurde vom Browser blockiert.'); } else AS.hinweis('Datei nicht mehr auf diesem Gerät gespeichert.'); }
@@ -412,10 +492,28 @@
     const a = S.d.ausbildung, l = [];
     if (!a) return l;
     a.bloecke.forEach(b => { const d = Z.datum(iso).getDay(); if (b.von && iso >= b.von && iso <= (b.bis || b.von) && d > 0 && d < 6) l.push({ id: 'v-b-' + b.id + iso, titel: 'Berufsschule · ' + b.name, datum: iso, start: '', ende: '', kat: 'schule', icon: 'graduation-cap', virtuell: true }); });
-    a.pruefungen.forEach(p => { if (p.datum === iso) l.push({ id: 'v-p-' + p.id, titel: p.titel, datum: iso, start: '', ende: '', kat: 'schule', icon: 'exam', virtuell: true }); });
+    a.pruefungen.forEach(p => { if (p.datum === iso) { const e = p.zeit ? String(Math.min(23, +p.zeit.slice(0, 2) + 1)).padStart(2, '0') + p.zeit.slice(2) : ''; l.push({ id: 'v-p-' + p.id, titel: p.titel, datum: iso, start: p.zeit || '', ende: e, kat: 'schule', icon: artIcon(p.art), virtuell: true, seite: 'ausbildung' }); } });
     if (a.zwischen === iso) l.push({ id: 'v-zw', titel: 'Zwischenprüfung', datum: iso, start: '', ende: '', kat: 'schule', icon: 'exam', virtuell: true });
     if (a.abschluss === iso) l.push({ id: 'v-ab', titel: 'Abschlussprüfung', datum: iso, start: '', ende: '', kat: 'schule', icon: 'flag', virtuell: true });
     return l;
+  };
+
+  /* Für Nox und die Suche */
+  AS.schule = {
+    faecher: () => A().faecher, schnitt, gesamt, termine: schulTermine,
+    fachFinden(name) { const n = String(name || '').toLowerCase().trim(); return A().faecher.find(f => f.name.toLowerCase() === n) || A().faecher.find(f => f.name.toLowerCase().includes(n) || n.includes(f.name.toLowerCase())); },
+    noteEintragen({ fach: fname, note, art, gewicht, datum }) {
+      const f = AS.schule.fachFinden(fname); if (!f) return null;
+      const g = +gewicht > 0 ? +gewicht : (NOTEN_ARTEN.find(x => x[0] === art) || [0, 1])[1], n = { id: S.id(), fach: f.id, note: Math.min(6, Math.max(1, +String(note).replace(',', '.'))), gewicht: g, art: art || 'Klausur', datum: /^\d{4}-\d{2}-\d{2}$/.test(datum || '') ? datum : Z.heute() };
+      aendern(a => a.noten.push(n), 'ausbildung'); return { fach: f, note: n, schnitt: schnitt(f.id) };
+    },
+    terminEintragen({ fach: fname, art, datum, zeit, titel, lernen }) {
+      const f = fname ? AS.schule.fachFinden(fname) : null, id = S.id(), a0 = ARTEN.find(x => x[0].toLowerCase() === String(art || '').toLowerCase()) ? ARTEN.find(x => x[0].toLowerCase() === String(art).toLowerCase())[0] : 'Klassenarbeit';
+      const p = { id, art: a0, fach: f ? f.id : '', datum, zeit: /^\d{1,2}:\d{2}$/.test(zeit || '') ? zeit.padStart(5, '0') : '', titel: titel || (a0 + (f ? ' ' + f.name : '')) };
+      S.aendern(d => { d.ausbildung.pruefungen.push(p); if (lernen !== false && ['Klassenarbeit', 'Test', 'Prüfung'].includes(a0)) { const faellig = Z.plusTage(datum, -3) < Z.heute() ? Z.heute() : Z.plusTage(datum, -3), n = Z.tageBis(faellig), aid = S.id(); d.aufgaben.push({ id: aid, titel: 'Lernen: ' + p.titel, faellig, spalte: n <= 0 ? 'heute' : n <= 7 ? 'woche' : 'spaeter', erledigt: false, teile: [], notiz: '', kat: 'schule', bezug: { typ: 'schultermin', id, titel: p.titel } }); p.lern = aid; d.ausbildung.pruefungen.find(x => x.id === id).lern = aid; } }, 'ausbildung');
+      return { termin: p, fach: f };
+    },
+    oeffnen(typ, id) { st.tab = 'schule'; if (typ === 'fach') setTimeout(() => fachFenster(id), 450); if (typ === 'schultermin') setTimeout(() => schulTerminFenster(id), 450); }
   };
 
   AS.seiten.ausbildung = {

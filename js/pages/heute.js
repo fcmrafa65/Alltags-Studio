@@ -140,7 +140,8 @@
     const { g, n } = liste[0];
     return `<i class="holo-schein" aria-hidden="true"></i><h3>${AS.i('cake')}Nächster Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
       <div class="cd" style="--k:#FF6FB0"><div class="cd-z"><span class="disp">${n.tage === 0 ? 'Heute' : n.tage}</span>${n.tage ? `<span>Tag${n.tage > 1 ? 'e' : ''}</span>` : ''}</div>
-      <div class="ti">${AS.esc(g.name)}${n.alter ? ` <span class="mini">wird ${n.alter}</span>` : ''}</div></div>`;
+      <div class="ti">${AS.esc(g.name)}${n.alter ? ` <span class="mini">wird ${n.alter}</span>` : ''}</div></div>
+      ${(() => { const gs = AS.geschenkStand && n.tage <= 30 ? AS.geschenkStand(g) : null; return gs ? `<div class="gs-stand ${gs.besorgt ? 'ok' : ''}">${AS.bezugChip({ typ: 'gperson', id: g.id }, gs.text)}</div>` : ''; })()}`;
   }
   function geburtstagFenster() {
     AS.fenster(`<h2 class="disp">Geburtstag</h2>

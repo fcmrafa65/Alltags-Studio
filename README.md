@@ -4,6 +4,18 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.27
+
+- **Nox zeigt den Ist-Stand:** Jede Änderung erscheint als Karte mit Vorher → Nachher (zum Beispiel „Di 8.12., 14:00 → Fr 11.12., 10:00“), fehlgeschlagene Schritte stehen in Rot mit Grund. Während Nox arbeitet, siehst du jeden Schritt live. Unter jeder Antwort stehen Modell, Schritte und Kosten in Cent. Neue Werkzeuge: Einkauf, Geschenkideen, Noten, Schultermine.
+- **Einkaufsliste weitergeben:** Teilen (z. B. WhatsApp), als Text kopieren oder als PDF drucken, wahlweise nur offene Sachen.
+- **Berufsschule mit Fächern:** Fach-Karten mit Schnitt, Noten und nächstem Termin. Im Fach-Fenster: Noten, Termine (Klassenarbeit, Test, Abgabe, Referat, Prüfung) und „Was brauche ich?“ für deinen Wunschschnitt. Klassenarbeiten bekommen auf Wunsch eine Lern-Aufgabe.
+- **Geschenkideen-Seite:** Anlässe (Geburtstage, Weihnachten …), Gesamtbudget und Budget pro Person. „Gekauft“ zieht ab, „Idee“ oder Löschen gibt frei. Ideen mit Bild, Link und Status. Personen kommen aus den Geburtstagen.
+- **Sportseite:** FCM-Liga wird automatisch erkannt (auch nach Auf- oder Abstieg), Wappen von OpenLigaDB, Spiele stehen immer im Kalender. Eigener Verein: Spielplan und Tabelle per Screenshot (FuPa, fussball.de) einlesen, dazu optional offizielle fussball.de-Widgets.
+- **Seiten arbeiten zusammen:** Verknüpfungen („Lernen: Klassenarbeit“ → Berufsschule, Geburtstag → Geschenkideen), Geschenk-Stand auf „Heute“, Suche über alles mit Strg+K.
+- **In die App teilen (Android):** Links aus anderen Apps landen als Geschenkidee, Idee, Einkauf oder Aufgabe.
+- **Schnellerer Start:** alle Skripte in einer Datei (`js/app.bundle.js`, gebaut mit `python3 werkzeuge/bauen.py` aus `index.dev.html`), der Offline-Speicher liefert sofort aus und aktualisiert im Hintergrund.
+- **Wöchentliche Sicherung** (Konto: letzte 8 Wochen, sonst auf dem Gerät) und **verständliche Fehleranzeige** im Studio unter „Daten“.
+
 ## Neu in v0.26
 
 - **Nox setzt um:** neue Werkzeuge zum Anlegen, Ändern, Verschieben, Abhaken und Löschen von Terminen und Aufgaben, dazu Ideen, Journal-Satz und Geburtstage. Mit „suchen“ findet er alles, auch weit in der Zukunft. Er bekommt die Ergebnisse seiner Werkzeuge zurück und arbeitet in mehreren Schritten (bis zu sechs Runden). Klare Befehle führt er direkt aus, mit „Rückgängig“.

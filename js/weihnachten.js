@@ -17,6 +17,7 @@
   function groesse() {
     if (!cv || !bild || !bild.complete) return;
     // Handys rechnen mit etwas weniger Auflösung, das spart Akku und sieht durch die Körnung gleich aus
+    if (!bild || !bild.naturalWidth) return; // Bild noch nicht geladen
     D = Math.min(innerWidth < 760 ? 1.5 : 2, devicePixelRatio || 1);
     W = cv.width = Math.round(innerWidth * D); H = cv.height = Math.round(innerHeight * D); schnee.width = W; schnee.height = H;
     const s = Math.max(W / bild.width, H / bild.height) * 1.06, bw = bild.width * s, bh = bild.height * s;
@@ -32,7 +33,7 @@
   const pt = (u, v, kx, ky) => [fit.ox + kx + u * fit.bw, fit.oy + ky + v * fit.bh];
 
   function zeichnen(now) {
-    if (!fit || !punkte) return;
+    if (!fit || !punkte || !isFinite(fit.bw) || !isFinite(fit.ox) || fit.bw <= 0) return; // Bildmaße noch unbekannt
     const t = (now - t0) / 1000, b = ruhig() ? 0 : 1;
     mx += (zx - mx) * .04; my += (zy - my) * .04;
     const zoom = 1 + .02 * Math.sin(t * .045) * b, kx = -mx * 16 * D * b, ky = -my * 9 * D * b;

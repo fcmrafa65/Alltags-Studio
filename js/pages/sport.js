@@ -18,26 +18,46 @@
     return `<span class="schild ${gross ? 'gross' : ''}" style="--c:${farbe}"><svg viewBox="0 0 40 46"><path d="M20 2 37 8v14c0 11-7.5 18.5-17 22C10.5 40.5 3 33 3 22V8z" fill="color-mix(in srgb,${farbe} 30%,transparent)" stroke="${farbe}" stroke-width="2"/></svg><b>${AS.esc(kurz)}</b></span>`;
   }
 
+  /* Echtes Wappen (von OpenLigaDB oder aus dem Screenshot nicht möglich), sonst das gezeichnete Schild */
+  function wappen(url, kurz, farbe, gross) {
+    if (!url) return schild(kurz, farbe, gross);
+    return `<span class="wappen ${gross ? 'gross' : ''}"><img src="${AS.esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML=this.parentNode.dataset.ersatz" ></span>`.replace('<span class="wappen', `<span data-ersatz="${AS.esc(schild(kurz, farbe, gross))}" class="wappen`);
+  }
+  const LIGEN = { bl1: 'Bundesliga', bl2: '2. Bundesliga', bl3: '3. Liga' };
+
   /* ---------- OpenLigaDB (kostenlos, ohne Schlüssel) ---------- */
+  async function ligaHolen(liga, j) {
+    const [sp, tab] = await Promise.all([
+      fetch(`https://api.openligadb.de/getmatchdata/${liga}/${j}`).then(r => { if (!r.ok) throw 0; return r.json(); }),
+      fetch(`https://api.openligadb.de/getbltable/${liga}/${j}`).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => [])
+    ]);
+    return { sp: sp || [], tab: tab || [] };
+  }
   async function fanLaden(erzwingen) {
     const f = SP().fan, c = SP().fanCache;
     if (!f.auto || st.laedt) return;
-    if (!erzwingen && c && Date.now() - c.zeit < 3 * 36e5 && !c.fehler) return;
+    if (!erzwingen && c && Date.now() - c.zeit < 3 * 36e5 && !c.fehler && (c.spiele || []).length) return;
     st.laedt = true;
     const j = saisonStart().jahr;
+    const passt = n => (n || '').toLowerCase().includes(f.suche.toLowerCase());
     try {
-      const [sp, tab] = await Promise.all([
-        fetch(`https://api.openligadb.de/getmatchdata/${f.liga}/${j}`).then(r => { if (!r.ok) throw 0; return r.json(); }),
-        fetch(`https://api.openligadb.de/getbltable/${f.liga}/${j}`).then(r => { if (!r.ok) throw 0; return r.json(); })
-      ]);
-      const passt = n => (n || '').toLowerCase().includes(f.suche.toLowerCase());
+      // Liga automatisch finden: erst die bekannte, dann die anderen (nach Auf- oder Abstieg)
+      let liga = f.liga, d = await ligaHolen(liga, j);
+      if (!d.sp.some(m => passt(m.team1?.teamName) || passt(m.team2?.teamName))) {
+        for (const l of Object.keys(LIGEN).filter(x => x !== liga)) { const t = await ligaHolen(l, j).catch(() => null); if (t && t.sp.some(m => passt(m.team1?.teamName) || passt(m.team2?.teamName))) { liga = l; d = t; break; } }
+      }
+      const { sp, tab } = d;
+      let eigenLogo = '';
       const spiele = sp.filter(m => passt(m.team1?.teamName) || passt(m.team2?.teamName)).map(m => {
         const heim = passt(m.team1.teamName), end = (m.matchResults || []).find(r => r.resultTypeID === 2) || (m.matchResults || []).slice(-1)[0];
-        return { zeit: m.matchDateTime, heim, gegner: heim ? m.team2.teamName : m.team1.teamName, gegnerKurz: heim ? m.team2.shortName : m.team1.shortName, fertig: m.matchIsFinished, tore: end ? (heim ? end.pointsTeam1 : end.pointsTeam2) : null, gegentore: end ? (heim ? end.pointsTeam2 : end.pointsTeam1) : null, spieltag: m.group?.groupName || '' };
+        const ich = heim ? m.team1 : m.team2, geg = heim ? m.team2 : m.team1; if (ich.teamIconUrl) eigenLogo = ich.teamIconUrl;
+        return { zeit: m.matchDateTime, heim, gegner: geg.teamName, gegnerKurz: geg.shortName, gegnerLogo: geg.teamIconUrl || '', fertig: m.matchIsFinished, tore: end ? (heim ? end.pointsTeam1 : end.pointsTeam2) : null, gegentore: end ? (heim ? end.pointsTeam2 : end.pointsTeam1) : null, spieltag: m.group?.groupName || '', ort: m.location?.locationCity || '' };
       });
-      const tabelle = tab.map((t, i) => ({ platz: i + 1, name: t.teamName, kurz: t.shortName, sp: t.matches, td: t.goalDiff, pkt: t.points, ich: passt(t.teamName) }));
+      const tabelle = tab.map((t, i) => ({ platz: i + 1, name: t.teamName, kurz: t.shortName, logo: t.teamIconUrl || '', sp: t.matches, td: t.goalDiff, pkt: t.points, ich: passt(t.teamName) }));
       const altPlatz = c && c.tabelle ? (c.tabelle.find(x => x.ich) || {}).platz : null;
-      aendern(s => s.fanCache = { zeit: Date.now(), spiele, tabelle, fehler: null, altPlatz });
+      const vorher = JSON.stringify((c && c.spiele || []).map(x => [x.zeit, x.gegner, x.tore, x.gegentore]));
+      const geaendert = vorher !== JSON.stringify(spiele.map(x => [x.zeit, x.gegner, x.tore, x.gegentore]));
+      S.aendern(dd => { dd.sport.fanCache = { zeit: Date.now(), spiele, tabelle, fehler: spiele.length ? null : 'keine Spiele gefunden', altPlatz, logo: eigenLogo, liga }; if (liga !== dd.sport.fan.liga) dd.sport.fan.liga = liga; }, geaendert ? 'termine' : 'sport-still');
     } catch (e) {
       aendern(s => s.fanCache = Object.assign({}, s.fanCache || {}, { fehler: 'nicht erreichbar', zeit: Date.now() }));
     }
@@ -53,13 +73,13 @@
     const kachel = (w, l, k) => `<div class="fk"><div class="fk-z disp" data-fk="${k}">${w}</div><span>${l}</span></div>`;
     return `<div class="cdx ${t === 0 ? 'spieltag' : ''}" style="--c:${farbe}">${kachel(t, t === 1 ? 'Tag' : 'Tage', 't')}<b>:</b>${kachel(zwei(h), 'Std', 'h')}<b>:</b>${kachel(zwei(m), 'Min', 'm')}</div>${ort ? `<div class="mini" style="text-align:center;margin-top:4px">${ort}</div>` : ''}`;
   }
-  function naechstesKarte(farbe, kurz, name, spiel) {
+  function naechstesKarte(farbe, kurz, name, spiel, logo) {
     if (!spiel) return `<section class="glas wg-k sp-n" style="--c:${farbe}"><h3>${AS.i('timer')}Nächstes Spiel</h3><p class="mini">Kein Spiel geplant.</p></section>`;
     const d = new Date(spiel.zeit);
     return `<section class="glas wg-k sp-n" style="--c:${farbe}"><h3>${AS.i('timer')}Nächstes Spiel<span class="mini">${Z.TAGE[d.getDay()].slice(0, 2)} ${d.getDate()}.${d.getMonth() + 1}. · ${zwei(d.getHours())}:${zwei(d.getMinutes())} Uhr</span></h3>
-      <div class="ngm2"><div class="ngt2">${schild(spiel.heim ? kurz : (spiel.gegnerKurz || '?').slice(0, 4), spiel.heim ? farbe : '#8a93a6')}<b>${AS.esc(spiel.heim ? name : spiel.gegner)}</b></div>
+      <div class="ngm2"><div class="ngt2">${spiel.heim ? wappen(logo, kurz, farbe) : wappen(spiel.gegnerLogo, (spiel.gegnerKurz || '?').slice(0, 4), '#8a93a6')}<b>${AS.esc(spiel.heim ? name : spiel.gegner)}</b></div>
       <div>${countdown(d, farbe, spiel.heim ? 'Heimspiel' : 'Auswärts')}</div>
-      <div class="ngt2">${schild(spiel.heim ? (spiel.gegnerKurz || '?').slice(0, 4) : kurz, spiel.heim ? '#8a93a6' : farbe)}<b>${AS.esc(spiel.heim ? spiel.gegner : name)}</b></div></div></section>`;
+      <div class="ngt2">${spiel.heim ? wappen(spiel.gegnerLogo, (spiel.gegnerKurz || '?').slice(0, 4), '#8a93a6') : wappen(logo, kurz, farbe)}<b>${AS.esc(spiel.heim ? spiel.gegner : name)}</b></div></div>${spiel.spieltag ? `<div class="mini" style="text-align:center;margin-top:6px">${AS.esc(spiel.spieltag)}${spiel.ort ? ' · ' + AS.esc(spiel.ort) : ''} · ${AS.i('calendar-blank')}im Kalender</div>` : ''}</section>`;
   }
   function formReihe(liste) {
     const fertig = liste.filter(s => s.tore != null && s.gegentore != null).slice(-5);
@@ -68,7 +88,7 @@
   function letzteKarte(liste, editierbar) {
     const fertig = liste.filter(s => s.tore != null && s.gegentore != null).slice(-4).reverse();
     return `<section class="glas wg-k"><h3>${AS.i('list-numbers')}Letzte Spiele</h3><div class="frm2">${formReihe(liste) || '<span class="mini">Noch keine Ergebnisse.</span>'}</div>
-      ${fertig.map(s => { const d = new Date(s.zeit), k = s.tore > s.gegentore ? '#5FD39A' : s.tore === s.gegentore ? '#9aa3b5' : '#FF6B6B'; return `<${editierbar ? `button data-spiel="${s.id}"` : 'div'} class="rs2"><i style="background:${k}"></i><span class="mini">${d.getDate()}.${d.getMonth() + 1}.</span><span class="rs-g">${AS.esc(s.gegner)} (${s.heim ? 'H' : 'A'})</span><b>${s.tore}:${s.gegentore}</b></${editierbar ? 'button' : 'div'}>`; }).join('')}</section>`;
+      ${fertig.map(s => { const d = new Date(s.zeit), k = s.tore > s.gegentore ? '#5FD39A' : s.tore === s.gegentore ? '#9aa3b5' : '#FF6B6B'; return `<${editierbar ? `button data-spiel="${s.id}"` : 'div'} class="rs2"><i style="background:${k}"></i><span class="mini">${d.getDate()}.${d.getMonth() + 1}.</span><span class="rs-g">${s.gegnerLogo ? `<img class="tl" src="${AS.esc(s.gegnerLogo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(s.gegner)} (${s.heim ? 'H' : 'A'})</span><b>${s.tore}:${s.gegentore}</b></${editierbar ? 'button' : 'div'}>`; }).join('')}</section>`;
   }
 
   /* ---------- Eigener Verein ---------- */
@@ -77,27 +97,50 @@
   }
   function trainings() {
     const ab = saisonStart().iso;
-    return Object.entries(S.d.journal).filter(([t, e]) => t >= ab && (e.bewegung || []).includes('Training')).length + (SP().trainingsExtra || 0);
+    const tage = new Set(Object.entries(S.d.journal).filter(([t, e]) => t >= ab && (e.bewegung || []).includes('Training')).map(([t]) => t));
+    // Vergangene Trainings-Termine (auch Serien) zählen mit
+    const h = Z.heute();
+    S.d.termine.filter(t => /training/i.test(t.titel)).forEach(t => { if (!t.wdh) { if (t.datum >= ab && t.datum < h) tage.add(t.datum); return; } for (let d = t.datum > ab ? t.datum : ab, n = 0; d < h && n < 400; d = Z.plusTage(d, 1), n++) if (d === t.datum || AS.wdhVorkommen(t, d)) tage.add(d); });
+    return tage.size + (SP().trainingsExtra || 0);
   }
   function torwart() {
     const ab = saisonStart().iso, g = SP().spiele.filter(s => s.datum >= ab && s.gk && s.gespielt !== false && s.gk.gegentore != null);
     const sum = k => g.reduce((a, s) => a + (+s.gk[k] || 0), 0);
     return { spiele: g.length, zuNull: g.filter(s => s.gk.zuNull).length, gegentore: sum('gegentore'), paraden: sum('paraden'), elfer: sum('elfer'), trainings: trainings() };
   }
+  const WTYP = [['next-match', 'Nächstes Spiel'], ['team-matches', 'Spiele der Mannschaft'], ['table', 'Tabelle']];
+  function widgets(v) {
+    const l = (v.widgets || []).filter(w => w.id);
+    if (!l.length && v.widget) l.push({ id: v.widget, typ: v.widgetTyp || 'table' });
+    return l;
+  }
+  function vereinTabelle(v) {
+    const t = v.tabelle || [];
+    if (t.length) {
+      const ich = t.findIndex(x => x.ich), von = Math.max(0, Math.min(t.length - 7, ich - 3)), aus = t.slice(von, von + 7);
+      return `<section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle<span class="mini">${AS.esc(v.liga || 'Kreisliga')}</span></h3>
+        <div class="tr3 kopf3"><span class="tp">#</span><span class="tn">Verein</span><span class="tg">Sp</span><span class="tg">TD</span><b>Pkt</b></div>${aus.map((x, i) => `<div class="tr3 ${x.ich ? 'ich' : ''}" style="--c:${v.farbe};--v:${i}"><span class="tp">${x.platz}.</span><span class="tn">${AS.esc(x.name)}</span><span class="tg">${x.sp ?? ''}</span><span class="tg">${x.td > 0 ? '+' : ''}${x.td ?? ''}</span><b>${x.pkt ?? ''}</b></div>`).join('')}
+        <span class="quelle">Stand ${v.tabelleAm ? Z.kurz(v.tabelleAm) : '–'} · aus deinem Screenshot</span><button class="addc2" data-s="screenshot">${AS.i('image')}Neuer Screenshot</button></section>`;
+    }
+    if (v.platz) return `<section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle</h3><div class="tab-kurz"><div><span class="disp">${AS.esc(v.platz)}.</span><span class="mini">Platz</span></div><div><span class="disp">${AS.esc(v.punkte || '–')}</span><span class="mini">Punkte</span></div><div><span class="disp">${AS.esc(v.spieleTab || '–')}</span><span class="mini">Spiele</span></div></div><button class="addc2" data-s="screenshot">${AS.i('image')}Aus Screenshot aktualisieren</button></section>`;
+    return `<section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle</h3><p class="mini">Mach in FuPa oder fussball.de einen Screenshot der Tabelle, Nox liest ihn aus.</p><button class="addc2" data-s="screenshot">${AS.i('image')}Screenshot einlesen</button></section>`;
+  }
   function vereinSpalte() {
     const v = SP().verein, liste = eigeneSpiele(), jetzt = new Date();
     const naechstes = liste.find(s => new Date(s.zeit) > jetzt && s.tore == null);
     const tw = torwart();
-    const werte = [['Spiele', tw.spiele, 'soccer-ball'], ['Zu null', tw.zuNull, 'shield-check'], ['Gegentore', tw.gegentore, 'x-circle'], ['Paraden', tw.paraden, 'hand-palm'], ['Elfer gehalten', tw.elfer, 'hand-grabbing'], ['Trainings', tw.trainings, 'barbell']];
-    const widget = v.widget ? `<section class="glas wg-k fde"><h3>${AS.i('globe')}Von fussball.de<span class="mini">offizielles Widget</span></h3><div class="fussballde_widget" data-id="${AS.esc(v.widget)}" data-type="${AS.esc(v.widgetTyp || 'table')}"></div></section>` : '';
-    const tabelle = v.platz ? `<section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle</h3><div class="tab-kurz"><div><span class="disp">${AS.esc(v.platz)}.</span><span class="mini">Platz</span></div><div><span class="disp">${AS.esc(v.punkte || '–')}</span><span class="mini">Punkte</span></div><div><span class="disp">${AS.esc(v.spieleTab || '–')}</span><span class="mini">Spiele</span></div></div><button class="addc2" data-s="verein">${AS.i('pencil-simple')}Aktualisieren</button></section>`
-      : `<section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle</h3><p class="mini">Trag Platz und Punkte ein, oder bind das offizielle fussball.de-Widget ein.</p><button class="addc2" data-s="verein">${AS.i('pencil-simple')}Eintragen</button></section>`;
-    return `<div class="sp-kopf">${schild(v.kurz, v.farbe, true)}<div><div class="disp sp-name">${AS.esc(v.name)}</div><span class="mini">Mein Verein${v.liga ? ' · ' + AS.esc(v.liga) : ''}</span></div><button class="rund" data-s="spiel-plan" title="Spiel planen">${AS.i('plus')}</button></div>
-      ${naechstesKarte(v.farbe, v.kurz, v.name, naechstes)}
-      <div class="sp-zwei">${letzteKarte(liste, true)}${tabelle}</div>${widget}
+    const proSpiel = tw.spiele ? (tw.gegentore / tw.spiele).toFixed(1).replace('.', ',') : '–';
+    const werte = [['Spiele', tw.spiele, 'soccer-ball'], ['Zu null', tw.zuNull, 'shield-check'], ['Gegentore', tw.gegentore, 'x-circle'], ['Pro Spiel', proSpiel, 'chart-bar'], ['Paraden', tw.paraden, 'hand-palm'], ['Elfer gehalten', tw.elfer, 'hand-grabbing'], ['Trainings', tw.trainings, 'barbell']];
+    const wl = widgets(v);
+    const widgetHtml = wl.length ? `<section class="glas wg-k fde"><h3>${AS.i('globe')}Von fussball.de<span class="mini">offizielle Widgets · nur Anzeige</span></h3>${wl.map(w => `<div class="fussballde_widget" data-id="${AS.esc(w.id)}" data-type="${AS.esc(w.typ || 'table')}"></div>`).join('')}</section>` : '';
+    const bald = liste.filter(s => new Date(s.zeit) > jetzt && s.tore == null).slice(1, 4);
+    return `<div class="sp-kopf">${wappen(v.logo, v.kurz, v.farbe, true)}<div><div class="disp sp-name">${AS.esc(v.name)}</div><span class="mini">Mein Verein${v.liga ? ' · ' + AS.esc(v.liga) : ''}</span></div><button class="rund" data-s="screenshot" title="Spielplan oder Tabelle aus Screenshot">${AS.i('image')}</button><button class="rund" data-s="spiel-plan" title="Spiel planen">${AS.i('plus')}</button></div>
+      ${naechstesKarte(v.farbe, v.kurz, v.name, naechstes, v.logo)}
+      ${bald.length ? `<section class="glas wg-k"><h3>${AS.i('calendar-dots')}Danach<span class="mini">stehen im Kalender</span></h3>${bald.map(s => { const d = new Date(s.zeit); return `<button class="rs2" data-spiel="${s.id}"><i style="background:${v.farbe}"></i><span class="mini">${Z.TAGE[d.getDay()].slice(0, 2)} ${d.getDate()}.${d.getMonth() + 1}.</span><span class="rs-g">${AS.esc(s.gegner)} (${s.heim ? 'H' : 'A'})</span><b>${s.zeit.slice(11, 16)}</b></button>`; }).join('')}</section>` : ''}
+      <div class="sp-zwei">${letzteKarte(liste, true)}${vereinTabelle(v)}</div>${widgetHtml}
       <section class="glas wg-k tw"><h3>${AS.i('hand-palm')}Deine Saison · Torwart<span class="mini">seit 1.7.</span><button class="btn klein" data-s="eintragen">${AS.i('microphone')}Spiel eintragen</button></h3>
-        <div class="tw-g">${werte.map(([l, w, ic], i) => `<div class="tw-v" style="--v:${i}"><span class="pi">${AS.i(ic)}</span><span class="disp" data-hoch="${w}">${w}</span><span class="mini">${l}</span></div>`).join('')}</div>
-        <p class="mini" style="margin:10px 0 0">Trainings zählen automatisch aus dem Journal (Bewegung „Training“).</p></section>`;
+        <div class="tw-g">${werte.map(([l, w, ic], i) => `<div class="tw-v" style="--v:${i}"><span class="pi">${AS.i(ic)}</span><span class="disp" ${typeof w === 'number' ? `data-hoch="${w}"` : ''}>${w}</span><span class="mini">${l}</span></div>`).join('')}</div>
+        <p class="mini" style="margin:10px 0 0">Trainings zählen automatisch aus dem Journal (Bewegung „Training“) und deinen Trainings-Terminen.</p></section>`;
   }
 
   /* ---------- Lieblingsverein ---------- */
@@ -107,11 +150,11 @@
     const tab = c.tabelle || [], ich = tab.findIndex(t => t.ich);
     const von = Math.max(0, Math.min(tab.length - 9, ich - 4)), ausschnitt = tab.slice(von, von + 9);
     const status = c.fehler ? `<span class="quelle warn">${AS.i('warning')}Daten gerade ${c.fehler}${c.spiele ? ', zeige letzten Stand' : ''}</span>` : c.zeit ? `<span class="quelle">Daten: OpenLigaDB · ${new Date(c.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</span>` : `<span class="quelle">lädt …</span>`;
-    return `<div class="sp-kopf">${schild(f.kurz, f.farbe, true)}<div><div class="disp sp-name">${AS.esc(f.name)}</div><span class="mini">Lieblingsverein · ${f.liga === 'bl2' ? '2. Bundesliga' : f.liga === 'bl1' ? 'Bundesliga' : f.liga === 'bl3' ? '3. Liga' : AS.esc(f.liga)}</span></div><button class="rund" data-s="neu-laden" title="Neu laden">${AS.i('arrows-clockwise')}</button></div>
-      ${naechstesKarte(f.farbe, f.kurz, f.name, naechstes)}
+    return `<div class="sp-kopf">${wappen(c.logo, f.kurz, f.farbe, true)}<div><div class="disp sp-name">${AS.esc(f.name)}</div><span class="mini">Lieblingsverein · ${LIGEN[f.liga] || AS.esc(f.liga)} · Liga wird automatisch erkannt</span></div><button class="rund" data-s="neu-laden" title="Neu laden">${AS.i('arrows-clockwise')}</button></div>
+      ${naechstesKarte(f.farbe, f.kurz, f.name, naechstes, c.logo)}
       <div class="sp-zwei">${letzteKarte(liste.map(s => ({ ...s })), false)}
       <section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle<span class="mini">Ausschnitt</span></h3>
-        ${tab.length ? `<div class="tr3 kopf3"><span class="tp">#</span><span class="tn">Verein</span><span class="tg">Sp</span><span class="tg">TD</span><b>Pkt</b></div>${ausschnitt.map((t, i) => `<div class="tr3 ${t.ich ? 'ich' : ''}" style="--c:${f.farbe};--v:${i}" ${t.ich ? 'id="fan-zeile"' : ''}><span class="tp">${t.platz}.</span><span class="tn">${AS.esc(t.kurz || t.name)}</span><span class="tg">${t.sp}</span><span class="tg">${t.td > 0 ? '+' : ''}${t.td}</span><b>${t.pkt}</b></div>`).join('')}` : '<p class="mini">Noch keine Tabelle geladen.</p>'}
+        ${tab.length ? `<div class="tr3 kopf3"><span class="tp">#</span><span class="tn">Verein</span><span class="tg">Sp</span><span class="tg">TD</span><b>Pkt</b></div>${ausschnitt.map((t, i) => `<div class="tr3 ${t.ich ? 'ich' : ''}" style="--c:${f.farbe};--v:${i}" ${t.ich ? 'id="fan-zeile"' : ''}><span class="tp">${t.platz}.</span><span class="tn">${t.logo ? `<img class="tl" src="${AS.esc(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(t.kurz || t.name)}</span><span class="tg">${t.sp}</span><span class="tg">${t.td > 0 ? '+' : ''}${t.td}</span><b>${t.pkt}</b></div>`).join('')}` : '<p class="mini">Noch keine Tabelle geladen.</p>'}
       </section></div>${status}`;
   }
   function fanAnimieren() {
@@ -148,7 +191,7 @@
   }
   /* fussball.de-Widget: Skript nur laden, wenn ein Schlüssel eingetragen ist */
   function widgetLaden() {
-    if (!SP().verein.widget || !AS.$('.fussballde_widget', st.main)) return;
+    if (!AS.$('.fussballde_widget', st.main)) return;
     const alt = document.getElementById('fde-skript'); if (alt) alt.remove();
     const s = document.createElement('script'); s.id = 'fde-skript'; s.src = 'https://www.fussball.de/widgets.js'; s.async = true; document.body.appendChild(s);
   }
@@ -257,26 +300,87 @@
         AS.$('#p-ok', el).onclick = () => { const g = AS.$('#p-g', el).value.trim(); if (!g) { AS.ton('fehler'); return; } aendern(sp => sp.spiele.push({ id: S.id(), gegner: g, datum: AS.$('#p-d', el).value, zeit: AS.$('#p-z', el).value, heim, tore: null, gegentoreTeam: null })); AS.ton('erledigt'); zu(); render(); };
       });
   }
+  /* ---------- Spielplan und Tabelle aus einem Screenshot (FuPa, fussball.de …) ---------- */
+  const normName = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  function istUnser(name) {
+    const v = SP().verein, n = normName(name), such = normName(v.suche || '') || normName(v.name).split(' ').filter(w => w.length > 3 && !['wacker', 'eintracht', 'verein', 'sportverein'].includes(w)).pop() || normName(v.name);
+    return !!n && (n.includes(such) || normName(v.name) === n);
+  }
+  function screenshotFenster() {
+    const v = SP().verein, j = saisonStart().jahr;
+    AS.fenster(`<h2 class="disp">Aus Screenshot einlesen</h2>
+      <p class="mini" style="margin-top:-4px">Mach in FuPa oder auf fussball.de einen Screenshot vom <b>Spielplan</b> oder der <b>Tabelle</b>. Nox liest ihn aus, du prüfst und übernimmst. Gespielte Spiele bekommen ihr Ergebnis, kommende landen im Kalender.</p>
+      <label class="drop2" id="ss-drop">${AS.i('image')}<span>Screenshot wählen</span><small class="mini">Bild vom Handy oder PC</small><input type="file" accept="image/*" id="ss-datei" hidden></label>
+      <div id="ss-erg"></div>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Schließen</button><button class="btn voll" id="ss-ok" hidden>${AS.i('check')}Übernehmen</button></div>`,
+      (el, zu) => {
+        el.style.width = 'min(640px,100%)';
+        let fund = null;
+        if (!AS.kiBild || !AS.kiBild.verfuegbar()) AS.$('#ss-erg', el).innerHTML = `<p class="hinweis-rot">${AS.i('warning')}Dafür braucht Nox Claude oder OpenAI. Trag einen Schlüssel im Studio unter „Gehirn von Nox“ ein.</p>`;
+        AS.$('#ss-datei', el).onchange = async e => {
+          const f = e.target.files[0]; if (!f) return;
+          const box = AS.$('#ss-erg', el);
+          box.innerHTML = `<div class="ss-laedt"><span class="nox-punkte"><i></i><i></i><i></i></span>Nox liest den Screenshot …</div>`;
+          try {
+            const bild = await AS.kiBild.verkleinern(f);
+            const r = await AS.kiBild.lesen({ bild, schema: SCHEMA, auftrag: `Das ist ein Screenshot von einer Fußball-Seite (FuPa oder fussball.de). Lies alle Spiele (Datum, Anstoß, Heim, Gast, Tore, falls schon gespielt) und, falls zu sehen, die Tabelle (Platz, Mannschaft, Spiele, Tordifferenz, Punkte) aus. Unsere Mannschaft: „${v.name}“${v.suche ? ' (Suchwort „' + v.suche + '“)' : ''}. Steht kein Jahr dabei: Juli bis Dezember = ${j}, Januar bis Juni = ${j + 1}. Schreibe Namen so, wie sie im Bild stehen. Erfinde nichts; was nicht zu lesen ist, lässt du weg.` });
+            fund = r.daten;
+            const spiele = (fund.spiele || []).filter(x => istUnser(x.heim) || istUnser(x.gast));
+            const fremde = (fund.spiele || []).length - spiele.length;
+            const tab = fund.tabelle || [];
+            fund._spiele = spiele;
+            box.innerHTML = (spiele.length ? `<div class="mini" style="margin:6px 0">Spiele von ${AS.esc(v.name)} · ${spiele.length}</div>${spiele.map(x => { const h = istUnser(x.heim), alt = SP().spiele.find(y => y.datum === x.datum); return `<div class="ss-z"><span class="mini">${x.datum ? Z.kurz(x.datum) : '?'}${x.zeit ? ' ' + x.zeit : ''}</span><span>${AS.esc(h ? x.gast : x.heim)} (${h ? 'H' : 'A'})</span><b>${x.tore_heim != null && x.tore_gast != null ? (h ? x.tore_heim + ':' + x.tore_gast : x.tore_gast + ':' + x.tore_heim) : '–'}</b><span class="ss-neu ${alt ? 'alt' : ''}">${alt ? 'aktualisieren' : 'neu'}</span></div>`; }).join('')}` : '')
+              + (fremde ? `<p class="mini">${fremde} weitere Spiele anderer Mannschaften habe ich ausgelassen.</p>` : '')
+              + (tab.length ? `<div class="mini" style="margin:10px 0 6px">Tabelle · ${tab.length} Mannschaften${fund.liga ? ' · ' + AS.esc(fund.liga) : ''}</div>${tab.slice(0, 16).map(x => `<div class="ss-z ${istUnser(x.name) ? 'ich' : ''}"><span class="mini">${x.platz}.</span><span>${AS.esc(x.name)}</span><b>${x.punkte ?? ''}</b><span class="mini">${x.spiele ?? ''} Sp.</span></div>`).join('')}` : '')
+              + (!spiele.length && !tab.length ? `<p class="hinweis-rot">${AS.i('warning')}Auf dem Bild habe ich weder Spiele von ${AS.esc(v.name)} noch eine Tabelle gefunden. Stimmt das Suchwort unter „Vereine“?</p>` : '')
+              + `<p class="mini" style="margin-top:8px">Gelesen von ${r.gehirn === 'claude' ? 'Claude' : 'OpenAI'} · ca. ${(r.usd * 100 * (AS.guthaben ? AS.guthaben.kurs() : 0.92)).toFixed(2).replace('.', ',')} Cent</p>`;
+            AS.$('#ss-ok', el).hidden = !(spiele.length || tab.length);
+          } catch (x) { box.innerHTML = `<p class="hinweis-rot">${AS.i('warning')}${AS.esc(x.message || 'Das Auslesen hat nicht geklappt.')}</p>`; if (AS.fehlerMelden) AS.fehlerMelden(x, 'Screenshot lesen'); }
+        };
+        AS.$('#ss-ok', el).onclick = () => {
+          if (!fund) return;
+          let neu = 0, akt = 0;
+          aendern(sp => {
+            (fund._spiele || []).forEach(x => {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(x.datum || '')) return;
+              const h = istUnser(x.heim), tore = x.tore_heim != null && x.tore_gast != null ? (h ? x.tore_heim : x.tore_gast) : null, geg = x.tore_heim != null && x.tore_gast != null ? (h ? x.tore_gast : x.tore_heim) : null;
+              const daten = { datum: x.datum, zeit: /^\d{1,2}:\d{2}$/.test(x.zeit || '') ? x.zeit.padStart(5, '0') : '', gegner: String(h ? x.gast : x.heim).slice(0, 50), heim: h, quelle: 'screenshot' };
+              const alt = sp.spiele.find(y => y.datum === x.datum);
+              if (alt) { Object.assign(alt, daten); if (tore != null) { alt.tore = tore; alt.gegentoreTeam = geg; } akt++; }
+              else { sp.spiele.push({ id: S.id(), ...daten, tore, gegentoreTeam: geg }); neu++; }
+            });
+            if ((fund.tabelle || []).length) { sp.verein.tabelle = fund.tabelle.map(t => ({ platz: t.platz, name: t.name, sp: t.spiele, td: t.tordifferenz, pkt: t.punkte, ich: istUnser(t.name) })); sp.verein.tabelleAm = Z.heute(); const ich = sp.verein.tabelle.find(t => t.ich); if (ich) { sp.verein.platz = String(ich.platz); sp.verein.punkte = String(ich.pkt ?? ''); sp.verein.spieleTab = String(ich.sp ?? ''); } }
+            if (fund.liga && !sp.verein.liga) sp.verein.liga = String(fund.liga).slice(0, 40);
+          }, 'termine');
+          AS.ton('erledigt'); zu(); render();
+          AS.hinweis([neu ? neu + ' Spiel' + (neu === 1 ? '' : 'e') + ' neu' : '', akt ? akt + ' aktualisiert' : '', (fund.tabelle || []).length ? 'Tabelle übernommen' : ''].filter(Boolean).join(' · ') || 'Übernommen');
+        };
+      });
+  }
+  const SCHEMA = { type: 'object', properties: {
+    liga: { type: 'string', description: 'Name der Liga, falls zu sehen' },
+    spiele: { type: 'array', items: { type: 'object', properties: { datum: { type: 'string', description: 'JJJJ-MM-TT' }, zeit: { type: 'string', description: 'HH:MM' }, heim: { type: 'string' }, gast: { type: 'string' }, tore_heim: { type: ['integer', 'null'] }, tore_gast: { type: ['integer', 'null'] } }, required: ['heim', 'gast'] } },
+    tabelle: { type: 'array', items: { type: 'object', properties: { platz: { type: 'integer' }, name: { type: 'string' }, spiele: { type: 'integer' }, tordifferenz: { type: 'integer' }, punkte: { type: 'integer' } }, required: ['platz', 'name'] } }
+  } };
+
   function vereineFenster() {
     const v = { ...SP().verein }, f = { ...SP().fan };
     const fx = (id, l, w, ph = '') => `<div class="feld"><label>${l}</label><input id="${id}" value="${AS.esc(w || '')}" placeholder="${ph}" maxlength="60"></div>`;
     AS.fenster(`<h2 class="disp">Vereine</h2>
       <div class="mini" style="font-weight:700;margin-bottom:8px">Mein Verein</div>
       <div class="zeile">${fx('v-name', 'Name', v.name)}${fx('v-kurz', 'Kürzel', v.kurz)}</div>
-      <div class="zeile">${fx('v-liga', 'Liga', v.liga, 'z. B. Kreisliga')}${fx('v-platz', 'Tabellenplatz', v.platz)}</div>
-      <div class="zeile">${fx('v-punkte', 'Punkte', v.punkte)}${fx('v-sp', 'Spiele', v.spieleTab)}</div>
-      ${fx('v-widget', 'fussball.de Widget-Schlüssel (optional)', v.widget, 'aus deinem fussball.de-Konto')}
-      <div class="chips" style="margin:-4px 0 14px">${[['table', 'Tabelle'], ['team-matches', 'Spiele der Mannschaft'], ['next-match', 'Nächstes Spiel']].map(([k, n]) => `<button class="chip ${v.widgetTyp === k ? 'an' : ''}" data-typ="${k}" style="--k:#3B8CFF">${n}</button>`).join('')}</div>
+      <div class="zeile">${fx('v-suche', 'Suchwort im Teamnamen', v.suche, 'z. B. Memleben')}${fx('v-liga', 'Liga', v.liga, 'z. B. Kreisliga')}</div>
+      <div class="mini" style="margin:2px 0 6px">fussball.de-Widgets (optional, nur Anzeige): Widget-ID je Art aus deinem fussball.de-Konto</div>
+      ${WTYP.map(([k, n]) => { const w = widgets(v).find(x => x.typ === k); return fx('v-w-' + k, n, w ? w.id : '', 'Widget-ID'); }).join('')}
       <div class="mini" style="font-weight:700;margin-bottom:8px">Lieblingsverein (automatisch)</div>
       <div class="zeile">${fx('f-name', 'Name', f.name)}${fx('f-kurz', 'Kürzel', f.kurz)}</div>
       <div class="zeile">${fx('f-suche', 'Suchwort im Teamnamen', f.suche)}<div class="feld"><label>Liga</label><select id="f-liga">${[['bl1', 'Bundesliga'], ['bl2', '2. Bundesliga'], ['bl3', '3. Liga']].map(([k, n]) => `<option value="${k}" ${f.liga === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
       <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="v-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
         el.style.width = 'min(620px,100%)';
-        el.onclick = e => { const t = e.target.closest('[data-typ]'); if (t) { v.widgetTyp = t.dataset.typ; AS.$$('[data-typ]', el).forEach(x => x.classList.toggle('an', x === t)); } };
         AS.$('#v-ok', el).onclick = () => {
           const g = id => AS.$('#' + id, el).value.trim();
-          Object.assign(v, { name: g('v-name') || v.name, kurz: (g('v-kurz') || v.kurz).slice(0, 4), liga: g('v-liga'), platz: g('v-platz'), punkte: g('v-punkte'), spieleTab: g('v-sp'), widget: g('v-widget') });
+          Object.assign(v, { name: g('v-name') || v.name, kurz: (g('v-kurz') || v.kurz).slice(0, 4), suche: g('v-suche'), liga: g('v-liga'), widgets: WTYP.map(([k]) => ({ typ: k, id: g('v-w-' + k) })).filter(w => w.id), widget: '' });
           const ligaNeu = AS.$('#f-liga', el).value !== f.liga || g('f-suche') !== f.suche;
           Object.assign(f, { name: g('f-name') || f.name, kurz: (g('f-kurz') || f.kurz).slice(0, 4), suche: g('f-suche') || f.suche, liga: AS.$('#f-liga', el).value });
           aendern(sp => { sp.verein = v; sp.fan = f; if (ligaNeu) sp.fanCache = null; });
@@ -290,6 +394,7 @@
     if (a === 'eintragen') return eintragFenster();
     if (a === 'vereine' || a === 'verein') return vereineFenster();
     if (a === 'spiel-plan') return planFenster();
+    if (a === 'screenshot') return screenshotFenster();
     if (a === 'neu-laden') { AS.ton('klick'); const b = e.target.closest('[data-s]'); b.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 700 }); fanLaden(true); return; }
     const sp = e.target.closest('[data-spiel]'); if (sp) return eintragFenster(sp.dataset.spiel);
   }

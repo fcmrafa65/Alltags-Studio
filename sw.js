@@ -1,21 +1,24 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-v0.26.0';
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2',
-  'js/icons.js', 'js/store.js', 'js/lib/supabase.js', 'js/sync.js', 'js/push.js', 'js/ki.js', 'js/guthaben.js', 'js/dateien.js', 'js/sound.js', 'js/ui.js', 'js/kategorien.js', 'js/wiederholung.js', 'js/getraenke.js', 'js/aussehen.js', 'js/figur.js', 'js/nox-werkzeuge.js', 'js/nox.js', 'js/effekte.js', 'js/bedienung.js', 'js/syncanzeige.js', 'js/bewegung.js', 'js/zeitrad.js', 'js/farbrad.js', 'js/kreismenue.js', 'js/holo.js', 'js/raum.js', 'img/figur/pose-09.webp', 'img/figur/pose-10.webp', 'img/figur/pose-11.webp', 'img/figur/pose-12.webp', 'img/figur/pose-13.webp', 'img/figur/pose-14.webp', 'img/figur/pose-15.webp', 'img/figur/pose-16.webp', 'img/figur/pose-17.webp', 'img/figur/pose-01.webp', 'img/figur/pose-02.webp', 'img/figur/pose-03.webp', 'img/figur/pose-04.webp', 'img/figur/pose-05.webp', 'img/figur/pose-06.webp', 'img/figur/pose-07.webp', 'img/figur/pose-08.webp', 'js/app.js', 'js/pages/platzhalter.js', 'js/pages/heute.js', 'js/widgets2.js', 'js/weihnachten.js', 'js/tagesabschluss.js', 'js/insel.js', 'js/pages/kalender.js', 'js/pages/aufgaben.js', 'js/pages/journal.js', 'js/pages/ausbildung.js', 'js/pages/sport.js', 'js/pages/essen.js', 'js/pages/ideen.js', 'js/pages/projekte.js', 'js/pages/geburtstage.js', 'js/pages/archiv.js', 'js/pages/studio.js',
+const VERSION = 'alltags-studio-v0.27.0';
+const BUNDLE = 'js/app.bundle.js?v=325445a1';
+const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'js/app.bundle.js', 'img/figur/pose-01.webp', 'img/figur/pose-02.webp', 'img/figur/pose-03.webp', 'img/figur/pose-04.webp', 'img/figur/pose-05.webp', 'img/figur/pose-06.webp', 'img/figur/pose-07.webp', 'img/figur/pose-08.webp', 'img/figur/pose-09.webp', 'img/figur/pose-10.webp', 'img/figur/pose-11.webp', 'img/figur/pose-12.webp', 'img/figur/pose-13.webp', 'img/figur/pose-14.webp', 'img/figur/pose-15.webp', 'img/figur/pose-16.webp', 'img/figur/pose-17.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d)))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+/* Schneller Start: eigene Dateien sofort aus dem Speicher, im Hintergrund frisch holen (beim nächsten Öffnen aktuell) */
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request).then(r => { const kopie = r.clone(); caches.open(VERSION).then(c => c.put(e.request, kopie)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-  );
+  e.respondWith(caches.open(VERSION).then(async c => {
+    const treffer = await c.match(e.request, { ignoreSearch: url.search.includes('geteilt') });
+    const netz = fetch(e.request).then(r => { if (r && r.ok && r.type === 'basic') c.put(e.request, r.clone()); return r; }).catch(() => null);
+    if (treffer) { e.waitUntil(netz); return treffer; }
+    return (await netz) || (await c.match('index.html')) || Response.error();
+  }));
 });
 
 /* Push: Erinnerungen bei geschlossener App. Ist die App gerade sichtbar, übernimmt Nox. */

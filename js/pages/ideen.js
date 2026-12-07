@@ -313,5 +313,5 @@
     neu: ['ideen', 'alles'],
     passend() { if (spaltenZahl() !== breite) { breite = spaltenZahl(); inhaltNeu('still'); ziehen(); } }
   };
-  addEventListener('resize', () => { if (location.hash.includes('ideen') && AS.seiten.ideen.passend) AS.seiten.ideen.passend(); });
+  addEventListener('resize', () => { if (/^#\/ideen\b/.test(location.hash) && st.main && AS.seiten.ideen.passend) AS.seiten.ideen.passend(); });
 })();

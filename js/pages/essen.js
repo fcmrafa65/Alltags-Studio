@@ -90,7 +90,7 @@
   /* ---------- Einkaufsliste ---------- */
   function einkauf() {
     const offen = E().liste.filter(x => !x.erledigt).length;
-    return `<section class="glas wg-k esl2" id="esl"><h3>${AS.i('shopping-cart')}Einkaufsliste<span class="zahl2" id="esl-zahl">${offen}</span><span class="mini">offen</span>${E().liste.some(x => x.erledigt) ? `<button class="btn klein" data-e="erledigte-weg">${AS.i('trash')}Erledigte</button>` : ''}</h3>
+    return `<section class="glas wg-k esl2" id="esl"><h3>${AS.i('shopping-cart')}Einkaufsliste<span class="zahl2" id="esl-zahl">${offen}</span><span class="mini">offen</span>${E().liste.some(x => x.erledigt) ? `<button class="btn klein" data-e="erledigte-weg">${AS.i('trash')}Erledigte</button>` : ''}${offen ? `<button class="btn klein" data-e="teilen">${AS.i('paper-plane-tilt')}Teilen</button>` : ''}</h3>
       <label class="qin2">${AS.i('plus')}<input id="e-schnell" placeholder="z. B. „2 Paprika“ · landet im richtigen Laden" autocomplete="off"></label>
       <div id="laeden">${laeden()}</div>
       <div class="esl-fuss"><button class="addc2" data-e="laden-neu">${AS.i('storefront')}Laden</button><button class="addc2" data-e="kat-neu">${AS.i('tag')}Kategorie</button></div></section>`;
@@ -112,6 +112,52 @@
       <span class="sit-n">${g ? `<b>${fz(g)}${x.einheit ? ' ' + AS.esc(x.einheit) : ''}</b> ` : ''}${AS.esc(x.name)}</span>${fuer.map(f => `<span class="fur2">${AS.i('fork-knife')}${AS.esc(f)}</span>`).join('')}
       <button class="rund mini-r" data-e="item-mehr" data-id="${x.id}" aria-label="Bearbeiten">${AS.i('dots-three')}</button></div>`;
   }
+
+  /* ---------- Einkaufsliste weitergeben: Teilen, Text, PDF ---------- */
+  function listeGruppiert(nurOffen) {
+    const L = E().laeden, K = E().kategorien;
+    return L.map(l => { const kats = K.filter(k => k.laden === l.id); const items = E().liste.filter(x => kats.some(k => k.id === x.kat) && (!nurOffen || !x.erledigt)).sort((a, b) => kats.findIndex(k => k.id === a.kat) - kats.findIndex(k => k.id === b.kat)); return { laden: l, items }; }).filter(g => g.items.length);
+  }
+  const zeileText = x => { const g = gesamt(x); return (g ? fz(g) + (x.einheit ? ' ' + x.einheit : '') + ' ' : '') + x.name; };
+  function alsText(nurOffen) {
+    const gr = listeGruppiert(nurOffen);
+    return `Einkaufsliste · ${Z.kurz(Z.heute())}\n` + gr.map(g => `\n${g.laden.name}\n` + g.items.map(x => `${x.erledigt ? '☑' : '☐'} ${zeileText(x)}`).join('\n')).join('\n');
+  }
+  function alsPdf(nurOffen) {
+    const gr = listeGruppiert(nurOffen), esc = AS.esc;
+    const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Einkaufsliste ${esc(Z.kurz(Z.heute()))}</title><style>
+      @page{size:A4;margin:16mm}body{font:12pt/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:0}
+      h1{font-size:20pt;margin:0 0 2pt}.d{color:#666;font-size:10pt;margin-bottom:14pt}.sp{columns:2;column-gap:14mm}
+      section{break-inside:avoid;margin:0 0 12pt}h2{font-size:12pt;margin:0 0 4pt;padding-bottom:2pt;border-bottom:1.5pt solid #111}
+      li{list-style:none;display:flex;gap:8pt;align-items:baseline;padding:2pt 0;border-bottom:.5pt solid #ddd}ul{margin:0;padding:0}
+      i{width:10pt;height:10pt;border:1.2pt solid #111;border-radius:2pt;flex:none;transform:translateY(1pt)}.ok{color:#888;text-decoration:line-through}
+      footer{margin-top:16pt;color:#999;font-size:9pt}</style></head><body><h1>Einkaufsliste</h1><div class="d">${esc(Z.lang())} · ${gr.reduce((s, g) => s + g.items.length, 0)} Sachen</div><div class="sp">
+      ${gr.map(g => `<section><h2>${esc(g.laden.name)}</h2><ul>${g.items.map(x => `<li class="${x.erledigt ? 'ok' : ''}"><i></i><span>${esc(zeileText(x))}</span></li>`).join('')}</ul></section>`).join('')}</div><footer>Alltags-Studio</footer></body></html>`;
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+    f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); w.print(); } } setTimeout(() => f.remove(), 60000); };
+    f.srcdoc = html;
+  }
+  function teilenFenster() {
+    let nurOffen = true;
+    const vor = () => AS.esc(alsText(nurOffen));
+    AS.fenster(`<h2 class="disp">Einkaufsliste weitergeben</h2>
+      <div class="chips" style="margin:-4px 0 10px"><button class="chip an" data-nur="1">Nur offene</button><button class="chip" data-nur="0">Mit Erledigten</button></div>
+      <pre class="tl-vor" id="tl-vor">${vor()}</pre>
+      <div class="tl-k">${navigator.share ? `<button class="btn voll" data-t="teilen">${AS.i('paper-plane-tilt')}Teilen</button>` : ''}<button class="btn" data-t="kopieren">${AS.i('copy')}Als Text kopieren</button><button class="btn" data-t="pdf">${AS.i('file-pdf')}Als PDF</button></div>
+      <p class="mini">„Teilen“ öffnet das Menü deines Handys, zum Beispiel für WhatsApp. Beim PDF wählst du im Druckfenster „Als PDF speichern“.</p>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Fertig</button></div>`,
+      (el, zu) => {
+        el.style.width = 'min(520px,100%)';
+        el.onclick = async e => {
+          const n = e.target.closest('[data-nur]'); if (n) { nurOffen = n.dataset.nur === '1'; AS.$$('[data-nur]', el).forEach(x => x.classList.toggle('an', x === n)); AS.$('#tl-vor', el).innerHTML = vor(); AS.ton('klick'); return; }
+          const t = e.target.closest('[data-t]')?.dataset.t; if (!t) return;
+          if (t === 'teilen') { try { await navigator.share({ title: 'Einkaufsliste', text: alsText(nurOffen) }); AS.ton('erledigt'); } catch (x) { } return; }
+          if (t === 'kopieren') { try { await navigator.clipboard.writeText(alsText(nurOffen)); AS.ton('erledigt'); AS.hinweis('Liste kopiert, du kannst sie jetzt einfügen'); } catch (x) { const r = document.createRange(); r.selectNodeContents(AS.$('#tl-vor', el)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); AS.hinweis('Text markiert, kopier ihn mit Strg+C oder lange drücken'); } return; }
+          if (t === 'pdf') { alsPdf(nurOffen); AS.ton('klick'); }
+        };
+      });
+  }
+  AS.einkaufText = alsText;
 
   /* ---------- Zeichnen ---------- */
   function render(art) {
@@ -361,6 +407,7 @@
     if (a === 'rezept-neu') return rezeptBearbeiten(null);
     if (a === 'laden-neu') return ladenFenster();
     if (a === 'kat-neu') return katFenster();
+    if (a === 'teilen') return teilenFenster();
     if (a === 'erledigte-weg') { aendern(x => x.liste = x.liste.filter(y => !y.erledigt)); AS.ton('zu'); render('still'); return; }
     if (a === 'item-mehr') return itemFenster(t.closest('[data-e]').dataset.id);
     if (a === 'laden-klapp') { const s = t.closest('.sto2'); s.classList.toggle('zu'); AS.ton('klick'); return; }

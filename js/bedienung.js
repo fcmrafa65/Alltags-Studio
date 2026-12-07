@@ -64,6 +64,7 @@
     return `<span class="ea-art" style="--c:${art[2]}">${AS.i(art[0])}${art[1]}</span><b>${AS.esc(x.titel)}</b><span class="mini">${info}</span>${kat ? AS.katChip(kat) : ''}`;
   }
   function treffer(q) {
+    if (AS.sucheAlles) return AS.sucheAlles(q, 8);
     q = q.replace(/#\S+/g, '').trim().toLowerCase(); if (q.length < 2) return [];
     const t = S.d.termine.filter(x => x.titel.toLowerCase().includes(q)).sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 4).map(x => ({ art: 'termin', id: x.id, titel: x.titel, info: datumKurz(x.datum) + (x.start ? ', ' + x.start : ''), seite: 'kalender', datum: x.datum }));
     const a = S.d.aufgaben.filter(x => !x.erledigt && x.titel.toLowerCase().includes(q)).slice(0, 4).map(x => ({ art: 'aufgabe', id: x.id, titel: x.titel, info: x.faellig ? 'fällig ' + datumKurz(x.faellig) : 'Aufgabe', seite: 'aufgaben' }));
@@ -71,6 +72,7 @@
     return t.concat(a, g).slice(0, 6);
   }
   function oeffneTreffer(r) {
+    if (AS.sucheOeffnen && r.typ) return AS.sucheOeffnen(r);
     if (r.art === 'termin' && AS.kalenderZeigen) AS.kalenderZeigen({ ansicht: 'monat', datum: r.datum }); else location.hash = '#/' + r.seite;
     setTimeout(() => { const el = document.querySelector(`[data-aid="${r.id}"], [data-tid="${r.id}"], [data-gid="${r.id}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: '0 0 0 4px var(--akzent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1400, iterations: 2 }); } }, 700);
   }
@@ -87,13 +89,13 @@
     if (offen) { offen.querySelector('input').focus(); return; }
     if (typeof typ !== 'string') typ = '';
     const el = document.createElement('div'); el.className = 'ea-schleier'; offen = el;
-    el.innerHTML = `<div class="ea glas" role="dialog" aria-label="Schnell eintragen"><div class="ea-zeile">${AS.i('plus')}<input id="ea-in" autocomplete="off" placeholder="Eintragen oder suchen …" aria-label="Eintragen oder suchen"><kbd>Enter</kbd></div>
+    el.innerHTML = `<div class="ea glas" role="dialog" aria-label="Schnell eintragen"><div class="ea-zeile">${AS.i('plus')}<input id="ea-in" autocomplete="off" placeholder="Eintragen oder überall suchen …" aria-label="Eintragen oder suchen"><kbd>Enter</kbd></div>
       <div class="ea-typ" role="group" aria-label="Art">${[['', 'Automatisch'], ['termin', 'Termin'], ['aufgabe', 'Aufgabe'], ['einkauf', 'Einkauf']].map(([k, n]) => `<button class="chip ${k ? '' : 'an'}" data-ea-typ="${k}">${n}</button>`).join('')}</div>
       <div class="ea-vor" id="ea-vor">${vorschau(null)}</div><div class="ea-treffer" id="ea-tr"></div></div>`;
     document.body.appendChild(el);
     const inp = el.querySelector('input'), vor = el.querySelector('#ea-vor'), tr = el.querySelector('#ea-tr'); let zwang = '', x = null, liste = [], wahl = -1;
     const ICON = { termin: 'calendar-blank', aufgabe: 'check-square', geburtstag: 'cake' };
-    const zeigeTreffer = () => { tr.innerHTML = liste.length ? '<div class="mini">Gefunden</div>' + liste.map((r, i) => `<button class="ea-t ${i === wahl ? 'an' : ''}" data-ea-t="${i}">${AS.i(ICON[r.art])}<b>${AS.esc(r.titel)}</b><span class="mini">${AS.esc(r.info)}</span></button>`).join('') : ''; vor.classList.toggle('gedimmt', wahl >= 0); };
+    const zeigeTreffer = () => { tr.innerHTML = liste.length ? '<div class="mini">Gefunden</div>' + liste.map((r, i) => `<button class="ea-t ${i === wahl ? 'an' : ''}" data-ea-t="${i}">${AS.i(r.typ && AS.sucheIcon ? AS.sucheIcon(r.typ) : ICON[r.art])}<b>${AS.esc(r.titel)}</b><span class="mini">${AS.esc(r.info)}</span></button>`).join('') : ''; vor.classList.toggle('gedimmt', wahl >= 0); };
     const neu = () => { x = deuten(inp.value, zwang); vor.innerHTML = vorschau(x); liste = treffer(inp.value); wahl = -1; zeigeTreffer(); };
     inp.oninput = neu;
     el.onclick = e => { if (e.target === el) zu(); const t = e.target.closest('[data-ea-t]'); if (t) { oeffneTreffer(liste[+t.dataset.eaT]); zu(); return; } const b = e.target.closest('[data-ea-typ]'); if (b) { zwang = b.dataset.eaTyp; el.querySelectorAll('[data-ea-typ]').forEach(c => c.classList.toggle('an', c === b)); neu(); inp.focus(); AS.ton('klick'); } };

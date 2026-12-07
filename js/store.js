@@ -74,7 +74,7 @@ window.AS = window.AS || {};
       plan: { zeiten: [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']], zellen: {} }
     },
     sport: {
-      verein: { name: 'SV Kaiserpfalz', kurz: 'SVK', farbe: '#5FD39A', liga: '', platz: '', punkte: '', spieleTab: '', widget: '', widgetTyp: 'table' },
+      verein: { name: 'SV Kaiserpfalz', kurz: 'SVK', farbe: '#5FD39A', suche: '', liga: '', platz: '', punkte: '', spieleTab: '', widget: '', widgetTyp: 'table', widgets: [], tabelle: [], tabelleAm: '' },
       fan: { name: '1. FC Magdeburg', kurz: 'FCM', farbe: '#4FD1E8', suche: 'Magdeburg', liga: 'bl2', auto: true },
       spiele: [],      // eigener Verein: { id, datum, zeit, gegner, heim, tore, gegentoreTeam, gespielt, gk:{ gegentore, paraden, elfer, zuNull, notiz } }
       trainingsExtra: 0,
@@ -113,6 +113,11 @@ window.AS = window.AS || {};
         { id: 'son', name: 'Sonstiges', farbe: '#FFD36A', icon: 'lightbulb' }
       ],
       karten: []       // { id, typ:'text'|'bild'|'link'|'farben'|'sprache', titel, text, url, farben:[], bild, thema, pin, datum, r, aufgabe }
+    },
+    geschenke: {
+      anlaesse: [{ id: 'geb', name: 'Geburtstage', typ: 'geb', datum: '', budget: 0, standard: 0, budgets: {}, personen: [], farbe: '#FF6FB0' }],
+      aktiv: 'geb',
+      personen: []     // Personen ohne Geburtstag: { id, name, geschenke:[] }; Ideen von Geburtstags-Personen liegen in geburtstage[].geschenke
     },
     projekte: {
       karten: []       // { id, titel, farbe, status:'idee'|'laeuft'|'pause'|'fertig', deadline, schritte:[{id,text,erledigt,am}], material:[{id,text,da}], ideen:[kartenIds], notiz, erstellt, fertigAm }

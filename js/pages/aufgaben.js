@@ -44,7 +44,7 @@
       <button class="cb" data-a="haken" aria-label="Erledigt">${AS.i('check')}</button>
       <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>
         ${ueber ? `<div class="ak-ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</div>` : ''}
-        <div class="ak-meta">${kat ? AS.katChip(kat) : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}</div>
+        <div class="ak-meta">${kat ? AS.katChip(kat) : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}${a.bezug && AS.bezugChip ? AS.bezugChip(a.bezug) : ''}</div>
         ${teile.length ? `<div class="ak-teile"><div class="ak-bar ${fertig === teile.length ? 'voll' : ''}"><b style="width:${fertig / teile.length * 100}%"></b></div><span>${fertig}/${teile.length}</span></div>` : ''}
       </div></article>`;
   }
