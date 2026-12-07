@@ -2,7 +2,7 @@
    Ansichten Jahr, Monat, Woche, Tag · Zoom-Übergänge · Schnelleingabe mit Vorschau ·
    Termine ziehen · Filter · eigene Kategorien und Symbole */
 (function () {
-  AS.virtuellZiel = id => /^v-g-/.test(id) ? '#/geburtstage' : /^v-pj-/.test(id) ? '#/projekte' : /^v-[sf]-/.test(id) ? '#/sport' : '#/ausbildung';
+  AS.virtuellZiel = id => /^v-g-/.test(id) ? '#/geburtstage' : /^v-pj-/.test(id) ? '#/projekte' : /^v-v-/.test(id) ? '#/vertraege' : /^v-r-/.test(id) ? '#/urlaub' : /^v-gw-/.test(id) ? '#/heute' : '#/ausbildung';
   const S = AS.store, Z = AS.zeit;
   const SYMBOLE = ['briefcase', 'graduation-cap', 'soccer-ball', 'house', 'cake', 'flag', 'scissors', 'tooth', 'first-aid', 'film-strip', 'music-note', 'game-controller', 'users', 'pizza', 'shopping-cart', 'car', 'airplane', 'book-open', 'barbell', 'heart', 'star', 'gift', 'confetti', 'paint-brush'];
   const FARBEN = ['#3B8CFF', '#4FD1E8', '#5FD39A', '#9BE07A', '#FFD36A', '#FF9B6A', '#FF6B6B', '#FF6FB0', '#9B8CFF', '#C9D2E3'];
@@ -16,7 +16,7 @@
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const FEDER = 'cubic-bezier(.2,.9,.25,1.12)', WEICH = 'cubic-bezier(.3,.8,.2,1)';
   function termineAm(iso) {
-    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.sportTermine ? AS.sportTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
+    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.weitereTermine ? AS.weitereTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
     return S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(extra.filter(t => !String(t.id).startsWith('v-b-'))).filter(t => !st.aus.has(t.kat))
       .sort((a, b) => (a.start ? min(a.start) : -1) - (b.start ? min(b.start) : -1));
   }

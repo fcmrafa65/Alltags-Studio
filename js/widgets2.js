@@ -10,7 +10,7 @@
 
   /* Alle Termine eines Tages (eigene, Ausbildung, Sport, Projekte, Geburtstage) */
   AS.termineAm = AS.termineAm || function (iso) {
-    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.sportTermine ? AS.sportTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
+    const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.weitereTermine ? AS.weitereTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
     return S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(extra.filter(t => !String(t.id).startsWith('v-b-')))
       .sort((a, b) => (a.start ? minuten(a.start) : -1) - (b.start ? minuten(b.start) : -1));
   };

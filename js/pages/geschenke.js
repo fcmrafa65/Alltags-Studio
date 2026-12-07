@@ -115,7 +115,7 @@
 
   /* ---------- Aktionen ---------- */
   function aendernIdee(pid, id, fn, b = 'geschenke') { S.aendern(d => { const l = ideenListe(d, pid); const x = l && l.find(y => y.id === id); if (x) fn(x, l); }, b); }
-  function statusSetzen(x, s) { x.status = s; x.besorgt = s !== 'idee'; }
+  function statusSetzen(x, s) { if (s !== 'idee' && (x.status || 'idee') === 'idee') x.gekauftAm = Z.heute(); if (s === 'idee') delete x.gekauftAm; x.status = s; x.besorgt = s !== 'idee'; }
   function ideeNeu() {
     const t = AS.$('#gs-titel', st.main), titel = t.value.trim(); if (!titel) { AS.ton('fehler'); t.focus(); return; }
     const preis = zahl(AS.$('#gs-preis', st.main).value), link = AS.$('#gs-link', st.main).value.trim(), a = aktiv(), pid = st.person;
@@ -153,7 +153,7 @@
     const ps = personen();
     AS.fenster(`<h2 class="disp">Idee</h2>
       <div class="feld"><label>Was?</label><input id="gi-t" value="${AS.esc(x.text || '')}" maxlength="80"></div>
-      <div class="zeile"><div class="feld"><label>Preis in €</label><input id="gi-p" value="${x.preis ? String(x.preis).replace('.', ',') : ''}" inputmode="decimal" maxlength="9"></div><div class="feld"><label>Für</label><select id="gi-pers">${ps.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${AS.esc(p.name)}</option>`).join('')}</select></div></div>
+      <div class="zeile"><div class="feld"><label>Preis in €</label><input id="gi-p" data-betrag value="${x.preis ? String(x.preis).replace('.', ',') : ''}" inputmode="decimal" maxlength="9"></div><div class="feld"><label>Für</label><select id="gi-pers">${ps.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${AS.esc(p.name)}</option>`).join('')}</select></div></div>
       <div class="feld"><label>Link</label><input id="gi-l" value="${AS.esc(x.link || '')}" placeholder="https://…" inputmode="url" maxlength="400"></div>
       <div class="feld"><label>Anlass</label><div class="chips">${anlaesse().map(a => `<button class="chip ${anlassVon(x) === a.id ? 'an' : ''}" data-anl="${a.id}" style="--k:${a.farbe || '#FF9B6A'}">${AS.esc(a.name)}</button>`).join('')}</div></div>
       <div class="feld"><label>Status</label><div class="chips">${STATUS.map(s => `<button class="chip ${x.status === s[0] ? 'an' : ''}" data-stat="${s[0]}" style="--k:${s[3]}">${AS.i(s[2])}${s[1]}</button>`).join('')}</div></div>
@@ -181,8 +181,8 @@
     const alt = id ? anlaesse().find(a => a.id === id) : null, a = alt ? JSON.parse(JSON.stringify(alt)) : { id: S.id(), name: '', typ: 'eigen', datum: '', budget: 0, standard: 0, budgets: {}, personen: [], farbe: FARBEN[anlaesse().length % FARBEN.length] };
     AS.fenster(`<h2 class="disp">${alt ? AS.esc(a.name) : 'Neuer Anlass'}</h2>
       ${a.typ === 'geb' ? '' : `<div class="zeile"><div class="feld"><label>Name</label><input id="ga-n" value="${AS.esc(a.name)}" placeholder="z. B. Weihnachten ${Z.heute().slice(0, 4)}" maxlength="40"></div><div class="feld" style="flex:.7"><label>Datum</label><input id="ga-d" type="date" value="${a.datum || ''}"></div></div>`}
-      <div class="zeile"><div class="feld"><label>${a.typ === 'geb' ? 'Gesamtbudget im Jahr (optional)' : 'Gesamtbudget (optional)'}</label><input id="ga-b" value="${+a.budget ? String(a.budget).replace('.', ',') : ''}" placeholder="z. B. 300" inputmode="decimal" maxlength="9"></div>
-        <div class="feld"><label>Standard pro Person</label><input id="ga-s" value="${+a.standard ? String(a.standard).replace('.', ',') : ''}" placeholder="z. B. 50" inputmode="decimal" maxlength="9"></div></div>
+      <div class="zeile"><div class="feld"><label>${a.typ === 'geb' ? 'Gesamtbudget im Jahr (optional)' : 'Gesamtbudget (optional)'}</label><input id="ga-b" data-betrag data-schritt="10" value="${+a.budget ? String(a.budget).replace('.', ',') : ''}" placeholder="z. B. 300" inputmode="decimal" maxlength="9"></div>
+        <div class="feld"><label>Standard pro Person</label><input id="ga-s" data-betrag value="${+a.standard ? String(a.standard).replace('.', ',') : ''}" placeholder="z. B. 50" inputmode="decimal" maxlength="9"></div></div>
       <p class="mini">Das Gesamtbudget wird auf die Personen verteilt. Wer kein eigenes Budget hat, bekommt den Standard. Gekaufte Geschenke ziehen automatisch ab.</p>
       <div class="fuss">${alt && a.typ !== 'geb' ? `<button class="btn rot" id="ga-weg">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="ga-ok">${AS.i('check')}${alt ? 'Fertig' : 'Anlegen'}</button></div>`,
       (el, zu) => {
@@ -198,7 +198,7 @@
   function budgetPersonFenster() {
     const a = aktiv(), p = person(st.person); if (!p) return;
     AS.fenster(`<h2 class="disp">Budget für ${AS.esc(p.name)}</h2><p class="mini" style="margin-top:-4px">${AS.esc(a.name)}${+a.standard ? ' · Standard ' + euro(a.standard) : ''}</p>
-      <div class="feld"><label>Eigenes Budget in €</label><input id="gb-b" value="${eigenesBudget(a, p.id) ? String(budgetVon(a, p.id)).replace('.', ',') : ''}" placeholder="${+a.standard ? 'leer = Standard ' + euro(a.standard) : 'z. B. 40'}" inputmode="decimal" maxlength="9"></div>
+      <div class="feld"><label>Eigenes Budget in €</label><input id="gb-b" data-betrag value="${eigenesBudget(a, p.id) ? String(budgetVon(a, p.id)).replace('.', ',') : ''}" placeholder="${+a.standard ? 'leer = Standard ' + euro(a.standard) : 'z. B. 40'}" inputmode="decimal" maxlength="9"></div>
       <div class="chips">${[20, 30, 50, 80, 100].map(v => `<button class="chip" data-b="${v}">${v} €</button>`).join('')}</div>
       <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="gb-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
@@ -253,6 +253,8 @@
   /* ---------- Für Nox und andere Seiten ---------- */
   AS.geschenke = {
     personen, ideenVon, statusVon, aktiv,
+    // Für „Geld“: was in einem Monat für Geschenke ausgegeben wurde (nach Kaufdatum)
+    ausgaben(monat) { const l = []; personen().forEach(p => ideenVon(p.id).forEach(x => { if (x.gekauftAm && x.gekauftAm.startsWith(monat) && statusVon(x) !== 'idee' && +x.preis) l.push({ id: x.id, datum: x.gekauftAm, betrag: +x.preis, text: x.text + ' für ' + p.name }); })); return l; },
     anlegen({ person: name, titel, preis, link, anlass }) {
       const n = String(name || '').toLowerCase().trim(); let p = personen().find(x => x.name.toLowerCase() === n) || personen().find(x => x.name.toLowerCase().includes(n) || n.includes(x.name.toLowerCase().split(' ')[0]));
       let neuP = false;

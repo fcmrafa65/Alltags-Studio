@@ -353,7 +353,9 @@
     const neu = !id, n = neu ? { fach: fachId || A().faecher[0].id, note: 2, gewicht: 2, art: 'Klausur', datum: Z.heute() } : { ...A().noten.find(x => x.id === id) };
     AS.fenster(`<h2 class="disp">${neu ? 'Neue Note' : 'Note'}</h2>
       <div class="feld"><label>Fach</label><div class="chips">${A().faecher.map(f => `<button class="chip ${n.fach === f.id ? 'an' : ''}" data-fach="${f.id}" style="--k:${f.farbe}"><i></i>${AS.esc(f.name)}</button>`).join('')}</div></div>
-      <div class="zeile"><div class="feld"><label>Note</label><input id="n-note" type="number" min="1" max="6" step="0.1" value="${n.note}"></div>
+      <div class="feld" data-flach="1"><label>Note</label><input id="n-note" type="hidden" value="${n.note}"><div class="nt2" id="n-ganz">${[1, 2, 3, 4, 5, 6].map(g => `<button type="button" data-ganz="${g}" class="${Math.round(n.note) === g ? 'an' : ''}">${g}</button>`).join('')}</div>
+        <div class="nt2-f" id="n-fein"></div></div>
+      <div class="zeile">
         <div class="feld"><label>Gewichtung <b id="n-gew-z" class="gew-z">×${String(n.gewicht).replace('.', ',')}</b></label><div class="rg"><input type="range" id="n-gew" min="0.5" max="4" step="0.1" value="${n.gewicht}" style="--f:#3B8CFF;--p:${(n.gewicht - .5) / 3.5 * 100}%"><div class="rg-l"><span>×0,5</span><span>×4</span></div></div></div></div>
       <div class="zeile"><div class="feld"><label>Art</label><select id="n-art">${NOTEN_ARTEN.map(([o]) => `<option ${n.art === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div><div class="feld"><label>Datum</label><input id="n-datum" type="date" value="${n.datum || ''}"></div></div>
       <div class="fuss">${neu ? '' : `<button class="btn rot" id="n-weg">${AS.i('trash')}</button>`}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="n-ok">${AS.i('check')}Speichern</button></div>`,
@@ -361,6 +363,12 @@
         el.onclick = e => {
           const f = e.target.closest('[data-fach]'); if (f) { n.fach = f.dataset.fach; AS.$$('[data-fach]', el).forEach(x => x.classList.toggle('an', x === f)); AS.ton('klick'); }
         };
+        // Noten-Tasten: erst die ganze Note, dann fein (2+, 2, 2−)
+        const fn2 = v => String((Math.round(v * 10) / 10).toFixed(1)).replace('.', ',');
+        const fein = () => { const g = Math.round(n.note), opt = [[g - 0.3, g + '+'], [g, String(g)], [g + 0.3, g + '−']].filter(([v]) => v >= 1 && v <= 6); AS.$('#n-fein', el).innerHTML = opt.map(([v, t]) => `<button type="button" data-fein="${v.toFixed(1)}" class="${Math.abs(v - n.note) < .05 ? 'an' : ''}"><b>${t}</b><span>${fn2(v)}</span></button>`).join(''); AS.$('#n-note', el).value = n.note; };
+        fein();
+        AS.$('#n-ganz', el).onclick = e => { const b = e.target.closest('[data-ganz]'); if (!b) return; n.note = +b.dataset.ganz; AS.$$('[data-ganz]', el).forEach(x => x.classList.toggle('an', x === b)); fein(); AS.ton('klick'); };
+        AS.$('#n-fein', el).onclick = e => { const b = e.target.closest('[data-fein]'); if (!b) return; n.note = +b.dataset.fein; fein(); AS.ton('klick'); };
         let letzt = n.gewicht;
         AS.$('#n-art', el).onchange = e => { if (!neu) return; const g = (NOTEN_ARTEN.find(x => x[0] === e.target.value) || [0, 1])[1]; n.gewicht = g; const r = AS.$('#n-gew', el); r.value = g; r.style.setProperty('--p', (g - .5) / 3.5 * 100 + '%'); AS.$('#n-gew-z', el).textContent = '×' + String(g).replace('.', ','); };
         AS.$('#n-gew', el).oninput = e => { n.gewicht = Math.round(+e.target.value * 10) / 10; e.target.style.setProperty('--p', (n.gewicht - .5) / 3.5 * 100 + '%'); AS.$('#n-gew-z', el).textContent = '×' + String(n.gewicht).replace('.', ','); if (n.gewicht !== letzt) { letzt = n.gewicht; AS.ton('klick'); } };

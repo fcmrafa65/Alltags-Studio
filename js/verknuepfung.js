@@ -17,7 +17,14 @@
     idee: { seite: 'ideen', icon: 'lightbulb', farbe: '#FFD45C', name: 'Idee' },
     projekt: { seite: 'projekte', icon: 'kanban', farbe: '#7B8CFF', name: 'Projekt' },
     journal: { seite: 'journal', icon: 'note-pencil', farbe: '#B57BFF', name: 'Journal' },
-    einkauf: { seite: 'essen', icon: 'shopping-cart', farbe: '#5FD39A', name: 'Einkauf' }
+    einkauf: { seite: 'essen', icon: 'shopping-cart', farbe: '#5FD39A', name: 'Einkauf' },
+    vertrag: { seite: 'vertraege', icon: 'file-text', farbe: '#4FD1E8', name: 'Vertrag' },
+    reise: { seite: 'urlaub', icon: 'airplane', farbe: '#FF9B6A', name: 'Reise' },
+    kreativ: { seite: 'kreativ', icon: 'palette', farbe: '#FF6FB0', name: 'Kreativ-Studio' },
+    thema: { seite: 'pruefung', icon: 'exam', farbe: '#FFD36A', name: 'Prüfungsthema' },
+    ausgabe: { seite: 'geld', icon: 'chart-line-up', farbe: '#5FD39A', name: 'Ausgabe' },
+    sparziel: { seite: 'geld', icon: 'target', farbe: '#5FD39A', name: 'Sparziel' },
+    gewohnheit: { seite: 'heute', icon: 'target', farbe: '#4FD1E8', name: 'Gewohnheit' }
   };
   AS.bezugChip = (b, text) => { if (!b || !TYP[b.typ]) return ''; const t = TYP[b.typ]; return `<button class="bezug" data-bezug="${b.typ}|${AS.esc(b.id)}" style="--c:${t.farbe}" title="Öffnen: ${AS.esc(t.name)}">${AS.i(t.icon)}<span>${AS.esc(text || b.titel || t.name)}</span></button>`; };
 
@@ -37,7 +44,7 @@
     if (typ === 'termin' && AS.kalenderZeigen) { AS.kalenderZeigen({ ansicht: 'monat', datum: datum || (S.d.termine.find(x => x.id === id) || {}).datum || Z.heute() }); setTimeout(() => hervorheben(`[data-tid="${id}"]`), 500); return; }
     const ziel = '#/' + t.seite;
     if (location.hash !== ziel) location.hash = ziel; else if (AS.stillNeu) { AS.stillNeu('bezug'); }
-    const sel = typ === 'aufgabe' ? `[data-aid="${id}"]` : typ === 'person' ? `[data-person="${id}"]` : typ === 'geschenk' ? `[data-idee="${id}"]` : typ === 'idee' ? `[data-kid="${id}"],[data-karte="${id}"]` : typ === 'spiel' ? `[data-spiel="${id}"]` : typ === 'gperson' ? '.gs-panel' : `[data-bezug-ziel="${typ}|${id}"]`;
+    const sel = typ === 'vertrag' ? `[data-vid="${id}"]` : typ === 'kreativ' ? `[data-kk="${id}"]` : typ === 'ausgabe' ? `[data-aus="${id}"]` : typ === 'sparziel' ? `[data-ziel="${id}"]` : typ === 'reise' ? `[data-reise="${id}"]` : typ === 'gewohnheit' ? `[data-gw-id="${id}"]` : typ === 'aufgabe' ? `[data-aid="${id}"]` : typ === 'person' ? `[data-person="${id}"]` : typ === 'geschenk' ? `[data-idee="${id}"]` : typ === 'idee' ? `[data-kid="${id}"],[data-karte="${id}"]` : typ === 'spiel' ? `[data-spiel="${id}"]` : typ === 'gperson' ? '.gs-panel' : `[data-bezug-ziel="${typ}|${id}"]`;
     setTimeout(() => hervorheben(sel), 450);
   };
   // Klick auf eine Verknüpfung: nur öffnen, nicht die Karte darunter bearbeiten
@@ -74,8 +81,14 @@
     ((d.projekte || {}).karten || []).forEach(k => { if (hat(k.titel) || (k.schritte || []).some(s => hat(s.text))) push({ typ: 'projekt', id: k.id, titel: k.titel, info: 'Projekt' }, 3); });
     ((d.essen || {}).rezepte || []).forEach(k => { if (hat(k.name) || (k.zutaten || []).some(z => hat(z.name))) push({ typ: 'rezept', id: k.id, titel: k.name, info: 'Rezept' }, 3); });
     ((d.essen || {}).liste || []).forEach(x => { if (!x.erledigt && hat(x.name)) push({ typ: 'einkauf', id: x.id, titel: x.name, info: 'auf der Einkaufsliste' }, 2); });
-    ((d.sport || {}).spiele || []).forEach(x => { if (hat(x.gegner)) push({ typ: 'spiel', id: x.id, titel: (x.heim ? 'gegen ' : 'bei ') + x.gegner, info: kurz(x.datum) + (x.tore != null ? ' · ' + x.tore + ':' + x.gegentoreTeam : '') }, x.datum >= h ? 1 : 3); });
     Object.entries(d.journal || {}).forEach(([tag, e]) => { if (e && e.satz && hat(e.satz)) push({ typ: 'journal', id: tag, titel: '„' + e.satz.slice(0, 50) + '“', info: 'Journal ' + Z.kurz(tag) }, 4); });
+    ((d.vertraege || {}).liste || []).forEach(v => { if (hat(v.name) || hat(v.notiz)) push({ typ: 'vertrag', id: v.id, titel: v.name, info: AS.euro(v.betrag, 2) + (v.kuendigenBis ? ' · kündigen bis ' + Z.kurz(v.kuendigenBis) : '') }, 2); });
+    ((d.urlaub || {}).reisen || []).forEach(x => { if (hat(x.name) || (x.ideen || []).some(i => hat(i.text))) push({ typ: 'reise', id: x.id, titel: x.name, info: x.von ? 'Reise ' + kurz(x.von) : 'Reise' }, 2); });
+    ((d.kreativ || {}).karten || []).forEach(x => { if (hat(x.titel) || hat(x.song) || hat(x.notiz)) push({ typ: 'kreativ', id: x.id, titel: x.titel, info: (x.art === 'aufkleber' ? 'Aufkleber' : x.art === 'edit' ? 'Edit' : 'Kreativ') }, 3); });
+    ((d.pruefung || {}).themen || []).forEach(x => { if (hat(x.name)) push({ typ: 'thema', id: x.id, titel: x.name, info: 'Prüfungsthema · ' + ({ ja: 'kann ich', unsicher: 'unsicher', nein: 'noch nicht' })[x.stand || 'nein'] }, 3); });
+    ((d.geld || {}).ausgaben || []).forEach(x => { if (hat(x.text)) push({ typ: 'ausgabe', id: x.id, titel: x.text, info: AS.euro(x.betrag, 2) + ' · ' + kurz(x.datum) }, 4); });
+    ((d.geld || {}).sparziele || []).forEach(x => { if (hat(x.name)) push({ typ: 'sparziel', id: x.id, titel: x.name, info: 'Sparziel · ' + AS.euro(x.stand) + ' von ' + AS.euro(x.ziel) }, 3); });
+    ((d.gewohnheiten || {}).liste || []).forEach(x => { if (hat(x.name)) push({ typ: 'gewohnheit', id: x.id, titel: x.name, info: 'Gewohnheit' + (AS.gewohnheiten ? ' · ' + AS.gewohnheiten.serie(x) + ' Tage Serie' : '') }, 3); });
     (AS.alleSeiten ? AS.alleSeiten() : []).forEach(s => { if (hat(s[1])) push({ typ: 'seite', id: s[0], titel: s[1], info: 'Seite öffnen' }, 0); });
     r.sort((a, b) => a.rang - b.rang || (norm(a.titel).startsWith(q) ? -1 : 0) - (norm(b.titel).startsWith(q) ? -1 : 0));
     return r.slice(0, max);

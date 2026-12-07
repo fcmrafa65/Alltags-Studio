@@ -29,7 +29,7 @@ window.AS = window.AS || {};
   /* ---------- Helfer ---------- */
   AS.i = name => AS.ICONS[name] || AS.ICONS['dots-three'];
   /* Glas-Icons: Symbol in einem glänzenden Glaskörper in der Farbe der Seite */
-  AS.SEITEN_FARBE = { heute: '#FFB547', kalender: '#4D8DFF', aufgaben: '#38C98A', journal: '#B57BFF', ausbildung: '#2EC5D3', sport: '#FF7A59', essen: '#F2C14E', ideen: '#FFD45C', projekte: '#7B8CFF', geburtstage: '#FF6FA8', geschenkideen: '#FF9B6A', studio: '#8C9BB5', archiv: '#8C9BB5', mehr: '#8C9BB5' };
+  AS.SEITEN_FARBE = { heute: '#FFB547', kalender: '#4D8DFF', aufgaben: '#38C98A', journal: '#B57BFF', ausbildung: '#2EC5D3', pruefung: '#FFD36A', geld: '#5FD39A', vertraege: '#4FD1E8', urlaub: '#FF9B6A', kreativ: '#FF6FB0', website: '#7B8CFF', essen: '#F2C14E', ideen: '#FFD45C', projekte: '#7B8CFF', geburtstage: '#FF6FA8', geschenkideen: '#FF9B6A', studio: '#8C9BB5', archiv: '#8C9BB5', mehr: '#8C9BB5' };
   AS.glasIcon = (icon, farbe, groesse = '') => `<span class="gi ${groesse}" style="--c:${farbe || 'var(--akzent)'}">${AS.i(icon)}</span>`;
   AS.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   AS.$ = (sel, el = document) => el.querySelector(sel);
@@ -39,8 +39,9 @@ window.AS = window.AS || {};
   /* ---------- Seiten-Verzeichnis ---------- */
   AS.seiten = {};
   AS.NAV = [
-    { gruppe: 'Täglich', seiten: [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil'], ['ausbildung', 'Ausbildung', 'student']] },
-    { gruppe: 'Mehr', seiten: [['sport', 'Sport', 'soccer-ball'], ['essen', 'Essen', 'fork-knife'], ['ideen', 'Ideen', 'lightbulb'], ['projekte', 'Projekte', 'kanban'], ['geburtstage', 'Geburtstage', 'cake']] },
+    { gruppe: 'Täglich', seiten: [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil'], ['ausbildung', 'Ausbildung', 'student'], ['pruefung', 'Prüfung', 'exam']] },
+    { gruppe: 'Leben', seiten: [['geld', 'Geld', 'chart-line-up'], ['vertraege', 'Verträge', 'file-text'], ['urlaub', 'Urlaub', 'airplane'], ['essen', 'Essen', 'fork-knife'], ['geburtstage', 'Geburtstage', 'cake']] },
+    { gruppe: 'Kreativ', seiten: [['kreativ', 'Kreativ-Studio', 'palette'], ['website', 'Website', 'globe'], ['ideen', 'Ideen', 'lightbulb'], ['projekte', 'Projekte', 'kanban']] },
     { gruppe: 'Eigene Seiten', plus: true, seiten: [['geschenkideen', 'Geschenkideen', 'gift', '#FF9B6A']] }
   ];
   AS.UNTEN = [['studio', 'Studio', 'squares-four'], ['archiv', 'Archiv', 'archive']];

@@ -8,7 +8,6 @@
     termine: { name: 'Termine heute', icon: 'calendar-blank', w: 2, h: 2, render: wTermine },
     aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 1, h: 2, render: wAufgaben },
     wetter: { name: 'Wetter', icon: 'cloud-sun', w: 1, h: 1, m: 1, render: wWetter },
-    spiel: { name: 'Nächstes Spiel', icon: 'soccer-ball', w: 1, h: 1, m: 1, render: wSpiel },
     getraenke: { name: 'Getränke', icon: 'drop', w: 1, h: 1, render: wGetraenke },
     geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag },
     notiz: { name: 'Notiz', icon: 'note', w: 2, h: 1, render: wNotiz }
@@ -20,7 +19,7 @@
   function plusMin(hm, n) { const [h, m] = hm.split(':').map(Number), t = Math.min(23 * 60 + 59, h * 60 + m + n); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
   function wTermine() {
     const heute = AS.zeit.heute(), jetzt = AS.zeit.jetztHM();
-    const liste = S.d.termine.filter(t => t.datum === heute).concat(AS.ausbildungTermine ? AS.ausbildungTermine(heute) : []).concat(AS.sportTermine ? AS.sportTermine(heute) : []).concat(AS.projektTermine ? AS.projektTermine(heute) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(heute) : []).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    const liste = S.d.termine.filter(t => t.datum === heute).concat(AS.ausbildungTermine ? AS.ausbildungTermine(heute) : []).concat(AS.weitereTermine ? AS.weitereTermine(heute) : []).concat(AS.projektTermine ? AS.projektTermine(heute) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(heute) : []).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
     const zeilen = liste.map(t => {
       const k = S.kat(t.kat);
       const ende = t.ende || (t.start ? plusMin(t.start, 60) : '');

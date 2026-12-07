@@ -55,6 +55,9 @@
     { name: 'geschenkidee_anlegen', description: 'Legt eine Geschenkidee für eine Person an (Seite Geschenkideen, zählt fürs Budget). Unbekannte Personen werden angelegt.', input_schema: { type: 'object', properties: { person: { type: 'string' }, titel: { type: 'string' }, preis: { type: 'number', description: 'in Euro, optional' }, link: { type: 'string' }, anlass: { type: 'string', description: 'z. B. Weihnachten, optional' } }, required: ['person', 'titel'] } },
     { name: 'note_eintragen', description: 'Trägt eine Note in der Berufsschule ein (deutsches System 1 bis 6).', input_schema: { type: 'object', properties: { fach: { type: 'string' }, note: { type: 'number' }, art: { type: 'string', enum: ['Klausur', 'Test', 'Mündlich', 'Referat', 'Hausarbeit', 'Sonstiges'] }, gewicht: { type: 'number', description: 'optional, Standard: Klausur 2, sonst 1' }, datum: { type: 'string' } }, required: ['fach', 'note'] } },
     { name: 'schultermin_anlegen', description: 'Trägt einen Berufsschul-Termin zu einem Fach ein (Klassenarbeit, Test, Abgabe, Referat, Prüfung). Bei Klassenarbeit, Test und Prüfung entsteht automatisch eine Lern-Aufgabe 3 Tage vorher.', input_schema: { type: 'object', properties: { fach: { type: 'string' }, art: { type: 'string', enum: ['Klassenarbeit', 'Test', 'Abgabe', 'Referat', 'Prüfung', 'Sonstiges'] }, datum: { type: 'string' }, zeit: { type: 'string' }, titel: { type: 'string' }, lernen: { type: 'boolean' } }, required: ['art', 'datum'] } },
+    { name: 'gewohnheit_abhaken', description: 'Hakt eine Gewohnheit für heute (oder ein Datum) ab oder nimmt das Häkchen weg.', input_schema: { type: 'object', properties: { name: { type: 'string' }, erledigt: { type: 'boolean' }, datum: { type: 'string' } }, required: ['name'] } },
+    { name: 'ausgabe_eintragen', description: 'Trägt eine Ausgabe auf der Seite Geld ein.', input_schema: { type: 'object', properties: { betrag: { type: 'number', description: 'in Euro' }, text: { type: 'string', description: 'wofür' }, datum: { type: 'string' } }, required: ['betrag'] } },
+    { name: 'vertrag_anlegen', description: 'Legt einen Vertrag oder ein Abo an (Seite Verträge). Mit kuendigen_bis erinnert Nox rechtzeitig.', input_schema: { type: 'object', properties: { name: { type: 'string' }, betrag: { type: 'number' }, intervall: { type: 'string', enum: ['monat', 'jahr', 'quartal', 'halbjahr', 'woche'] }, kuendigen_bis: { type: 'string', description: 'JJJJ-MM-TT' }, monatlich_kuendbar: { type: 'boolean' } }, required: ['name', 'betrag'] } },
     { name: 'geburtstag_anlegen', description: 'Trägt einen Geburtstag ein.', input_schema: { type: 'object', properties: { name: { type: 'string' }, tag: { type: 'string', description: 'MM-TT, z. B. 03-14' }, jahr: { type: 'integer', description: 'Geburtsjahr, optional' } }, required: ['name', 'tag'] } }
   ];
   const SCHREIBEND = new Set(LISTE.map(w => w.name).filter(n => n !== 'suchen'));
@@ -76,7 +79,7 @@
         let naechst = null; for (let d = von > x.datum ? von : x.datum, n = 0; d <= bis && n < 800; d = Z.plusTage(d, 1), n++) { if (d === x.datum || AS.wdhVorkommen(x, d)) { naechst = d; break; } }
         if (naechst) z.push([naechst, terminZeile(x) + ` | nächstes Mal ${naechst}`]);
       });
-      ['ausbildungTermine', 'sportTermine', 'projektTermine'].forEach(f => {
+      ['ausbildungTermine', 'weitereTermine', 'projektTermine'].forEach(f => {
         if (!AS[f]) return;
         for (let d = von, n = 0; d <= bis && n < 120; d = Z.plusTage(d, 1), n++) AS[f](d).forEach(x => { if (passt(x.titel)) z.push([d, `termin (automatisch aus ${f.replace('Termine', '')}, nicht änderbar) | ${d} | ${x.start || 'ganztägig'} | ${x.titel}`]); });
       });
@@ -85,6 +88,9 @@
     if (art === 'alles' || art === 'geburtstage') S.d.geburtstage.forEach(g => { if (passt(g.name)) { const n = AS.naechsterGeburtstag(g); z.push([n.iso, `geburtstag id=${g.id} | ${g.name} | ${n.iso}${n.alter ? ' | wird ' + n.alter : ''}`]); } });
     if (art === 'alles' && AS.geschenke) AS.geschenke.personen().forEach(p => AS.geschenke.ideenVon(p.id).forEach(x => { if (passt(x.text + ' ' + p.name)) z.push(['', AS.geschenke.zeile(p, x)]); }));
     if (art === 'alles' && AS.schule) { AS.schule.faecher().forEach(f => { if (passt(f.name)) { const sch = AS.schule.schnitt(f.id); z.push(['', `fach ${f.name} | Schnitt ${sch != null ? sch.toFixed(2) : '–'} | Noten: ${S.d.ausbildung.noten.filter(n => n.fach === f.id).map(n => n.note + ' (' + n.art + ')').join(', ') || 'keine'}`]); } }); }
+    if (art === 'alles') ((S.d.vertraege || {}).liste || []).forEach(v => { if (passt(v.name)) z.push(['', `vertrag | ${v.name} | ${v.betrag} € ${v.intervall}${v.kuendigenBis ? ' | kündigen bis ' + v.kuendigenBis : ''}${v.gekuendigt ? ' | gekündigt' : ''}`]); });
+    if (art === 'alles') ((S.d.urlaub || {}).reisen || []).forEach(r => { if (passt(r.name)) z.push([r.von || '', `reise | ${r.name} | ${r.von || '?'} bis ${r.bis || '?'}${r.budget ? ' | Budget ' + r.budget + ' €' : ''}`]); });
+    if (art === 'alles') ((S.d.pruefung || {}).themen || []).forEach(x => { if (t && passt(x.name)) z.push(['', `prüfungsthema | ${x.name} | ${x.stand || 'nein'}`]); });
     if (art === 'alles') (S.d.essen.liste || []).forEach(x => { if (t && !x.erledigt && passt(x.name)) z.push(['', `einkauf | ${x.name} | offen`]); });
     if (art === 'alles' || art === 'ideen') ((S.d.ideen || {}).karten || []).forEach(k => { if (t && passt((k.titel || '') + ' ' + (k.text || ''))) z.push([k.datum || '', `idee id=${k.id} | ${k.titel || ''} | ${(k.text || '').slice(0, 80)}`]); });
     z.sort((a, b) => a[0].localeCompare(b[0]));
@@ -227,7 +233,26 @@
     return { ok: true, text: `Eingetragen: ${t.titel} am ${t.datum}${t.zeit ? ' ' + t.zeit : ''}${t.lern ? ', dazu eine Lern-Aufgabe 3 Tage vorher' : ''}.`, aktion: `${t.titel}, ${Z.kurz(t.datum)}`, seite: 'ausbildung', art: 'neu', was: t.art, titel: t.titel, nachher: `${Z.kurz(t.datum)}${t.zeit ? ', ' + t.zeit : ''} · im Kalender${t.lern ? ' · Lern-Aufgabe angelegt' : ''}` };
   }
 
-  const AUSFUEHREN = { suchen, termin_anlegen: terminAnlegen, termin_aendern: terminAendern, termin_loeschen: terminLoeschen, aufgabe_anlegen: aufgabeAnlegen, aufgabe_aendern: aufgabeAendern, aufgabe_erledigen: aufgabeErledigen, aufgabe_loeschen: aufgabeLoeschen, idee_anlegen: ideeAnlegen, journal_eintragen: journalEintragen, geburtstag_anlegen: geburtstagAnlegen, einkauf_hinzufuegen: einkaufHinzufuegen, geschenkidee_anlegen: geschenkAnlegen, note_eintragen: noteEintragen, schultermin_anlegen: schulterminAnlegen };
+  function gewohnheitAbhaken(i) {
+    if (!AS.gewohnheiten) return fehler('Gewohnheiten nicht verfügbar.');
+    const g = AS.gewohnheiten.finden(i.name); if (!g) return fehler(`Keine Gewohnheit „${i.name}“. Vorhanden: ${AS.gewohnheiten.liste().map(x => x.name).join(', ') || 'keine'}.`);
+    const tag = isoOk(i.datum) ? i.datum : Z.heute(), jetzt = AS.gewohnheiten.umschalten(g.id, tag, i.erledigt !== false), s = AS.gewohnheiten.serie(g);
+    return { ok: true, text: `${g.name} am ${tag} ${jetzt ? 'abgehakt' : 'nicht mehr abgehakt'}. Serie: ${s} Tage.`, aktion: `${jetzt ? 'Abgehakt' : 'Wieder offen'}: ${g.name}`, seite: 'heute', art: jetzt ? 'erledigt' : 'geaendert', was: 'Gewohnheit', titel: g.name, nachher: `${jetzt ? 'erledigt' : 'offen'} · Serie ${s} ${s === 1 ? 'Tag' : 'Tage'}` };
+  }
+  function ausgabeEintragen(i) {
+    if (!AS.geldAusgabe) return fehler('Geld-Seite nicht verfügbar.');
+    if (!(+i.betrag > 0)) return fehler('Betrag fehlt.');
+    const a = AS.geldAusgabe(i), m = AS.geldMonat ? AS.geldMonat(a.datum.slice(0, 7)) : null;
+    return { ok: true, text: `Ausgabe eingetragen: ${a.betrag} € für ${a.text} am ${a.datum}.${m && m.einnahmen ? ' Übrig im Monat: ' + m.rest.toFixed(2) + ' €.' : ''}`, aktion: `Ausgabe: ${AS.euro(a.betrag, 2)} ${a.text}`, seite: 'geld', art: 'neu', was: 'Ausgabe', titel: a.text, nachher: `${AS.euro(a.betrag, 2)} · ${Z.kurz(a.datum)}${m && m.einnahmen ? ' · übrig im Monat ' + AS.euro(m.rest, 2) : ''}` };
+  }
+  function vertragAnlegen(i) {
+    if (!AS.vertragAnlegen) return fehler('Verträge nicht verfügbar.');
+    if (!i.name) return fehler('Name fehlt.');
+    const v = AS.vertragAnlegen(i);
+    return { ok: true, text: `Vertrag angelegt: ${v.name}, ${v.betrag} € ${v.intervall}${v.kuendigenBis ? ', kündigen bis ' + v.kuendigenBis : ''}.`, aktion: `Vertrag angelegt: ${v.name}`, seite: 'vertraege', art: 'neu', was: 'Vertrag', titel: v.name, nachher: `${AS.euro(v.betrag, 2)} ${(AS.INTERVALLE.find(x => x[0] === v.intervall) || [0, ''])[1]}${v.kuendigenBis ? ' · kündigen bis ' + Z.kurz(v.kuendigenBis) : v.monatlichKuendbar ? ' · monatlich kündbar' : ''}` };
+  }
+
+  const AUSFUEHREN = { suchen, termin_anlegen: terminAnlegen, termin_aendern: terminAendern, termin_loeschen: terminLoeschen, aufgabe_anlegen: aufgabeAnlegen, aufgabe_aendern: aufgabeAendern, aufgabe_erledigen: aufgabeErledigen, aufgabe_loeschen: aufgabeLoeschen, idee_anlegen: ideeAnlegen, journal_eintragen: journalEintragen, geburtstag_anlegen: geburtstagAnlegen, einkauf_hinzufuegen: einkaufHinzufuegen, geschenkidee_anlegen: geschenkAnlegen, note_eintragen: noteEintragen, schultermin_anlegen: schulterminAnlegen, gewohnheit_abhaken: gewohnheitAbhaken, ausgabe_eintragen: ausgabeEintragen, vertrag_anlegen: vertragAnlegen };
 
   AS.noxWerkzeuge = {
     liste: () => LISTE,

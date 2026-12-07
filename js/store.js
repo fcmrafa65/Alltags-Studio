@@ -38,7 +38,7 @@ window.AS = window.AS || {};
     },
     bibliothek: { schriften: [], icons: [] },
     widgetGroesse: { pc: {}, tablet: {}, handy: {} },
-    nox: { versteckt: false, weckwort: false, vorlesen: true, text: false, openaiHoeren: true, briefing: true, woche: true, muster: true, gedaechtnis: [], verlauf: [], abgelehnt: [], briefingAm: '' },  // eigene Dateien liegen im Dateispeicher
+    nox: { meldet: true, versteckt: false, weckwort: false, vorlesen: true, text: false, openaiHoeren: true, briefing: true, woche: true, muster: true, gedaechtnis: [], verlauf: [], abgelehnt: [], briefingAm: '' },  // eigene Dateien liegen im Dateispeicher
     kategorien: KATEGORIEN,
     termine: [],    // { id, titel, datum:'JJJJ-MM-TT', bis:'JJJJ-MM-TT' (mehrtägig), start:'HH:MM', ende:'HH:MM', kat }
     tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
@@ -114,6 +114,13 @@ window.AS = window.AS || {};
       ],
       karten: []       // { id, typ:'text'|'bild'|'link'|'farben'|'sprache', titel, text, url, farben:[], bild, thema, pin, datum, r, aufgabe }
     },
+    gewohnheiten: { liste: [], log: {} },  // liste: { id, name, icon, farbe, tage:[0-6] (leer = täglich), seit }; log: { 'JJJJ-MM-TT': [ids] }
+    vertraege: { liste: [] },  // { id, name, icon, betrag, intervall, kuendigenBis, vertragsende, monatlichKuendbar, gekuendigt, behalten, notiz }
+    geld: { einnahmen: [], ausgaben: [], sparziele: [] },  // einnahmen { id, name, betrag, intervall } · ausgaben { id, datum, betrag, text, kat } · sparziele { id, name, ziel, stand, farbe }
+    kreativ: { karten: [], mood: [] },  // karten { id, titel, art:'edit'|'aufkleber'|'sonst', stufe:'idee'|'arbeit'|'fertig'|'online', fortschritt, song, notiz, datum, bild, link }
+    website: { lernpfad: null, aufgaben: [], inspo: [] },
+    urlaub: { reisen: [] },  // { id, name, von, bis, budget, ausgaben:[{id,text,betrag}], pack:[{id,text,da}], ideen:[{id,text,erledigt}], notiz }
+    pruefung: { themen: [] },  // { id, name, bereich, stand:'nein'|'unsicher'|'ja' }
     geschenke: {
       anlaesse: [{ id: 'geb', name: 'Geburtstage', typ: 'geb', datum: '', budget: 0, standard: 0, budgets: {}, personen: [], farbe: '#FF6FB0' }],
       aktiv: 'geb',
@@ -127,9 +134,9 @@ window.AS = window.AS || {};
     notiz: '',
     archiv: [],     // { id, quelle, titel, info, am:'JJJJ-MM-TT', daten }
     widgets: {
-      pc: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz'],
-      tablet: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz'],
-      handy: ['termine', 'aufgaben', 'wetter', 'spiel', 'getraenke', 'geburtstag', 'notiz']
+      pc: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz'],
+      tablet: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz'],
+      handy: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz']
     }
   });
 
@@ -152,6 +159,8 @@ window.AS = window.AS || {};
 
   const hoerer = {};
   let daten = mischen(STANDARD(), lesen() || {});
+  // v0.28: Sport-Widget wird zum Gewohnheiten-Widget
+  if (daten.widgets && !daten.widgetsV28) { ['pc', 'tablet', 'handy'].forEach(g => { let l = (daten.widgets[g] || []).filter(x => x !== 'spiel'); if (!l.includes('gewohnheiten')) { const i = l.indexOf('aufgaben'); l.splice(i >= 0 ? i + 1 : l.length, 0, 'gewohnheiten'); } daten.widgets[g] = l; }); daten.widgetsV28 = true; }
   let speicherTimer = null;
 
   const store = {

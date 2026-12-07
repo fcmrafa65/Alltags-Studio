@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.28
+
+- **Sportseite entfernt**, samt FCM- und Vereinsspielen im Kalender und dem Spiel-Widget auf „Heute“.
+- **Gewohnheiten mit Serien:** neues Widget auf „Heute“, Wochentage wählbar, Flamme für die Tage am Stück. Nox kann abhaken.
+- **Wochenrückblick am Sonntag** auf „Heute“ (bis Montagmittag): erledigte Aufgaben, Termine, Gewohnheiten, Noten, Stimmung, Ausgaben, nächste Woche. Nox liest vor. Im Studio unter Mitteilungen ein- und ausschaltbar.
+- **Nox meldet sich von selbst:** Geburtstag ohne Geschenk, Test morgen, offene Lern-Aufgabe, Kündigungsfrist, Reise mit halber Packliste, Gewohnheits-Serie in Gefahr. Einmal am Tag je Thema, ausschaltbar im Studio.
+- **Schönere Eingabefelder:** Beschriftung im Feld, Betragsfeld mit € und Plus/Minus, Noten-Tasten (1–6, dann 2+/2/2−).
+- **Neue Seiten:** Geld (Einnahmen, Fixkosten aus Verträgen, Ausgaben inkl. Geschenke und Reisen, Sparziele) · Verträge und Abos (Monats-/Jahreskosten, Kündigungsfristen im Kalender) · Urlaub (aus Kalender-Urlaub, Budget, Packliste, Ideen) · Kreativ-Studio (Edits und Aufkleber durch die Stufen, Moodboard) · Website (Lernpfad, nächste Schritte, Inspiration) · Prüfung (Countdown, Themen mit Stand, Nox fragt ab).
+
 ## Neu in v0.27
 
 - **Nox zeigt den Ist-Stand:** Jede Änderung erscheint als Karte mit Vorher → Nachher (zum Beispiel „Di 8.12., 14:00 → Fr 11.12., 10:00“), fehlgeschlagene Schritte stehen in Rot mit Grund. Während Nox arbeitet, siehst du jeden Schritt live. Unter jeder Antwort stehen Modell, Schritte und Kosten in Cent. Neue Werkzeuge: Einkauf, Geschenkideen, Noten, Schultermine.
