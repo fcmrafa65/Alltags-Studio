@@ -88,7 +88,7 @@
   function letzteKarte(liste, editierbar) {
     const fertig = liste.filter(s => s.tore != null && s.gegentore != null).slice(-4).reverse();
     return `<section class="glas wg-k"><h3>${AS.i('list-numbers')}Letzte Spiele</h3><div class="frm2">${formReihe(liste) || '<span class="mini">Noch keine Ergebnisse.</span>'}</div>
-      ${fertig.map(s => { const d = new Date(s.zeit), k = s.tore > s.gegentore ? '#5FD39A' : s.tore === s.gegentore ? '#9aa3b5' : '#FF6B6B'; return `<${editierbar ? `button data-spiel="${s.id}"` : 'div'} class="rs2"><i style="background:${k}"></i><span class="mini">${d.getDate()}.${d.getMonth() + 1}.</span><span class="rs-g">${s.gegnerLogo ? `<img class="tl" src="${AS.esc(s.gegnerLogo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(s.gegner)} (${s.heim ? 'H' : 'A'})</span><b>${s.tore}:${s.gegentore}</b></${editierbar ? 'button' : 'div'}>`; }).join('')}</section>`;
+      ${fertig.map(s => { const d = new Date(s.zeit), k = s.tore > s.gegentore ? '#5FD39A' : s.tore === s.gegentore ? '#9aa3b5' : '#FF6B6B'; return `<${editierbar ? `button data-spiel="${s.id}"` : 'div'} class="rs2"><i style="background:${k}"></i><span class="mini">${d.getDate()}.${d.getMonth() + 1}.</span><span class="rs-g">${s.gegnerLogo ? `<img class="tlogo" src="${AS.esc(s.gegnerLogo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(s.gegner)} (${s.heim ? 'H' : 'A'})</span><b>${s.tore}:${s.gegentore}</b></${editierbar ? 'button' : 'div'}>`; }).join('')}</section>`;
   }
 
   /* ---------- Eigener Verein ---------- */
@@ -154,7 +154,7 @@
       ${naechstesKarte(f.farbe, f.kurz, f.name, naechstes, c.logo)}
       <div class="sp-zwei">${letzteKarte(liste.map(s => ({ ...s })), false)}
       <section class="glas wg-k"><h3>${AS.i('trophy')}Tabelle<span class="mini">Ausschnitt</span></h3>
-        ${tab.length ? `<div class="tr3 kopf3"><span class="tp">#</span><span class="tn">Verein</span><span class="tg">Sp</span><span class="tg">TD</span><b>Pkt</b></div>${ausschnitt.map((t, i) => `<div class="tr3 ${t.ich ? 'ich' : ''}" style="--c:${f.farbe};--v:${i}" ${t.ich ? 'id="fan-zeile"' : ''}><span class="tp">${t.platz}.</span><span class="tn">${t.logo ? `<img class="tl" src="${AS.esc(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(t.kurz || t.name)}</span><span class="tg">${t.sp}</span><span class="tg">${t.td > 0 ? '+' : ''}${t.td}</span><b>${t.pkt}</b></div>`).join('')}` : '<p class="mini">Noch keine Tabelle geladen.</p>'}
+        ${tab.length ? `<div class="tr3 kopf3"><span class="tp">#</span><span class="tn">Verein</span><span class="tg">Sp</span><span class="tg">TD</span><b>Pkt</b></div>${ausschnitt.map((t, i) => `<div class="tr3 ${t.ich ? 'ich' : ''}" style="--c:${f.farbe};--v:${i}" ${t.ich ? 'id="fan-zeile"' : ''}><span class="tp">${t.platz}.</span><span class="tn">${t.logo ? `<img class="tlogo" src="${AS.esc(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${AS.esc(t.kurz || t.name)}</span><span class="tg">${t.sp}</span><span class="tg">${t.td > 0 ? '+' : ''}${t.td}</span><b>${t.pkt}</b></div>`).join('')}` : '<p class="mini">Noch keine Tabelle geladen.</p>'}
       </section></div>${status}`;
   }
   function fanAnimieren() {
