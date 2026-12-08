@@ -47,7 +47,7 @@
     // Zähler: Seite angesehen
     if (AS.alsGesehen) setTimeout(() => { if (aktiv === id && !document.hidden) AS.alsGesehen(id); }, 1200);
     if (wechsel) {
-      if (vt) { } else if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (vt) { } else if (tiefe) tiefe(); else main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: S.d.einstellungen.wenigBewegung ? 1 : 350, easing: 'cubic-bezier(.22,1,.36,1)' });
       window.scrollTo(0, 0);
       if (mitTon) AS.ton('klick');
       const s = AS.alleSeiten().find(x => x[0] === id);

@@ -41,7 +41,7 @@
       AS.$('#kf-farbe', el).oninput = e => { k.farbe = e.target.value; rad && rad.setzen(k.farbe); AS.$$('[data-kf-f]', el).forEach(x => x.classList.remove('an')); e.target.parentNode.style.setProperty('--f', k.farbe); neu(); };
       el.onclick = e => {
         const f = e.target.closest('[data-kf-f]'); if (f) { k.farbe = f.dataset.kfF; rad && rad.setzen(k.farbe); AS.$$('[data-kf-f]', el).forEach(x => x.classList.toggle('an', x === f)); AS.ton('klick'); neu(); }
-        const s = e.target.closest('[data-kf-s]'); if (s) { k.icon = s.dataset.kfS; AS.$$('[data-kf-s]', el).forEach(x => x.classList.toggle('an', x === s)); AS.ton('klick'); neu(); const ic = AS.$('.kf-ic', el); if (ic && S.d.einstellungen.wenigBewegung !== true) ic.animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.12) rotate(4deg)', offset: .7 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.4,1)' }); }
+        const s = e.target.closest('[data-kf-s]'); if (s) { k.icon = s.dataset.kfS; AS.$$('[data-kf-s]', el).forEach(x => x.classList.toggle('an', x === s)); AS.ton('klick'); neu(); const ic = AS.$('.kf-ic', el); if (ic && S.d.einstellungen.wenigBewegung !== true) ic.animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.12) rotate(4deg)', offset: .7 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.32,.64,1)' }); }
       };
       const ok = () => {
         k.name = AS.$('#kf-name', el).value.trim(); if (!k.name) { AS.ton('fehler'); AS.$('#kf-name', el).focus(); return; }

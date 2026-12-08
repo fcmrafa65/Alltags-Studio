@@ -6,7 +6,7 @@
   const GRUPPEN = { Familie: '#FF6FB0', Freunde: '#3B8CFF', Team: '#5FD39A', Arbeit: '#FFD36A' };
   const ERINNERN = [[0, 'Am Tag'], [1, '1 Tag vorher'], [3, '3 Tage vorher'], [7, '1 Woche vorher']];
   const MON_K = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const G = () => S.d.geburtstage;
   const st = { main: null };

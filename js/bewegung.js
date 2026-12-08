@@ -69,7 +69,7 @@
       { fontStretch: '125%', fontWeight: 200, opacity: 0, transform: 'translateY(.18em)' },
       { fontStretch: '90%', fontWeight: 900, opacity: 1, offset: .6 },
       { fontStretch: '62%', fontWeight: 850, opacity: 1, transform: 'none' }
-    ], { duration: 720, delay: i * 34, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    ], { duration: 720, delay: i * 34, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
   }
   let letzterTitel = '';
   function titelPruefen() {

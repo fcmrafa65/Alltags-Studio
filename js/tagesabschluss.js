@@ -62,7 +62,7 @@
     const k = document.getElementById('tagesabschluss'); if (!k) return;
     if (!animiert || E().wenigBewegung || matchMedia('(prefers-reduced-motion: reduce)').matches) { k.remove(); return; }
     const h = k.offsetHeight;
-    k.animate([{ opacity: 1, transform: 'none', height: h + 'px' }, { opacity: 0, transform: 'translateY(-8px) scale(.98)', height: h + 'px' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' }).onfinish = () => k.remove();
+    k.animate([{ opacity: 1, transform: 'none', height: h + 'px' }, { opacity: 0, transform: 'translateY(-8px) scale(.98)', height: h + 'px' }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => k.remove();
   }
   function aufMorgen(ids) {
     const morgen = Z.plusTage(Z.heute(), 1);

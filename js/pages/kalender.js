@@ -14,7 +14,7 @@
   const min = hm => { if (!hm) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
   const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
-  const FEDER = 'cubic-bezier(.2,.9,.25,1.12)', WEICH = 'cubic-bezier(.3,.8,.2,1)';
+  const FEDER = 'cubic-bezier(.34,1.32,.64,1)', WEICH = 'cubic-bezier(.22,1,.36,1)';
   function termineAm(iso) {
     const extra = (AS.ausbildungTermine ? AS.ausbildungTermine(iso) : []).concat(AS.weitereTermine ? AS.weitereTermine(iso) : []).concat(AS.projektTermine ? AS.projektTermine(iso) : []).concat(AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : []);
     return S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(extra.filter(t => !String(t.id).startsWith('v-b-'))).filter(t => !st.aus.has(t.kat))
@@ -226,7 +226,7 @@
     if (richtung > 0) {
       document.body.appendChild(geist);
       geist.animate([{ transform: 'perspective(1600px) rotateX(0)', filter: 'brightness(1)', opacity: 1 }, { transform: 'perspective(1600px) rotateX(-96deg)', filter: 'brightness(1.6)', opacity: .9, offset: .85 }, { transform: 'perspective(1600px) rotateX(-110deg)', opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }).onfinish = () => geist.remove();
-      neu.animate([{ transform: 'scale(.97)', filter: 'brightness(.6)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 640, easing: 'cubic-bezier(.3,.8,.2,1)' });
+      neu.animate([{ transform: 'scale(.97)', filter: 'brightness(.6)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)' });
     } else {
       document.body.appendChild(geist);
       geist.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 560, fill: 'forwards' }).onfinish = () => geist.remove();
@@ -254,7 +254,7 @@
         { transform: 'perspective(900px) none', opacity: 1, boxShadow: '0 0 0 rgba(0,0,0,0)' },
         { transform: 'perspective(900px) translate3d(0,-10px,90px) rotateX(14deg) scale(1.12)', opacity: 1, boxShadow: '0 30px 60px rgba(0,0,0,.5)', offset: .32 },
         { transform: `perspective(900px) translate3d(${dx}px,${dy}px,0) rotateX(0deg) scale(${sx},${sy})`, opacity: 0, boxShadow: '0 0 0 rgba(0,0,0,0)' }
-      ], { duration: 720, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = () => karte.remove();
+      ], { duration: 720, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).onfinish = () => karte.remove();
     }
     if (!vonR || tempo() < 1) { k.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); return; }
     // Geist des alten Inhalts blendet aus

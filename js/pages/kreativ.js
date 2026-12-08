@@ -70,7 +70,7 @@
     S.aendern(d => { const x = d.kreativ.karten.find(y => y.id === id); x.stufe = n; x.geaendert = new Date().toISOString(); if (n === 'online' && !x.datum) x.datum = Z.heute(); if (n === 'arbeit' && !x.fortschritt) x.fortschritt = 10; if (n === 'fertig') x.fortschritt = 100; }, 'kreativ-still');
     AS.ton(n === 'online' ? 'erledigt' : 'klick'); neu();
     const neuEl = AS.$(`[data-kk="${id}"]`, st.main);
-    if (von && neuEl && tempo() === 1) { const nach = neuEl.getBoundingClientRect(); neuEl.animate([{ transform: `translate(${von.left - nach.left}px,${von.top - nach.top}px) scale(1.04)`, boxShadow: '0 20px 40px rgba(0,0,0,.35)' }, { transform: 'none', boxShadow: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
+    if (von && neuEl && tempo() === 1) { const nach = neuEl.getBoundingClientRect(); neuEl.animate([{ transform: `translate(${von.left - nach.left}px,${von.top - nach.top}px) scale(1.04)`, boxShadow: '0 20px 40px rgba(0,0,0,.35)' }, { transform: 'none', boxShadow: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   }
   function klick(e) {
     if (e.target.closest('a[href]')) return;

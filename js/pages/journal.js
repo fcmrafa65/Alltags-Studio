@@ -164,7 +164,7 @@
   function auswertungAnimieren() {
     if (tempo() < 1) return;
     const p = AS.$('#ln-schlaf .ln-p', st.main);
-    if (p) { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.animate([{ strokeDashoffset: l }, { strokeDashoffset: 0 }], { duration: 1200, easing: 'cubic-bezier(.4,0,.2,1)' }); }
+    if (p) { const l = p.getTotalLength(); p.style.strokeDasharray = l; p.animate([{ strokeDashoffset: l }, { strokeDashoffset: 0 }], { duration: 1200, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   }
 
   /* ---------- Bereich anpassen ---------- */
@@ -253,7 +253,7 @@
         } else {
           geist.style.transformOrigin = ''; geist.animate([{ opacity: 1 }, { opacity: 0, filter: 'brightness(.5)' }], { duration: 560, fill: 'forwards' }).onfinish = () => geist.remove();
           neuEl.style.transformOrigin = '0 50%';
-          neuEl.animate([{ transform: 'perspective(1800px) rotateY(-95deg)', opacity: 0, filter: 'brightness(.5)' }, { opacity: 1, offset: .15 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], { duration: 640, easing: 'cubic-bezier(.25,.8,.25,1)' }).onfinish = () => neuEl.style.transformOrigin = '';
+          neuEl.animate([{ transform: 'perspective(1800px) rotateY(-95deg)', opacity: 0, filter: 'brightness(.5)' }, { opacity: 1, offset: .15 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => neuEl.style.transformOrigin = '';
         }
       }
       return;
@@ -274,7 +274,7 @@
     if (s) {
       const n = +s.dataset.stm; setzen(x => x.stimmung = x.stimmung === n ? undefined : n); AS.ton('klick');
       AS.$$('.stm-b', st.main).forEach(b => { const an = +b.dataset.stm === eintrag().stimmung; b.classList.toggle('an', an); b.classList.toggle('leise', !!eintrag().stimmung && !an); });
-      if (eintrag().stimmung === n && tempo() === 1) s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1.12)' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      if (eintrag().stimmung === n && tempo() === 1) s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1.12)' }], { duration: 420, easing: 'cubic-bezier(.34,1.32,.64,1)' });
       return;
     }
     const sc = t.closest('[data-schlaf]');
@@ -287,7 +287,7 @@
       AS.ton('klick');
       if (b.typ === 'einzeln') AS.$$(`[data-bid="${bid}"]`, st.main).forEach(c => c.classList.toggle('an', c === o && eintrag()[bid] === wert));
       else o.classList.toggle('an');
-      if (o.classList.contains('an') && tempo() === 1) o.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      if (o.classList.contains('an') && tempo() === 1) o.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.34,1.32,.64,1)' });
       return;
     }
     const z = t.closest('[data-zahl]');

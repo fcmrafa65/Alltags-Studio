@@ -4,6 +4,12 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.29.1
+
+- Handy: Nox ist kleiner und rutscht zur Seite, sobald er über Text, Häkchen oder Knöpfen steht oder du scrollst.
+- Berufsschule: „Gesamtschnitt“ und „x Fächer · y Noten“ stehen sauber untereinander, nichts bricht mehr um.
+- Animationen: zwei einheitliche Kurven (gleiten, federn), weniger Überschwingen, Füllbalken wachsen per transform, kein `transition: all` mehr, gleiche kurze Rückmeldung beim Antippen.
+
 ## Neu in v0.29 (Feinschliff)
 
 - Ruhigere Flächen: neutrale, deckendere Glasflächen statt farbiger Verläufe, das Weihnachtsbild liegt gleichmäßig abgedunkelt hinter allem.

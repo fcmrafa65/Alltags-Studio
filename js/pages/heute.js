@@ -206,7 +206,7 @@
           { opacity: 0, transform: `translate3d(${seite * -40}px,60px,-420px) rotateX(28deg) rotateY(${seite * -18}deg)` },
           { opacity: 1, transform: 'translate3d(0,-6px,20px) rotateX(-3deg)', offset: .72 },
           { opacity: 1, transform: 'none' }
-        ], { duration: 900, delay: 120 + i * 85, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'backwards' });
+        ], { duration: 900, delay: 120 + i * 85, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       });
       setTimeout(() => raster.style.perspective = '', 1200 + ws.length * 85);
     };
@@ -234,7 +234,7 @@
   function ziehenAktivieren(raster) {
     const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
     let z = null;
-    const flip = fn => { const v = {}; AS.$$('.wg', raster).forEach(x => v[x.dataset.wid] = x.getBoundingClientRect()); fn(); if (tempo() < 1) return; AS.$$('.wg', raster).forEach(x => { if (z && x === z.el) return; const a = v[x.dataset.wid], n = x.getBoundingClientRect(); if (a && (Math.abs(a.left - n.left) + Math.abs(a.top - n.top) > 2 || Math.abs(a.width - n.width) > 2)) x.animate([{ transform: `translate(${a.left - n.left}px,${a.top - n.top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.8,.2,1)', composite: 'add' }); }); };
+    const flip = fn => { const v = {}; AS.$$('.wg', raster).forEach(x => v[x.dataset.wid] = x.getBoundingClientRect()); fn(); if (tempo() < 1) return; AS.$$('.wg', raster).forEach(x => { if (z && x === z.el) return; const a = v[x.dataset.wid], n = x.getBoundingClientRect(); if (a && (Math.abs(a.left - n.left) + Math.abs(a.top - n.top) > 2 || Math.abs(a.width - n.width) > 2)) x.animate([{ transform: `translate(${a.left - n.left}px,${a.top - n.top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)', composite: 'add' }); }); };
     const starten = (el, x, y, p, art) => {
       const r = el.getBoundingClientRect();
       z = { el, art, x, y, gx: x - r.left, gy: y - r.top, w0: r.width, h0: r.height };

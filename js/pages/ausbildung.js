@@ -6,7 +6,7 @@
   const FARBEN = ['#9B8CFF', '#3B8CFF', '#5FD39A', '#FF9B6A', '#4FD1E8', '#FFD36A', '#FF6FB0', '#9BE07A', '#FF6B6B', '#C08A5B'];
   const TAGE = [['mo', 'Mo'], ['di', 'Di'], ['mi', 'Mi'], ['do', 'Do'], ['fr', 'Fr']];
   const DATEI_KEY = 'alltags-studio-dateien', MAX_DATEI = 1.5 * 1024 * 1024;
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const st = { tab: 'amt', main: null, rad: 0, radZiel: 0, radLauf: null };
   const A = () => S.d.ausbildung;
@@ -175,7 +175,7 @@
     const naechster = bl.find(b => b.bis && b.bis >= h);
     const blHtml = bl.map((b, i) => { const vorbei = b.bis && b.bis < h, jetzt = b.von <= h && b.bis >= h; return `<button class="bw ${b === naechster ? 'an' : ''} ${vorbei ? 'vorbei' : ''}" data-block="${b.id}" style="--v:${i}"><i></i><div><b>${AS.esc(b.name)}</b><span class="mini">${fd(b.von)} bis ${fd(b.bis)}</span></div>${jetzt ? '<span class="bws jetzt">jetzt</span>' : b === naechster ? '<span class="bws">nächster</span>' : vorbei ? '<span class="bws">vorbei</span>' : ''}</button>`; }).join('');
     return `<div class="au-schule au-schule2">
-      <section class="glas wg-k s-ueber"><div class="ng-t"><div class="disp ng-z" data-schnitt="${ges != null ? ges.toFixed(2) : ''}">${ges != null ? f1(ges) : '–'}</div><span class="mini">Gesamtschnitt · ${a.faecher.length} Fächer · ${a.noten.length} Noten</span></div>
+      <section class="glas wg-k s-ueber"><div class="ng-t"><div class="disp ng-z ${ges == null ? 'leer' : ''}" data-schnitt="${ges != null ? ges.toFixed(2) : ''}">${ges != null ? f1(ges) : '–'}</div><span class="s-ue-l">Gesamtschnitt</span><span class="mini s-ue-m">${a.faecher.length} ${a.faecher.length === 1 ? 'Fach' : 'Fächer'} · ${a.noten.length} ${a.noten.length === 1 ? 'Note' : 'Noten'}</span></div>
         <div class="s-naechst"><span class="mini">Als Nächstes</span>${nt.map(terminZeile).join('') || '<p class="mini">Keine Termine. Leg eine Klassenarbeit oder Abgabe an.</p>'}</div>
         <div class="s-knoepfe"><button class="btn" data-a="fach-neu">${AS.i('plus')}Fach</button><button class="btn" data-a="note-neu">${AS.i('graduation-cap')}Note</button><button class="btn voll" data-a="termin-neu">${AS.i('calendar-plus')}Termin</button></div></section>
       <section class="glas wg-k s-faecher"><h3>${AS.i('books')}Deine Fächer<span class="mini">antippen für Noten, Termine und „Was brauche ich?“</span></h3>

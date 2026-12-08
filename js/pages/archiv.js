@@ -3,7 +3,7 @@
    endgültig löschen mit Rückfrage */
 (function () {
   const S = AS.store, Z = AS.zeit, TAGE = 90;
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)';
   const QUELLEN = {
     Aufgaben: { icon: 'check-square', farbe: '#3B8CFF', seite: 'aufgaben' },
     Termine: { icon: 'calendar-blank', farbe: '#4FD1E8', seite: 'kalender' },

@@ -6,7 +6,7 @@
   const S = AS.store, Z = AS.zeit;
   const E = () => S.d.einstellungen, N = () => S.d.nox;
   const tempo = () => E().wenigBewegung ? 0.01 : 1;
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)';
   const P = { sitzt: '07', steht: '01', winkt: '02', hoert: '03', denkt: '04', zeigtR: '05', daumen: '06', gaehnt: '08', zeigtL: '12', brett: '13', jubel: '14', ups: '15', staunt: '16', schlaeft: '17' };
   const LAUF = ['09', '10', '11', '10'];
   const SEITEN = { heute: ['heute', 'start', 'übersicht', 'startseite'], kalender: ['kalender', 'termine'], aufgaben: ['aufgaben', 'to-do', 'todo', 'todos'], journal: ['journal', 'tagebuch'], ausbildung: ['ausbildung', 'noten', 'berufsschule', 'schule'], pruefung: ['prüfung', 'pruefung', 'prüfungsvorbereitung', 'themen'], geld: ['geld', 'finanzen', 'sparziele', 'ausgaben'], vertraege: ['verträge', 'vertraege', 'abos', 'abo', 'vertrag'], urlaub: ['urlaub', 'reise', 'reisen', 'packliste', 'ausflug'], kreativ: ['kreativ', 'kreativ-studio', 'edits', 'aufkleber'], website: ['website', 'webseite', 'homepage', 'lernpfad'], essen: ['essen', 'einkaufsliste', 'einkauf', 'rezepte', 'wochenplan'], ideen: ['ideen', 'pinnwand'], projekte: ['projekte', 'projekt'], geburtstage: ['geburtstage', 'geburtstag'], geschenkideen: ['geschenkideen', 'geschenke', 'geschenk', 'budget'], archiv: ['archiv'], studio: ['studio', 'einstellungen'] };
@@ -63,7 +63,7 @@
     b.hidden = imPanel || (ohneText && !o.knoepfe);
     const kn = AS.$('.nox-kn', b); kn.innerHTML = (o.knoepfe || []).map((k, i) => `<button class="btn klein ${k.voll ? 'voll' : ''}" data-kn="${i}">${k.t}</button>`).join('');
     kn.onclick = e => { const k = e.target.closest('[data-kn]'); if (!k) return; e.stopPropagation(); AS.ton('klick'); const f = o.knoepfe[+k.dataset.kn]; blaseZu(); f.fn && f.fn(); };
-    if (tempo() === 1 && !b.hidden) b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    if (tempo() === 1 && !b.hidden) b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.32,.64,1)' });
     const woerter = text.split(' ');
     if (!ohneText) woerter.forEach((w, i) => setTimeout(() => { if (id === st.sprichtId) AS.$('p', b).textContent += (i ? ' ' : '') + w; }, tempo() === 1 ? i * 45 : 0));
     if (o.verlauf !== false) verlauf('nox', text);
@@ -145,7 +145,7 @@
       if (!z) return; const zz = z; z = null; st.el.classList.remove('gezogen');
       if (!zz.an) { panelUmschalten(); return; }
       if (zz.dx > 70) { st.x = zz.dx; S.aendern(d => d.nox.versteckt = true, 'still'); panelZu(); st.auftritt = true; laufen(360).then(() => { st.auftritt = false; st.x = 0; st.el.style.transform = ''; sichtbarkeit(); }); AS.hinweis('Nox macht Pause. Tipp unten rechts, um ihn zurückzuholen.'); }
-      else { st.el.animate([{ transform: st.el.style.transform }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' }); st.el.style.transform = ''; }
+      else { st.el.animate([{ transform: st.el.style.transform }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.32,.64,1)' }); st.el.style.transform = ''; }
     };
     k.addEventListener('pointerup', los); k.addEventListener('pointercancel', los);
   }
@@ -338,7 +338,7 @@
     st.el.style.transform = ''; st.x = 0; sichtbarkeit(); pose('sitzt');
     const fertig = () => { bu.remove(); };
     if (tempo() === 1) { bu.classList.add('zu'); bu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in' }).onfinish = fertig; } else fertig();
-    if (tempo() === 1) st.el.animate([{ transform: 'translate(-30vw,-24vh) scale(2.1)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.3,.8,.2,1)' });
+    if (tempo() === 1) st.el.animate([{ transform: 'translate(-30vw,-24vh) scale(2.1)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   async function briefing(art) {
     if (!st.el || !E().figur.an || st.buehne) return;
@@ -356,7 +356,7 @@
     const bewegt = tempo() === 1;
     /* 1. Licht geht an, Nox läuft gemütlich herein */
     if (bewegt) {
-      AS.$('.nb-licht', bu).animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+      AS.$('.nb-licht', bu).animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1400, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
       await warte(350);
       const lauf = figur.animate([{ transform: 'translateX(-46vw)' }, { transform: 'translateX(-6vw)', offset: .85 }, { transform: 'none' }], { duration: 2300, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'both' });
       img.animate([{ translate: '0 0' }, { translate: '0 -2.2%' }, { translate: '0 0' }], { duration: 340, iterations: 6, easing: 'ease-in-out' });
@@ -374,7 +374,7 @@
       AS.$('h2', kopf).innerHTML = gruss.titel.split(' ').map((w, i) => `<span style="--i:${i}">${AS.esc(w)}</span>`).join(' ');
       kopf.classList.add('da');
       if (bewegt) {
-        AS.$$('h2 span', kopf).forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(.5em) rotateX(-70deg)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 760, delay: 180 + i * 150, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' }));
+        AS.$$('h2 span', kopf).forEach((w, i) => w.animate([{ opacity: 0, transform: 'translateY(.5em) rotateX(-70deg)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 760, delay: 180 + i * 150, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }));
         AS.$('small', kopf).animate([{ opacity: 0, letterSpacing: '.3em' }, { opacity: 1, letterSpacing: '0' }], { duration: 900, delay: 100, easing: 'ease-out', fill: 'both' });
       }
       await sagen(gruss.text, { verlauf: false, bleibt: true });
@@ -387,8 +387,8 @@
       k.innerHTML = `<span class="nk-ic" style="--c:${f}">${AS.i(ic)}</span><span class="nb-t"><b>${AS.esc(pt.titel)}</b>${pt.info ? `<span>${AS.esc(pt.info)}</span>` : ''}<em>${AS.esc(pt.text)}</em></span>`;
       liste.appendChild(k);
       if (bewegt) {
-        k.animate([{ opacity: 0, transform: 'perspective(900px) translate3d(80px,10px,-220px) rotateY(-40deg)' }, { opacity: 1, transform: 'perspective(900px) translate3d(-6px,0,0) rotateY(4deg)', offset: .65 }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.9,.3,1)' });
-        AS.$('.nk-ic', k).animate([{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.15) rotate(6deg)', offset: .7 }, { transform: 'none' }], { duration: 700, delay: 260, easing: 'cubic-bezier(.3,1.4,.4,1)', fill: 'backwards' });
+        k.animate([{ opacity: 0, transform: 'perspective(900px) translate3d(80px,10px,-220px) rotateY(-40deg)' }, { opacity: 1, transform: 'perspective(900px) translate3d(-6px,0,0) rotateY(4deg)', offset: .65 }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' });
+        AS.$('.nk-ic', k).animate([{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.15) rotate(6deg)', offset: .7 }, { transform: 'none' }], { duration: 700, delay: 260, easing: 'cubic-bezier(.34,1.32,.64,1)', fill: 'backwards' });
       }
       AS.$$('.nb-k', liste).forEach(x => x.classList.toggle('aktiv', x === k));
       bild(pt.typ === 'persoenlich' ? P.daumen : pt.typ === 'geburtstag' ? P.staunt : pt.typ === 'leer' ? P.steht : i % 2 ? P.zeigtR : P.brett);
@@ -428,8 +428,8 @@
     if (tempo() === 1 && cs.length > 1) { // Fächer: Karten liegen erst als Stapel und werden dann ausgeteilt
       const top0 = cs[0].getBoundingClientRect().top;
       cs.forEach((c, i) => { const dy = top0 - c.getBoundingClientRect().top, rot = (i - (cs.length - 1) / 2) * 6;
-        c.animate([{ opacity: 0, transform: `perspective(800px) translate3d(0,${dy + 40}px,-220px) rotateX(-45deg)` }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 16}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .3 }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 10}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .48 }, { opacity: 1, transform: 'perspective(800px) translate3d(0,-4px,8px)', offset: .85 }, { opacity: 1, transform: 'none' }], { duration: 1050 + i * 130, easing: 'cubic-bezier(.25,.8,.25,1)' }); });
-    } else if (tempo() === 1) AS.$$('.nk', box).forEach((c, i) => c.animate([{ opacity: 0, transform: 'perspective(700px) translateY(40px) translateZ(-140px) rotateX(-65deg)' }, { opacity: 1, transform: 'perspective(700px) translateY(-6px) translateZ(10px) rotateX(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 110, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
+        c.animate([{ opacity: 0, transform: `perspective(800px) translate3d(0,${dy + 40}px,-220px) rotateX(-45deg)` }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 16}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .3 }, { opacity: 1, transform: `perspective(800px) translate3d(${(i % 2 ? 1 : -1) * 10}px,${dy}px,${i * 6}px) rotate(${rot}deg)`, offset: .48 }, { opacity: 1, transform: 'perspective(800px) translate3d(0,-4px,8px)', offset: .85 }, { opacity: 1, transform: 'none' }], { duration: 1050 + i * 130, easing: 'cubic-bezier(.22,1,.36,1)' }); });
+    } else if (tempo() === 1) AS.$$('.nk', box).forEach((c, i) => c.animate([{ opacity: 0, transform: 'perspective(700px) translateY(40px) translateZ(-140px) rotateX(-65deg)' }, { opacity: 1, transform: 'perspective(700px) translateY(-6px) translateZ(10px) rotateX(6deg)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 640, delay: 140 + i * 110, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
     if (!ziel) posieren('zeigtL');
     if (text) sagen(text, { bleibt: true });
     box.onclick = kartenKlick;

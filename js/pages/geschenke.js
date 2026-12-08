@@ -6,7 +6,7 @@
    Die Ideen einer Geburtstags-Person sind dieselben wie im Geburtstags-Fenster. */
 (function () {
   const S = AS.store, Z = AS.zeit;
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const D = () => S.d.geschenke;
   const st = { main: null, person: null };
@@ -132,7 +132,7 @@
     AS.ton(n === 'idee' ? 'klick' : 'erledigt'); neu();
     const nach = budgetVon(a, pid) - ausgegeben(a, pid);
     if (budgetVon(a, pid) > 0 && nach !== vorher) AS.hinweis(nach < vorher ? `${euro(vorher - nach)} vom Budget abgezogen` : `${euro(nach - vorher)} wieder frei`);
-    const k = AS.$(`[data-idee="${id}"] .gs-st`, st.main); if (k && tempo() === 1) k.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    const k = AS.$(`[data-idee="${id}"] .gs-st`, st.main); if (k && tempo() === 1) k.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.34,1.32,.64,1)' });
   }
   async function bildWaehlen(id) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';

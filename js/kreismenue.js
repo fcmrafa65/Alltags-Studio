@@ -21,7 +21,7 @@
     document.body.appendChild(el);
     const km = el.firstElementChild, mitteText = km.querySelector('.km-text'), knoepfe = [...km.querySelectorAll('.km-it')];
     if (!ruhig()) {
-      km.querySelector('.km-mitte').animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      km.querySelector('.km-mitte').animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.34,1.32,.64,1)' });
       knoepfe.forEach((b, i) => b.animate([{ transform: 'translate(-50%,-50%) translate(0,0) scale(.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) translate(var(--x),var(--y)) scale(1)', opacity: 1 }], { duration: 420, delay: i * 28, easing: 'cubic-bezier(.25,1.45,.45,1)', fill: 'backwards' }));
     }
     let wahl = -1;

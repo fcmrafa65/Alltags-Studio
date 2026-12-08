@@ -5,7 +5,7 @@
   const S = AS.store, Z = AS.zeit;
   const FARBEN = ['#3B8CFF', '#9B8CFF', '#5FD39A', '#FF6FB0', '#FFD36A', '#FF9B6A', '#4FD1E8', '#FF6B6B'];
   const DATEI_KEY = 'alltags-studio-dateien';
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const I = () => S.d.ideen;
   const aendern = (fn, b = 'ideen-still') => S.aendern(d => fn(d.ideen), b);
@@ -157,7 +157,7 @@
       document.body.classList.remove('zieht-gerade'); klickSperre = true; setTimeout(() => klickSperre = false, 0);
       const x = Math.max(0, Math.min(zz.maxX, zz.lx2)), y = Math.max(0, zz.ly2), r = Math.round((Math.random() - .5) * 10), bz = Date.now();
       zz.p.classList.remove('hebt'); zz.p.style.left = x + 'px'; zz.p.style.top = y + 'px'; zz.p.style.setProperty('--neig', '0deg'); zz.p.style.setProperty('--br', r + 'deg');
-      if (tempo() === 1) zz.p.animate([{ transform: 'rotate(var(--br)) scale(1.06)' }, { transform: 'rotate(var(--br)) scale(.97)', offset: .55 }, { transform: 'rotate(var(--br)) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      if (tempo() === 1) zz.p.animate([{ transform: 'rotate(var(--br)) scale(1.06)' }, { transform: 'rotate(var(--br)) scale(.97)', offset: .55 }, { transform: 'rotate(var(--br)) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.34,1.32,.64,1)' });
       const id = zz.p.dataset.brett, fw = zz.fl.getBoundingClientRect().width;
       aendern(i => { const k = i.karten.find(q => q.id === id); if (k) { k.bx = +(x / fw).toFixed(4); k.by = Math.round(y); k.br = r; k.bz = bz; } });
       const fl = zz.fl; fl.style.height = Math.max(parseFloat(fl.style.height), y + 380) + 'px';

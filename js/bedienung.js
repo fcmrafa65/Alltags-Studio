@@ -153,8 +153,12 @@
 (function () {
   const EIGENE = el => el.classList.contains('hg') || el.id === 'nox' || el.id === 'nox-panel' || el.id === 'nox-mini' || el.id === 'sync-pille' || el.classList.contains('toast') || el.classList.contains('figur-gast') || el.tagName === 'SCRIPT';
   const ueberlappt = (a, b, rand = 16) => a.left < b.right + rand && a.right > b.left - rand && a.top < b.bottom + rand && a.bottom > b.top - rand;
-  let fokusEl = null, plan = 0;
-  function noxRect() { const n = document.getElementById('nox'); if (!n || n.hidden || getComputedStyle(n).display === 'none') return null; const k = n.querySelector('.nox-koerper') || n; return k.getBoundingClientRect(); }
+  let fokusEl = null, plan = 0, scrollZeit = 0, zurueck = 0;
+  let ruheRect = null, ruheZeit = 0;
+  // Gemessen wird immer Nox' Ruheplatz, nicht die weggerutschte Stellung, sonst pendelt er hin und her
+  function noxRect() { const n = document.getElementById('nox'); if (!n || n.hidden || getComputedStyle(n).display === 'none') return null; const k = n.querySelector('.nox-koerper') || n;
+    if (!n.classList.contains('weicht') && Date.now() - ruheZeit > 650) { const r = k.getBoundingClientRect(); if (r.width) ruheRect = r; }
+    return ruheRect || k.getBoundingClientRect(); }
   function sichtbar(el) { const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : false; }
   function pruefen() {
     plan = 0;
@@ -177,14 +181,23 @@
         }
         // 3. Eingabefeld oder Auswahl mit Fokus, das unter Nox liegt
         if (!weichen && fokusEl && document.contains(fokusEl)) { const r = fokusEl.getBoundingClientRect(); if (ueberlappt(r, nr, 40)) weichen = true; }
+        // 4. Handy: beim Scrollen kurz zur Seite, und nicht über Knöpfen, Häkchen oder Überschriften stehen bleiben
+        if (!weichen && innerWidth <= 760) {
+          if (Date.now() - scrollZeit < 700) weichen = true;
+          else for (const [fx, fy] of [[.3, .35], [.55, .3], [.3, .7], [.7, .65]]) {
+            const el = document.elementsFromPoint(nr.left + nr.width * fx, nr.top + nr.height * fy).find(x => x.closest('#haupt')); // Nox selbst überspringen
+            if (el && (el.closest('button, a, input, label, select, textarea, .cb, [data-aid], [data-gw-id]') || [...el.childNodes].some(k => k.nodeType === 3 && k.textContent.trim()))) { weichen = true; break; }
+          }
+        }
       }
     }
-    if (n.classList.contains('weicht') !== weichen) n.classList.toggle('weicht', weichen);
+    if (n.classList.contains('weicht') !== weichen) { n.classList.toggle('weicht', weichen); ruheZeit = Date.now(); }
   }
   const bald = () => { if (!plan) plan = requestAnimationFrame(pruefen); };
   new MutationObserver(bald).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] });
   document.addEventListener('focusin', e => { const t = e.target; if (t.closest && !t.closest('#nox, #nox-panel') && t.matches('input, select, textarea, [contenteditable="true"]')) { fokusEl = t; bald(); } });
   document.addEventListener('focusout', () => { fokusEl = null; setTimeout(bald, 120); });
-  addEventListener('resize', bald); addEventListener('scroll', bald, true);
-  AS.noxAusweichen = pruefen;
+  addEventListener('resize', bald);
+  addEventListener('scroll', () => { scrollZeit = Date.now(); bald(); clearTimeout(zurueck); zurueck = setTimeout(bald, 760); }, true);
+  AS.noxAusweichen = pruefen; setTimeout(bald, 900); setInterval(() => { if (innerWidth <= 760 && !document.hidden) bald(); }, 1500);
 })();

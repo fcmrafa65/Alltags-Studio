@@ -74,7 +74,7 @@
     e.stopPropagation();
     const z = b.closest('[data-tr]'), tag = z.dataset.trtag, id = b.dataset.trplus, g = S.d.getraenke.find(x => x.id === id);
     speichern(tag, id, wert(tag, id) + info(g).portion, 'plus');
-    if (!document.body.classList.contains('wenig-bewegung')) { b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.5,.5,1)' }); const tropfen = document.createElement('i'); tropfen.className = 'tr-tropfen'; tropfen.style.left = z.querySelector('[data-trrg]').style.getPropertyValue('--p'); z.querySelector('.tr-rg').appendChild(tropfen); setTimeout(() => tropfen.remove(), 700); }
+    if (!document.body.classList.contains('wenig-bewegung')) { b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.34,1.32,.64,1)' }); const tropfen = document.createElement('i'); tropfen.className = 'tr-tropfen'; tropfen.style.left = z.querySelector('[data-trrg]').style.getPropertyValue('--p'); z.querySelector('.tr-rg').appendChild(tropfen); setTimeout(() => tropfen.remove(), 700); }
   }, true);
 
   AS.getraenkeInfo = info;

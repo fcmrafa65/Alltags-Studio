@@ -4,7 +4,7 @@
    Teil 2: Figur und Stimme (OpenAI), Bibliotheken, Benachrichtigungen, Bedienung, Konto und Sync. */
 (function () {
   const S = AS.store, Z = AS.zeit;
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const A = () => S.d.aussehen;
   const st = { main: null, bereich: null, geraet: null, hgSeite: 'heute' };
@@ -108,7 +108,7 @@
     const r = knopf.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     if (document.startViewTransition && tempo() === 1) {
       const vt = document.startViewTransition(anwenden);
-      vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] }, { duration: 750, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
+      vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] }, { duration: 750, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
     } else anwenden();
   }
 
@@ -145,7 +145,7 @@
     v.innerHTML = hgVorschau(id === '_standard' ? 'heute' : id);
     AS.$$('[data-hgs]', st.main).forEach(k => { const sid = k.dataset.hgs, c = sid === '_standard' ? A().hg.standard : AS.hgFuer(sid), eigen = sid !== '_standard' && A().hg.seiten[sid] && A().hg.seiten[sid].typ !== 'standard'; AS.$('.hgk-b', k).style.background = hgCss(c); AS.$('.hgk-b', k).innerHTML = eigen ? '<i></i>' : ''; });
     AS.hintergrund(AS.aktiveSeite || 'studio');
-    if (foto && tempo() === 1) { const b = AS.$('.hgv-bild', v); b.animate([{ filter: 'blur(26px) brightness(1.4)', transform: 'scale(1.12)' }, { filter: 'blur(0px)', transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+    if (foto && tempo() === 1) { const b = AS.$('.hgv-bild', v); b.animate([{ filter: 'blur(26px) brightness(1.4)', transform: 'scale(1.12)' }, { filter: 'blur(0px)', transform: 'none' }], { duration: 1100, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   }
   function hgSetzen(fn, foto) { speichern(d => { const h = d.aussehen.hg; if (st.hgSeite === '_standard') fn(h.standard, h, true); else { h.seiten[st.hgSeite] = h.seiten[st.hgSeite] || { typ: 'standard' }; fn(h.seiten[st.hgSeite], h, false); } }); hgAktualisieren(foto); }
 
@@ -417,7 +417,7 @@
   function banner(text) {
     const b = AS.$('#mt-banner', st.main); if (!b) return; if (text) AS.$('#mt-text', b).textContent = text;
     if (tempo() < 1) { b.style.opacity = 1; return; }
-    b.animate([{ transform: 'translateY(-130%) scale(.92)', opacity: 0 }, { transform: 'translateY(6%) scale(1.01)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
+    b.animate([{ transform: 'translateY(-130%) scale(.92)', opacity: 0 }, { transform: 'translateY(6%) scale(1.01)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
   }
   async function mitteilungenAn() {
     if (!('Notification' in window)) { AS.hinweis('Dieser Browser kann keine Mitteilungen. Auf dem iPhone geht es, wenn die App zum Home-Bildschirm hinzugefügt ist.'); return false; }
@@ -443,7 +443,7 @@
   function wischDemo() {
     const h = AS.$('#ws-handy', st.main); if (!h || tempo() < 1) return; const band = AS.$('.ws-band', h), f = AS.$('.ws-finger', h);
     const schritte = [0, -25, -50, -25, 0];
-    let i = 0; const weiter = () => { if (++i >= schritte.length) return; f.animate([{ transform: 'translateX(40px)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateX(-40px)', opacity: 0 }], { duration: 520, easing: 'ease-in-out' }); band.animate([{ transform: `translateX(${schritte[i - 1]}%)` }, { transform: `translateX(${schritte[i]}%)` }], { duration: 520, delay: 120, easing: 'cubic-bezier(.3,.8,.2,1)', fill: 'forwards' }); setTimeout(weiter, 820); };
+    let i = 0; const weiter = () => { if (++i >= schritte.length) return; f.animate([{ transform: 'translateX(40px)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateX(-40px)', opacity: 0 }], { duration: 520, easing: 'ease-in-out' }); band.animate([{ transform: `translateX(${schritte[i - 1]}%)` }, { transform: `translateX(${schritte[i]}%)` }], { duration: 520, delay: 120, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }); setTimeout(weiter, 820); };
     weiter();
   }
 
@@ -711,7 +711,7 @@
         .catch(x => { AS.ton('fehler'); AS.hinweis(x === 'gross' ? 'Die Schrift ist größer als 1,5 MB. Nimm am besten die WOFF2-Datei.' : x === 'voll' ? 'Der Speicher im Gerät ist voll.' : 'Die Datei konnte ich nicht lesen.'); });
     }
     if (t.id === 'bib-icon' && t.files.length) {
-      [...t.files].forEach((datei, i) => AS.dateiSpeichern(datei, 2e5).then(id => { const x = { id: S.id(), name: datei.name.replace(/\.(svg|png)$/i, ''), datei: id }; speichern(d => d.bibliothek.icons.push(x)); const raster = AS.$('#bi-eigen', st.main), neuEl = document.createElement('div'); neuEl.className = 'bi'; neuEl.dataset.biEigen = x.id; neuEl.innerHTML = `<img src="${AS.dateiBild(id)}" alt=""><span>${AS.esc(x.name)}</span><button class="bi-x" data-bi-weg="${x.id}" title="Entfernen">${AS.i('x')}</button>`; raster.insertBefore(neuEl, AS.$('.bi-neu', raster)); if (tempo() === 1) neuEl.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: i * 90, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' }); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'gross' ? `„${datei.name}“ ist zu groß (bis 200 KB).` : 'Das Symbol konnte ich nicht speichern.'); }));
+      [...t.files].forEach((datei, i) => AS.dateiSpeichern(datei, 2e5).then(id => { const x = { id: S.id(), name: datei.name.replace(/\.(svg|png)$/i, ''), datei: id }; speichern(d => d.bibliothek.icons.push(x)); const raster = AS.$('#bi-eigen', st.main), neuEl = document.createElement('div'); neuEl.className = 'bi'; neuEl.dataset.biEigen = x.id; neuEl.innerHTML = `<img src="${AS.dateiBild(id)}" alt=""><span>${AS.esc(x.name)}</span><button class="bi-x" data-bi-weg="${x.id}" title="Entfernen">${AS.i('x')}</button>`; raster.insertBefore(neuEl, AS.$('.bi-neu', raster)); if (tempo() === 1) neuEl.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: i * 90, easing: 'cubic-bezier(.34,1.32,.64,1)', fill: 'backwards' }); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'gross' ? `„${datei.name}“ ist zu groß (bis 200 KB).` : 'Das Symbol konnte ich nicht speichern.'); }));
     }
     if (t.dataset.aktion === 'import' && t.files[0]) t.files[0].text().then(x => { try { S.importieren(x); AS.ton('erledigt'); AS.hinweis('Sicherung eingespielt'); } catch (err) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht.'); } });
     if (t.id === 'hg-datei' && t.files[0]) AS.bildSpeichernGross(t.files[0]).then(id => { hgSetzen(c => { c.typ = 'foto'; c.bild = id; if (c.blur == null) c.blur = 0; if (c.dunkel == null) c.dunkel = 45; }, true); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'voll' ? 'Der Speicher im Gerät ist voll. Mit der Cloud wird das mehr.' : 'Das Bild konnte ich nicht lesen.'); });

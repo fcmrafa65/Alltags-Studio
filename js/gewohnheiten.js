@@ -46,7 +46,7 @@
       const jetzt = umschalten(z.dataset.gwId); AS.ton(jetzt ? 'erledigt' : 'klick');
       const g = G().liste.find(x => x.id === z.dataset.gwId), s = g ? serie(g) : 0;
       if (jetzt && s >= 3 && [3, 7, 14, 21, 30, 50, 100].includes(s)) AS.hinweis(`${s} Tage am Stück: ${AS.esc(g.name)}`);
-      setTimeout(() => { const n = document.querySelector(`[data-gw-id="${z.dataset.gwId}"]`); if (n && jetzt && tempo() === 1) n.querySelector('.gw-ic').animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' }); }, 30);
+      setTimeout(() => { const n = document.querySelector(`[data-gw-id="${z.dataset.gwId}"]`); if (n && jetzt && tempo() === 1) n.querySelector('.gw-ic').animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.32,.64,1)' }); }, 30);
       return;
     }
     if (e.target.closest('[data-gw="verwalten"]')) verwalten();

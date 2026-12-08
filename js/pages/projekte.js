@@ -10,7 +10,7 @@
     { id: 'pause', name: 'Pausiert', icon: 'pause-circle' },
     { id: 'fertig', name: 'Fertig', icon: 'flag-checkered' }
   ];
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const UMFANG = 2 * Math.PI * 22;
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const P = () => S.d.projekte;
@@ -77,7 +77,7 @@
     const v = AS.$('.pr-v', r), z = AS.$('.pr-z', r);
     r.dataset.p = bis; r.classList.toggle('voll', bis === 100);
     if (tempo() < 1) { v.style.strokeDashoffset = UMFANG * (1 - bis / 100); z.textContent = bis; return; }
-    v.animate([{ strokeDashoffset: UMFANG * (1 - von / 100) }, { strokeDashoffset: UMFANG * (1 - bis / 100) }], { duration: dauer, easing: 'cubic-bezier(.25,.8,.25,1)', fill: 'forwards' });
+    v.animate([{ strokeDashoffset: UMFANG * (1 - von / 100) }, { strokeDashoffset: UMFANG * (1 - bis / 100) }], { duration: dauer, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
     const t0 = performance.now();
     const schritt = t => { const f = Math.min(1, (t - t0) / dauer), e = 1 - Math.pow(1 - f, 3); z.textContent = Math.round(von + (bis - von) * e); if (f < 1) requestAnimationFrame(schritt); };
     requestAnimationFrame(schritt);
@@ -250,7 +250,7 @@
           const ziel = AS.$(`#pd-i [data-idee="${kid}"]`, el); AS.ton('erledigt');
           if (!ziel || tempo() < 1) return;
           const b = ziel.getBoundingClientRect();
-          ziel.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.08) rotate(-4deg)`, boxShadow: '0 18px 40px rgba(0,0,0,.45)' }, { transform: `translate(${(a.left - b.left) / 2}px,${(a.top - b.top) / 2 - 30}px) scale(1.12) rotate(3deg)`, offset: .5 }, { transform: 'none', boxShadow: '0 0 0 transparent' }], { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)' });
+          ziel.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.08) rotate(-4deg)`, boxShadow: '0 18px 40px rgba(0,0,0,.45)' }, { transform: `translate(${(a.left - b.left) / 2}px,${(a.top - b.top) / 2 - 30}px) scale(1.12) rotate(3deg)`, offset: .5 }, { transform: 'none', boxShadow: '0 0 0 transparent' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' });
         }
         AS.$('#pd-ok', el).onclick = () => {
           p.titel = AS.$('#pd-titel', el).value.trim() || p.titel || 'Projekt'; p.deadline = AS.$('#pd-dl', el).value; p.notiz = AS.$('#pd-notiz', el).value.trim();

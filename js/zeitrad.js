@@ -73,7 +73,7 @@
     const r = inp.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, handy = innerWidth < 600;
     if (handy) pop.classList.add('blatt');
     else { let top = r.bottom + 8; if (top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - 8); pop.style.left = Math.max(10, Math.min(innerWidth - pw - 10, r.left + r.width / 2 - pw / 2)) + 'px'; pop.style.top = top + 'px'; }
-    if (!ruhig()) pop.animate([{ opacity: 0, transform: (handy ? 'translateY(40px)' : 'perspective(800px) rotateX(-18deg) translateY(-8px)') }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
+    if (!ruhig()) pop.animate([{ opacity: 0, transform: (handy ? 'translateY(40px)' : 'perspective(800px) rotateX(-18deg) translateY(-8px)') }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.34,1.32,.64,1)' });
     const fertig = (wert) => { inp.value = wert; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); schliessen(); AS.ton && AS.ton('klick'); };
     pop.addEventListener('click', e => {
       const s = e.target.closest('[data-zr]'); if (s) { const [h, m] = s.dataset.zr.split(':').map(Number); wh.setzen(h); wm.setzen(m); anzeigen(); return; }

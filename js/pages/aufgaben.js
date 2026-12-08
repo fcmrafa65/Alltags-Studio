@@ -4,7 +4,7 @@
 (function () {
   const S = AS.store, Z = AS.zeit;
   const SPALTEN = [['heute', 'Heute', 'sun'], ['woche', 'Diese Woche', 'calendar-blank'], ['spaeter', 'Später', 'clock']];
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   let main = null, ersterBesuch = true, filter = 'alle';
   const katVon = a => a.kat && S.d.kategorien.find(k => k.id === a.kat);

@@ -64,7 +64,7 @@
   /* Ältere Browser: neue Seite weich nach vorn, ohne Klon */
   AS.seitenWechsel = function (main) {
     if (ruhig() || !main.firstElementChild) return null;
-    return () => main.animate([{ transform: 'translate3d(0,22px,0) scale(.985)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return () => main.animate([{ transform: 'translate3d(0,22px,0) scale(.985)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
   };
 
   /* Überschriften schärfen sich beim Scrollen */

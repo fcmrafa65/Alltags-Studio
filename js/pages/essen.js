@@ -7,7 +7,7 @@
   const ICONS = ['fork-knife', 'pizza', 'hamburger', 'bowl-food', 'fish', 'egg', 'cooking-pot', 'coffee', 'cookie', 'orange', 'pepper', 'cake'];
   const FARBEN = ['#FF9B6A', '#5FD39A', '#FFD36A', '#3B8CFF', '#FF6FB0', '#9B8CFF', '#4FD1E8', '#C08A5B'];
   const SCHLUESSEL = { obst: /tomate|paprika|banane|apfel|äpfel|salat|zwiebel|gurke|kartoffel|karotte|möhre|zitrone|knoblauch|avocado|beere|traube|pilz|champignon|brokkoli|zucchini|mais|orange|mango/, kuehl: /milch|käse|kaese|joghurt|butter|hähnchen|haehnchen|wurst|salami|schinken|sahne|eier|\bei\b|quark|hack|fleisch|lachs|mozzarella|frischkäse|tofu/, vorrat: /nudel|pasta|spaghetti|reis|mehl|zucker|tortilla|wrap|soße|sosse|sauce|öl|essig|dose|bohnen|linsen|müsli|haferflocken|gewürz|salz|pfeffer|teig|honig|marmelade|nutella|chips|kaffee|tee/, tk: /tk|tiefkühl|pommes|eis\b|pizza/, getraenke: /wasser|spezi|cola|saft|limo|energy|bier/, brot: /brot|brötchen|broetchen|toast|baguette|croissant|brezel/, haushalt: /spülmittel|spuelmittel|müllbeutel|klopapier|toilettenpapier|küchenrolle|waschmittel|schwamm|alufolie/, pflege: /zahnpasta|zahnbürste|duschgel|shampoo|deo|seife|creme|rasier/ };
-  const WEICH = 'cubic-bezier(.3,.8,.2,1)', FEDER = 'cubic-bezier(.2,.9,.25,1.12)';
+  const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   const E = () => S.d.essen;
   const aendern = (fn, b = 'essen-still') => S.aendern(d => fn(d.essen), b);
@@ -320,7 +320,7 @@
         const p = d => { port = Math.max(1, port + d); AS.$('#r-p', el).textContent = port; AS.$('#r-zt', el).innerHTML = zutatenHtml(); AS.ton('klick'); };
         AS.$('#r-m', el).onclick = () => p(-1); AS.$('#r-pl', el).onclick = () => p(1);
         AS.$('#r-zt', el).onclick = e => { const b = e.target.closest('[data-da]'); if (!b) return; const i = +b.dataset.da; aendern(e2 => { const z = e2.rezepte.find(x => x.id === id).zutaten[i]; z.da = !z.da; }); r.zutaten[i].da = rezept(id).zutaten[i].da; AS.$('#r-zt', el).innerHTML = zutatenHtml(); AS.ton('klick'); };
-        AS.$('#r-fav', el).onclick = e => { aendern(e2 => { const x = e2.rezepte.find(y => y.id === id); x.fav = !x.fav; }); r.fav = rezept(id).fav; e.currentTarget.classList.toggle('herz-an', r.fav); if (r.fav && tempo() === 1) e.currentTarget.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.3,1.6,.5,1)' }); AS.ton(r.fav ? 'erledigt' : 'klick'); render('still'); };
+        AS.$('#r-fav', el).onclick = e => { aendern(e2 => { const x = e2.rezepte.find(y => y.id === id); x.fav = !x.fav; }); r.fav = rezept(id).fav; e.currentTarget.classList.toggle('herz-an', r.fav); if (r.fav && tempo() === 1) e.currentTarget.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.34,1.32,.64,1)' }); AS.ton(r.fav ? 'erledigt' : 'klick'); render('still'); };
         AS.$('#r-edit', el).onclick = () => { zu(); rezeptBearbeiten(id); };
         AS.$('#r-liste', el).onclick = e => { let n = 0; aendern(e2 => (r.zutaten || []).filter(z => !z.da && z.name).forEach(z => { hinzufuegen(e2, z.name, z.menge ? z.menge * port / (r.portionen || 2) : null, z.einheit, 'manuell', null); n++; })); AS.ton(n ? 'erledigt' : 'klick'); zu(); if (n) fliegen(quelle || AS.$('#idg', st.main), n); };
         AS.$('#r-plan', el).onclick = () => { zu(); einplanen(Z.heute(), 'abend', { rezept: id }); };
