@@ -4,6 +4,14 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.29 (Feinschliff)
+
+- Ruhigere Flächen: neutrale, deckendere Glasflächen statt farbiger Verläufe, das Weihnachtsbild liegt gleichmäßig abgedunkelt hinter allem.
+- Titel in normaler Schreibung statt Großbuchstaben, Schrift höchstens halbfett, Zahlen überall mit gleich breiten Ziffern.
+- Alle Abstände auf ein 4-Pixel-Raster gebracht, Navigation dichter (36-Pixel-Zeilen).
+- Zähler als ruhige Zahlen statt leuchtender Kreise, kein Leuchten und keine Verläufe mehr auf Karten und Tasten.
+- Bewusst geblieben: bunte Glas-Icons in der Navigation und alle Animationen.
+
 ## Neu in v0.28
 
 - **Sportseite entfernt**, samt FCM- und Vereinsspielen im Kalender und dem Spiel-Widget auf „Heute“.
