@@ -10,7 +10,7 @@
   const st = { main: null, bereich: null, geraet: null, hgSeite: 'heute' };
   const BEREICHE = [
     { gruppe: 'Gestaltung', liste: [['aussehen', 'Aussehen', 'palette', 'Looks, Farbe, Glas, Schrift'], ['hintergruende', 'Hintergründe', 'image', 'Pro Seite, eigene Fotos'], ['widgets', 'Widgets', 'squares-four', 'PC, Tablet und Handy getrennt'], ['seiten', 'Seiten', 'list', 'Reihenfolge, ein- und ausblenden'], ['bibliotheken', 'Bibliotheken', 'books', 'Schriften und Symbole']] },
-    { gruppe: 'Figur', liste: [['figur', 'Nox und Stimme', 'user-sound', 'Assistent, Posen, OpenAI-Stimme']] },
+    { gruppe: 'Nox', liste: [['figur', 'Nox und Stimme', 'user-sound', 'Assistent, Kern, Stimme']] },
     { gruppe: 'Allgemein', liste: [['profil', 'Profil', 'user', 'Name und Begrüßung'], ['mitteilungen', 'Benachrichtigungen', 'bell', 'Termine, Aufgaben, Geburtstage'], ['bedienung', 'Bedienung', 'hand-pointing', 'Tastenkürzel, Wischen'], ['toene', 'Töne und Bewegung', 'speaker-high', 'Klicks, weniger Bewegung'], ['kategorien', 'Kategorien', 'tag', 'Farben und Symbole'], ['claude', 'Gehirn von Nox', 'sparkle', 'Claude oder OpenAI, Budget'], ['konto', 'Konto und Sync', 'cloud', 'Alle Geräte, Speicher'], ['daten', 'Daten', 'download-simple', 'Sichern, einspielen, zurücksetzen']] }
   ];
   const ALLE = BEREICHE.flatMap(g => g.liste);
@@ -266,12 +266,16 @@
   /* ---------- Figur und Stimme ---------- */
   const E = () => S.d.einstellungen;
   function welle() { return `<div class="fb-welle" id="fb-welle">${Array.from({ length: 18 }, () => '<i></i>').join('')}</div>`; }
+  const KZ_NAME = { ruhig: 'Ruhig', hoert: 'Hört zu', denkt: 'Denkt', spricht: 'Spricht' };
+  const KZ_TEXT = { ruhig: 'Ringe drehen langsam, der Kern atmet', hoert: 'Ringe ziehen sich zusammen, der Kern folgt deiner Stimme', denkt: 'Innere Ringe drehen schnell gegeneinander', spricht: 'Kern und Segmente pulsieren mit der Stimme' };
+  function kernMontieren() { const el = AS.$('#fb-kern', st.main); if (!el || el.firstChild) return; const k = AS.kern(el, { zustand: () => el.classList.contains('spricht') ? 'spricht' : (st.kz || 'ruhig'), pegel: () => st.kzPegel || 0 }); k.hochfahren(); }
   function pFigur() {
-    const f = E().figur, v = E().stimme, p = AS.POSEN.find(x => x.id === (st.pose || '01')), ogh = AS.guthaben ? AS.guthaben.stand('openai') : null;
+    setTimeout(kernMontieren, 0);
+    const f = E().figur, v = E().stimme, ogh = AS.guthaben ? AS.guthaben.stand('openai') : null;
     const nx = S.d.nox;
-    return kopf('Nox und Stimme', 'Nox begleitet dich durch die App. Die Stimme kommt von OpenAI, das Verstehen von Claude.') + `
-      <div class="glas stp-k2 fig-buehne ${f.an ? '' : 'aus'}"><div class="fb-licht"></div><div class="fb-boden"></div><img class="fb-figur" id="fb-figur" src="${AS.pose(p.id)}" alt="">${welle()}<div class="fb-info"><b id="fb-name">${p.name}</b><small id="fb-moment">${p.moment}</small></div></div>
-      <div class="glas stp-k2"><h3>${AS.i('smiley')}Posen</h3><div class="posen">${AS.POSEN.filter(x => !x.versteckt).map(x => `<button class="po ${x.id === p.id ? 'an' : ''}" data-pose="${x.id}"><img src="${AS.pose(x.id)}" alt="" loading="lazy"><b>${x.name}</b></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Eigene Posen hochladen kommt, sobald die App online ist.</p></div>
+    return kopf('Nox und Stimme', 'Nox begleitet dich als leuchtender Kern durch die App. Die Stimme kommt von OpenAI, das Verstehen von Claude.') + `
+      <div class="glas stp-k2 fig-buehne kern-buehne ${f.an ? '' : 'aus'}"><div class="fb-licht"></div><div class="fb-kern" id="fb-kern"></div>${welle()}<div class="fb-info"><b>Nox-Kern</b><small id="fb-moment">${KZ_TEXT[st.kz || 'ruhig']}</small></div>
+        <div class="seg kern-zst">${Object.keys(KZ_TEXT).map(z => `<button class="${(st.kz || 'ruhig') === z ? 'an' : ''}" data-kzst="${z}">${KZ_NAME[z]}</button>`).join('')}</div></div>
       <div class="glas stp-k2"><h3>${AS.i('sparkle')}Nox, dein Assistent</h3>
         ${[['meldet', 'Meldet sich von selbst (Geburtstag ohne Geschenk, Test morgen, Kündigungsfrist …)'], ['briefing', 'Morgens beim ersten Öffnen das Briefing vorlesen'], ['woche', 'Montags mit Wochenüberblick'], ['muster', 'Fehlende wiederkehrende Termine erkennen und nachfragen'], ['vorlesen', 'Antworten laut vorlesen'], ['text', 'Text zu Nox anzeigen (sonst nur Sprache, Text per Klick auf Nox)'], ['openaiHoeren', 'Spracherkennung über OpenAI (genauer, auch auf iPhone und iPad)'], ['weckwort', '„Hey Nox“ hören, solange die App offen ist']].map(([k, t]) => `<div class="st-zeile"><span class="l">${t}</span><button class="schalter ${nx[k] ? 'an' : ''}" data-noxs="${k}" aria-label="${t}"></button></div>`).join('')}
         <div class="st-zeile"><span class="l">Nox ausblenden (kommt nur noch für Erinnerungen)</span><button class="schalter ${nx.versteckt ? 'an' : ''}" data-noxs="versteckt" aria-label="Nox ausblenden"></button></div>
@@ -279,11 +283,11 @@
         <p class="mini" style="margin:10px 0 0;line-height:1.6">Eintragen, Navigieren, Einkauf und Abhaken versteht Nox auch ohne Claude. Für freie Gespräche und schwierige Sätze braucht er den Claude-Schlüssel (Bereich Claude). „Hey Nox“ klappt am Laptop gut, auf iPhone und iPad ist das Mikrofon in Web-Apps eingeschränkt, dort nimmst du den Knopf.</p></div>
       <div class="glas stp-k2"><h3>${AS.i('books')}Das hat sich Nox gemerkt <span class="mini" style="margin-left:6px">${nx.gedaechtnis.length}</span></h3><div class="gd-l" id="nox-gd">${gedaechtnisHtml()}</div>
         <p class="mini" style="margin:10px 0 0">Unwichtiges vergisst Nox nach 90 Tagen. Mit dem Stern bleibt es dauerhaft. Du kannst auch sagen: „Merk dir …“ oder „Vergiss …“.</p></div>
-      <div class="glas stp-k2"><h3>${AS.i('user')}Figur</h3>
-        <div class="st-zeile"><span class="l">Figur zeigen</span><button class="schalter ${f.an ? 'an' : ''}" data-fig="an" aria-label="Figur zeigen"></button></div>
+      <div class="glas stp-k2"><h3>${AS.i('sparkle')}Kern</h3>
+        <div class="st-zeile"><span class="l">Kern unten rechts zeigen</span><button class="schalter ${f.an ? 'an' : ''}" data-fig="an" aria-label="Kern zeigen"></button></div>
         <div class="st-zeile"><span class="l">Größe</span><div class="chips">${[['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']].map(([id, n]) => `<button class="chip ${f.groesse === id ? 'an' : ''}" data-figgr="${id}">${n}</button>`).join('')}</div></div>
-        <div class="fig-mom">${AS.MOMENTE.map(([id, n, pose]) => `<div class="st-zeile"><span class="l"><img src="${AS.pose(pose)}" alt="">${n}</span><button class="schalter ${f.momente[id] ? 'an' : ''}" data-mom="${id}" aria-label="${n}"></button></div>`).join('')}</div>
-        <button class="btn klein" data-fig="probe" style="margin-top:8px">${AS.i('play')}Daumen hoch einmal zeigen</button></div>
+        <div class="fig-mom">${AS.MOMENTE.map(([id, n, pose]) => `<div class="st-zeile"><span class="l">${AS.i(pose)}${n}</span><button class="schalter ${f.momente[id] ? 'an' : ''}" data-mom="${id}" aria-label="${n}"></button></div>`).join('')}</div>
+        <button class="btn klein" data-fig="probe" style="margin-top:8px">${AS.i('play')}Reaktion testen</button></div>
       <div class="glas stp-k2"><h3>${AS.i('waveform')}Stimme</h3>
         <div class="st-zeile"><span class="l">Stimme an</span><button class="schalter ${v.an ? 'an' : ''}" data-stimme="an" aria-label="Stimme an"></button></div>
         <div class="feld"><label>Anbieter</label><div class="seg-wahl">${[['openai', 'OpenAI', 'günstig, auch fürs Hören'], ['elevenlabs', 'ElevenLabs', 'natürlichste Stimmen']].map(([id, n, i]) => `<button class="${(v.anbieter || 'openai') === id ? 'an' : ''}" data-anbieter="${id}"><b>${n}</b><small>${i}</small></button>`).join('')}</div></div>
@@ -323,17 +327,10 @@
   }
   function gedaechtnisHtml() { const l = S.d.nox.gedaechtnis; return l.length ? l.slice().reverse().map(g => `<div class="gd-z" data-gd="${g.id}"><button class="rund ${g.wichtig ? 'an' : ''}" data-gd-st="${g.id}" title="${g.wichtig ? 'Bleibt dauerhaft' : 'Dauerhaft merken'}">${AS.i('star')}</button><span>${AS.esc(g.text)}<small>${Z.kurz(g.am)}</small></span><button class="rund weg" data-gd-weg="${g.id}" title="Vergessen">${AS.i('x')}</button></div>`).join('') : '<p class="mini">Noch nichts. Erzähl Nox einfach von dir.</p>'; }
   const tempoText = t => t <= .8 ? 'langsam' : t < .95 ? 'etwas langsamer' : t <= 1.05 ? 'normal' : t < 1.2 ? 'etwas schneller' : 'schnell';
-  function poseWechseln(id) {
-    if (st.pose === id) return; st.pose = id; const p = AS.POSEN.find(x => x.id === id), img = AS.$('#fb-figur', st.main);
-    AS.$$('[data-pose]', st.main).forEach(b => b.classList.toggle('an', b.dataset.pose === id)); AS.ton('klick');
-    const tausch = () => { img.src = AS.pose(id); AS.$('#fb-name', st.main).textContent = p.name; AS.$('#fb-moment', st.main).textContent = p.moment; };
-    if (tempo() < 1) { tausch(); return; }
-    img.animate([{ transform: 'none' }, { transform: 'translateY(6px) scale(1.04,.94)', offset: .15 }, { transform: 'translateY(-38px) scale(.97,1.04)', offset: .5 }, { transform: 'translateY(4px) scale(1.05,.95)', offset: .82 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
-    setTimeout(tausch, 300);
-  }
+  function kernZustand(z) { st.kz = z; AS.$$('[data-kzst]', st.main).forEach(b => b.classList.toggle('an', b.dataset.kzst === z)); const m = AS.$('#fb-moment', st.main); if (m) m.textContent = KZ_TEXT[z]; AS.ton('klick'); }
   let wellenLauf = 0;
   function hoeren() {
-    const knopf = AS.$('[data-hoeren]', st.main), wellen = AS.$$('.fb-welle', st.main), w = { classList: { add: c => wellen.forEach(x => x.classList.add(c)), remove: c => wellen.forEach(x => x.classList.remove(c)) } }, status = AS.$('#fb-status', st.main), img = AS.$('#fb-figur', st.main);
+    const knopf = AS.$('[data-hoeren]', st.main), wellen = AS.$$('.fb-welle', st.main), w = { classList: { add: c => wellen.forEach(x => x.classList.add(c)), remove: c => wellen.forEach(x => x.classList.remove(c)) } }, status = AS.$('#fb-status', st.main), img = AS.$('#fb-kern', st.main);
     if (knopf.classList.contains('spricht')) { AS.sprechenStopp(); ende(); return; }
     const text = AS.$('#fb-text', st.main).value.trim(); if (!text) return;
     knopf.classList.add('spricht'); knopf.innerHTML = AS.i('stop') + 'Stopp'; status.textContent = AS.ki.hat('openai') ? 'Verbinde mit OpenAI …' : 'Gerätestimme liest vor …';
@@ -342,7 +339,7 @@
       start(analyser) {
         status.textContent = AS.ki.hat('openai') ? 'Spricht mit „' + (AS.STIMMEN.find(x => x[0] === E().stimme.stimme) || ['', ''])[1] + '“' : 'Gerätestimme (Probe)';
         w.classList.add('an'); img.classList.add('spricht'); const balken = wellen.flatMap(x => AS.$$('i', x)), id = ++wellenLauf, daten = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
-        const schritt = () => { if (id !== wellenLauf) return; if (daten) analyser.getByteFrequencyData(daten); balken.forEach((b, i) => { const v = daten ? daten[(i * 2) % daten.length] / 255 : (.25 + Math.abs(Math.sin(performance.now() / (140 + i * 23) + i)) * .75) * (Math.random() * .3 + .7); b.style.transform = `scaleY(${(.12 + v * .88).toFixed(3)})`; }); requestAnimationFrame(schritt); };
+        const schritt = () => { if (id !== wellenLauf) { st.kzPegel = 0; return; } if (daten) { analyser.getByteFrequencyData(daten); let m = 0; for (const x of daten) m += x; st.kzPegel = Math.min(1, m / daten.length / 110); } balken.forEach((b, i) => { const v = daten ? daten[(i * 2) % daten.length] / 255 : (.25 + Math.abs(Math.sin(performance.now() / (140 + i * 23) + i)) * .75) * (Math.random() * .3 + .7); b.style.transform = `scaleY(${(.12 + v * .88).toFixed(3)})`; }); requestAnimationFrame(schritt); };
         requestAnimationFrame(schritt);
       },
       ende, fehler(t) { ende(); status.textContent = t; AS.ton('fehler'); }
@@ -640,7 +637,7 @@
     if (t.closest('[data-el-laden]')) { const stt = AS.$('#el-status', st.main); stt.textContent = 'lädt …'; AS.elStimmenLaden().then(l => { AS.ton('erledigt'); neuFigur(); }).catch(e => { AS.ton('fehler'); stt.textContent = e.message === '401' ? 'Schlüssel stimmt nicht' : e.message === 'kein Schlüssel' ? 'Erst den Schlüssel eintragen' : 'Keine Verbindung (' + e.message + ')'; }); return true; }
     const ke = t.closest('[data-kat-ed]'), kn = t.closest('[data-kat-neu]');
     if (ke || kn) { AS.kategorieFenster(ke ? ke.dataset.katEd : null, () => { const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane('kategorien'); }); return true; }
-    const po = t.closest('[data-pose]'); if (po) { poseWechseln(po.dataset.pose); return true; }
+    const kzs = t.closest('[data-kzst]'); if (kzs) { kernZustand(kzs.dataset.kzst); return true; }
     const ns = t.closest('[data-noxs]'); if (ns) { const k = ns.dataset.noxs; S.aendern(d => d.nox[k] = !d.nox[k], 'still'); sch(ns, S.d.nox[k]); if (k === 'weckwort') { if (S.d.nox.weckwort) AS.nox.weckwortStarten(); else AS.nox.weckwortStopp(); } if (k === 'versteckt') AS.nox.sichtbarkeit(); return true; }
     const nt = t.closest('[data-noxt]'); if (nt) { const k = nt.dataset.noxt; if (k === 'briefing') AS.nox.briefing('tag'); if (k === 'reden') AS.nox.panelAuf(); if (k === 'erinnerung') AS.nox.erinnern({ text: 'Du wolltest heute noch das Berichtsheft schreiben.', seite: 'aufgaben', sel: '[data-spalte="heute"]' }); return true; }
     const gs = t.closest('[data-gd-st]'); if (gs) { S.aendern(d => { const g = d.nox.gedaechtnis.find(x => x.id === gs.dataset.gdSt); if (g) g.wichtig = !g.wichtig; }, 'still'); gs.classList.toggle('an'); AS.ton('klick'); return true; }
@@ -652,7 +649,7 @@
       return true;
     }
     const fg = t.closest('[data-figgr]'); if (fg) { S.aendern(d => d.einstellungen.figur.groesse = fg.dataset.figgr, 'still'); AS.nox && AS.nox.neuGroesse(); AS.$$('[data-figgr]', st.main).forEach(b => b.classList.toggle('an', b === fg)); AS.ton('klick'); return true; }
-    const mo = t.closest('[data-mom]'); if (mo) { const k = mo.dataset.mom; S.aendern(d => d.einstellungen.figur.momente[k] = !d.einstellungen.figur.momente[k], 'still'); sch(mo, E().figur.momente[k]); if (E().figur.momente[k]) poseWechseln(AS.MOMENTE.find(x => x[0] === k)[2]); return true; }
+    const mo = t.closest('[data-mom]'); if (mo) { const k = mo.dataset.mom; S.aendern(d => d.einstellungen.figur.momente[k] = !d.einstellungen.figur.momente[k], 'still'); sch(mo, E().figur.momente[k]); return true; }
     const sa = t.closest('[data-stimme]'); if (sa) { S.aendern(d => d.einstellungen.stimme.an = !d.einstellungen.stimme.an, 'still'); sch(sa, E().stimme.an); return true; }
     const sti = t.closest('[data-sti]'); if (sti) { S.aendern(d => d.einstellungen.stimme.stimme = sti.dataset.sti, 'still'); AS.$$('[data-sti]', st.main).forEach(b => b.classList.toggle('an', b === sti)); AS.ton('klick'); return true; }
     const ar = t.closest('[data-art]'); if (ar) { S.aendern(d => d.einstellungen.stimme.art = ar.dataset.art, 'still'); AS.$$('[data-art]', st.main).forEach(b => b.classList.toggle('an', b === ar)); AS.ton('klick'); return true; }

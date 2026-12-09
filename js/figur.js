@@ -4,45 +4,12 @@
   const E = () => S.d.einstellungen;
 
   /* ---------- Figur ---------- */
-  AS.POSEN = [
-    { id: '01', name: 'Neutral', moment: 'Grundpose', bild: 'img/figur/pose-01.webp' },
-    { id: '02', name: 'Winkend', moment: 'Morgenbegrüßung', bild: 'img/figur/pose-02.webp' },
-    { id: '03', name: 'Zuhörend', moment: 'Sprachsteuerung', bild: 'img/figur/pose-03.webp' },
-    { id: '04', name: 'Nachdenkend', moment: 'Claude denkt nach', bild: 'img/figur/pose-04.webp' },
-    { id: '05', name: 'Zeigend', moment: 'Rundgang, Hinweise', bild: 'img/figur/pose-05.webp' },
-    { id: '06', name: 'Daumen hoch', moment: 'Aufgabe erledigt', bild: 'img/figur/pose-06.webp' },
-    { id: '07', name: 'Sitzend', moment: 'Auf Widget-Kanten', bild: 'img/figur/pose-07.webp' },
-    { id: '08', name: 'Gähnend', moment: 'Abends', bild: 'img/figur/pose-08.webp' },
-    { id: '13', name: 'Klemmbrett', moment: 'Morgen- und Wochenbriefing', bild: 'img/figur/pose-13.webp' },
-    { id: '12', name: 'Zeigt links', moment: 'Führt dich hin', bild: 'img/figur/pose-12.webp' },
-    { id: '09', name: 'Laufen', moment: 'Kommt rein, geht mit dir mit', bild: 'img/figur/pose-09.webp' },
-    { id: '14', name: 'Jubel', moment: 'Alles erledigt', bild: 'img/figur/pose-14.webp' },
-    { id: '15', name: 'Ups', moment: 'Nicht verstanden', bild: 'img/figur/pose-15.webp' },
-    { id: '16', name: 'Überrascht', moment: 'Wichtige Erinnerung', bild: 'img/figur/pose-16.webp' },
-    { id: '17', name: 'Schlafend', moment: 'Wenn du länger nichts machst', bild: 'img/figur/pose-17.webp' },
-    { id: '10', name: 'Laufen B', moment: 'Laufschritt', bild: 'img/figur/pose-10.webp', versteckt: true },
-    { id: '11', name: 'Laufen C', moment: 'Laufschritt', bild: 'img/figur/pose-11.webp', versteckt: true }
-  ];
+  /* Momente, in denen sich der Nox-Kern meldet */
   AS.MOMENTE = [
-    ['begruessung', 'Morgens begrüßen', '02'], ['zuhoeren', 'Beim Zuhören', '03'], ['denken', 'Wenn Claude nachdenkt', '04'],
-    ['erledigt', 'Bei erledigten Aufgaben', '06'], ['abend', 'Abends gähnen', '08']
+    ['begruessung', 'Morgens begrüßen', 'sun-horizon'], ['zuhoeren', 'Beim Zuhören reagieren', 'microphone'], ['denken', 'Beim Nachdenken drehen', 'sparkle'],
+    ['erledigt', 'Bei erledigten Aufgaben', 'check-circle']
   ];
-  AS.pose = id => (AS.POSEN.find(p => p.id === id) || AS.POSEN[0]).bild;
-  AS.posePassend = () => { const h = new Date().getHours(), f = E().figur; if (h >= 20 && f.momente.abend) return '08'; if (h < 12 && f.momente.begruessung) return '02'; return '01'; };
-
-  /* Figur kurz am Rand zeigen, z. B. Daumen hoch bei erledigten Aufgaben */
-  const SPRUECHE = { erledigt: ['Stark, abgehakt!', 'Läuft bei dir.', 'Eine weniger!', 'Sauber gemacht.'] };
-  AS.figurZeigen = function (moment, text) {
-    if (AS.nox && AS.nox.reagieren(moment)) return;
-    const f = E().figur; if (!f.an || !f.momente[moment]) return;
-    const m = AS.MOMENTE.find(x => x[0] === moment); if (!m) return;
-    document.querySelectorAll('.figur-gast').forEach(x => x.remove());
-    const l = SPRUECHE[moment] || [''], el = document.createElement('div');
-    el.className = 'figur-gast g-' + f.groesse;
-    el.innerHTML = `<span class="fg-blase">${AS.esc(text || l[Math.floor(Math.random() * l.length)])}</span><img src="${AS.pose(m[2])}" alt="">`;
-    document.body.appendChild(el);
-    setTimeout(() => { el.classList.add('weg'); setTimeout(() => el.remove(), 600); }, 2600);
-  };
+  AS.figurZeigen = function (moment) { if (AS.nox) AS.nox.reagieren(moment); };
 
   /* ---------- Stimme ---------- */
   AS.STIMMEN = [['marin', 'Marin', 'klar, empfohlen'], ['cedar', 'Cedar', 'warm, empfohlen'], ['coral', 'Coral', 'freundlich'], ['sage', 'Sage', 'ruhig'], ['ash', 'Ash', 'locker'], ['ballad', 'Ballad', 'weich'], ['verse', 'Verse', 'lebhaft'], ['alloy', 'Alloy', 'neutral'], ['echo', 'Echo', 'tief'], ['fable', 'Fable', 'erzählend'], ['nova', 'Nova', 'hell'], ['onyx', 'Onyx', 'kräftig'], ['shimmer', 'Shimmer', 'sanft']];

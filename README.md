@@ -4,6 +4,14 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.30 (Nox-Kern)
+
+- Nox ist jetzt ein leuchtender Kern aus Ringen statt einer Figur. Zustände: ruhig, hört zu, denkt, spricht, schläft.
+- Der Kern reagiert auf die echte Lautstärke: beim Zuhören aufs Mikrofon, beim Sprechen auf die Stimme von Nox.
+- Tippen öffnet das Gespräch, Halten startet die Spracheingabe. Hinweise lassen einen Ring aufblitzen.
+- Briefing mit großem Kern, der beim Start hochfährt. Im Studio gibt es eine Kern-Bühne zum Ausprobieren.
+- Entfernt: alle Posen und Figurenbilder (rund 650 KB), Gast-Auftritte, Laufen, Gähnen, Posen-Auswahl und das Ausweichen auf dem Handy.
+
 ## Neu in v0.29.1
 
 - Handy: Nox ist kleiner und rutscht zur Seite, sobald er über Text, Häkchen oder Knöpfen steht oder du scrollst.
@@ -161,7 +169,7 @@ Jeder Eintrag ist eine eigene Zeile, darum überschreiben sich zwei Geräte nich
   - Seiten in der Seitenleiste umsortieren und ausblenden.
   - Profil, Töne und Bewegung, Claude-Schlüssel, Limit und Budget, Sicherung und Zurücksetzen.
 - **Studio (Teil 2):**
-  - Figur und Stimme: 8 Posen, Figur in der Begrüßung und bei erledigten Aufgaben, Momente einzeln schaltbar, Größe.
+  - Nox und Stimme: Nox-Kern mit Zuständen, Momente einzeln schaltbar, Größe.
   - OpenAI-Stimme (gpt-4o-mini-tts): Schlüssel, 13 Stimmen, Sprechart, Tempo, Hörprobe mit Klangwelle. Kosten zählen zum Monatsbudget. Ohne Schlüssel liest die Gerätestimme als Probe.
   - Bibliotheken: eigene Schriften hochladen und für Überschriften nutzen, eigene Symbole, alle eingebauten Symbole durchsuchen.
   - Benachrichtigungen für Termine, Aufgaben und Geburtstage mit Vorlauf und Ruhezeit (solange die App offen ist, Push folgt mit Supabase).
@@ -287,7 +295,8 @@ js/store.js             Datenspeicher
 js/sound.js             Töne
 js/ui.js                Bausteine (Seitenleiste, Fenster, Hinweise, Datum)
 js/aussehen.js          Looks, Hintergründe, Reihenfolge der Seiten
-js/figur.js             Figur, Stimme, Mitteilungen, Tastenkürzel, Wischen, eigene Schriften
+js/figur.js             Stimme, Mitteilungen, Tastenkürzel, Wischen, eigene Schriften
+js/kern.js              Nox-Kern (Ringe, Zustände, Lautstärke)
 js/effekte.js           3D-Effekte, rollende Zahlen, Glanz, Seitenwechsel
 js/nox.js               Nox: Briefing, Vorschlagskarten, Befehle, Claude, Gedächtnis, Erinnerungen
 img/figur/              die 17 Posen als WebP

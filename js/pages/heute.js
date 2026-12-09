@@ -321,8 +321,7 @@
     const teile = [ter ? `${ter} Termin${ter > 1 ? 'e' : ''}` : 'keine Termine', auf ? `${auf} Aufgabe${auf > 1 ? 'n' : ''}` : 'keine offenen Aufgaben'];
     const g = document.createElement('div');
     g.className = 'gruss';
-    const fig = d.einstellungen.figur, pose = fig.an && AS.posePassend ? AS.posePassend() : null;
-    g.innerHTML = `${pose ? `<img class="gruss-figur" src="${AS.pose(pose)}" alt="">` : ''}<h2 class="disp">${AS.zeit.gruss()},<span>${AS.esc(d.profil.name)}</span></h2><p>${AS.zeit.lang()} · heute ${teile.join(' und ')}</p><div class="tipp">Tippen oder scrollen</div>`;
+    g.innerHTML = `<h2 class="disp">${AS.zeit.gruss()},<span>${AS.esc(d.profil.name)}</span></h2><p>${AS.zeit.lang()} · heute ${teile.join(' und ')}</p><div class="tipp">Tippen oder scrollen</div>`;
     document.body.appendChild(g);
     let fertig = false;
     const weiter = () => {

@@ -1,7 +1,7 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-v0.29.1';
-const BUNDLE = 'js/app.bundle.js?v=e0eda50c';
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'js/app.bundle.js', 'img/figur/pose-01.webp', 'img/figur/pose-02.webp', 'img/figur/pose-03.webp', 'img/figur/pose-04.webp', 'img/figur/pose-05.webp', 'img/figur/pose-06.webp', 'img/figur/pose-07.webp', 'img/figur/pose-08.webp', 'img/figur/pose-09.webp', 'img/figur/pose-10.webp', 'img/figur/pose-11.webp', 'img/figur/pose-12.webp', 'img/figur/pose-13.webp', 'img/figur/pose-14.webp', 'img/figur/pose-15.webp', 'img/figur/pose-16.webp', 'img/figur/pose-17.webp',
+const VERSION = 'alltags-studio-v0.30.0';
+const BUNDLE = 'js/app.bundle.js?v=ae58fa4d';
+const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d)))); self.skipWaiting(); });

@@ -1,5 +1,5 @@
 /* Nox: Rafas Assistent in der App
-   Figur auf der Kante unten rechts · „Hey Nox“ oder Knopf · Morgen- und Wochenbriefing · Vorschlagskarten in 3D
+   Leuchtender Kern unten rechts (Tippen: Gespräch, Halten: sprechen) · „Hey Nox“ · Morgen- und Wochenbriefing · Vorschlagskarten in 3D
    (bestätigen, abwählen, ändern) · erkennt fehlende wiederkehrende Termine · Befehle lokal ohne Kosten,
    alles andere über Claude Haiku · Gedächtnis mit Vergessen nach 90 Tagen · Erinnerungen mit Hinführen */
 (function () {
@@ -8,7 +8,6 @@
   const tempo = () => E().wenigBewegung ? 0.01 : 1;
   const WEICH = 'cubic-bezier(.22,1,.36,1)';
   const P = { sitzt: '07', steht: '01', winkt: '02', hoert: '03', denkt: '04', zeigtR: '05', daumen: '06', gaehnt: '08', zeigtL: '12', brett: '13', jubel: '14', ups: '15', staunt: '16', schlaeft: '17' };
-  const LAUF = ['09', '10', '11', '10'];
   const SEITEN = { heute: ['heute', 'start', 'übersicht', 'startseite'], kalender: ['kalender', 'termine'], aufgaben: ['aufgaben', 'to-do', 'todo', 'todos'], journal: ['journal', 'tagebuch'], ausbildung: ['ausbildung', 'noten', 'berufsschule', 'schule'], pruefung: ['prüfung', 'pruefung', 'prüfungsvorbereitung', 'themen'], geld: ['geld', 'finanzen', 'sparziele', 'ausgaben'], vertraege: ['verträge', 'vertraege', 'abos', 'abo', 'vertrag'], urlaub: ['urlaub', 'reise', 'reisen', 'packliste', 'ausflug'], kreativ: ['kreativ', 'kreativ-studio', 'edits', 'aufkleber'], website: ['website', 'webseite', 'homepage', 'lernpfad'], essen: ['essen', 'einkaufsliste', 'einkauf', 'rezepte', 'wochenplan'], ideen: ['ideen', 'pinnwand'], projekte: ['projekte', 'projekt'], geburtstage: ['geburtstage', 'geburtstag'], geschenkideen: ['geschenkideen', 'geschenke', 'geschenk', 'budget'], archiv: ['archiv'], studio: ['studio', 'einstellungen'] };
   const ORDNUNG = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste'];
   const st = { el: null, img: null, blase: null, panel: null, karten: [], laeuft: null, x: 0, erkenner: null, weckErkenner: null, schlafTimer: null, letzteAktiv: Date.now(), offen: false, sprichtId: 0 };
@@ -17,13 +16,11 @@
   /* ---------- Grundgerüst ---------- */
   function bauen() {
     if (st.el) return;
-    AS.POSEN.forEach(p => { const i = new Image(); i.src = p.bild; });
     const el = document.createElement('div'); el.id = 'nox'; el.className = 'nox g-' + (E().figur.groesse || 'mittel');
     el.innerHTML = `<div class="nox-blase" hidden><p></p><div class="nox-kn"></div></div>
-      <div class="nox-koerper"><div class="nox-blasen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><img class="nox-img" alt="Nox" draggable="false"><i class="nox-schatten"></i></div>
-      <button class="nox-kante glas" data-nox="hoeren" title="Mit Nox sprechen">${AS.i('microphone')}<span>Hey Nox</span></button>`;
+      <div class="nox-koerper" data-nox-kern title="Nox · tippen zum Schreiben, halten zum Sprechen"><div class="nox-kern"></div></div>`;
     document.body.appendChild(el);
-    const mini = document.createElement('button'); mini.id = 'nox-mini'; mini.className = 'glas'; mini.title = 'Nox zurückholen'; mini.innerHTML = `<img src="${AS.pose('01')}" alt="">`; mini.hidden = true; document.body.appendChild(mini);
+    const mini = document.createElement('button'); mini.id = 'nox-mini'; mini.className = 'glas'; mini.title = 'Nox zurückholen'; mini.innerHTML = '<span class="nox-mini-kern"></span>'; mini.hidden = true; document.body.appendChild(mini);
     const pn = document.createElement('div'); pn.id = 'nox-panel'; pn.className = 'glas'; pn.hidden = true;
     pn.innerHTML = `<header><b class="disp">Nox</b><span class="nox-status" id="nox-status">bereit</span><button class="rund" data-nox="neu" title="Neues Gespräch">${AS.i('arrow-counter-clockwise')}</button><button class="rund" data-nox="gross" title="Größer">${AS.i('arrows-out-simple')}</button><button class="rund" data-nox="zu" title="Schließen">${AS.i('x')}</button></header>
       <div class="nox-verlauf" id="nox-verlauf"></div><div class="nox-karten" id="nox-karten"></div>
@@ -31,7 +28,10 @@
     document.body.appendChild(pn);
     // Weiche Blasen beim Zuhören: SVG-Filter lässt die Kreise ineinander verschmelzen
     if (!document.getElementById('goo-filter')) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.position = 'absolute'; sv.setAttribute('aria-hidden', 'true'); sv.innerHTML = '<defs><filter id="goo-filter"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/><feBlend in="SourceGraphic" in2="g"/></filter></defs>'; sv.id = 'goo-svg'; document.body.appendChild(sv); }
-    Object.assign(st, { el, img: AS.$('.nox-img', el), blase: AS.$('.nox-blase', el), panel: pn, mini });
+    Object.assign(st, { el, blase: AS.$('.nox-blase', el), panel: pn, mini });
+    st.img = AS.$('.nox-kern', el);
+    st.kern = AS.kern(st.img, { zustand: () => st.el.classList.contains('spricht') ? 'spricht' : (st.el.dataset.zustand || 'ruhig'), pegel: () => st.pegel || +st.el.style.getPropertyValue('--pegel') || 0 });
+    st.kern.hochfahren(); AS.kern(AS.$('.nox-mini-kern', mini), { zustand: () => 'schlaeft' });
     pose('sitzt'); sichtbarkeit();
     el.addEventListener('click', klick); pn.addEventListener('click', klick); mini.addEventListener('click', () => zeigen());
     AS.$('#nox-ein', pn).addEventListener('submit', e => { e.preventDefault(); const i = AS.$('#nox-text', pn), t = i.value.trim(); if (!t) return; i.value = ''; i.style.height = ''; verarbeiten(t, 'text'); });
@@ -42,16 +42,17 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) weckwortStopp(); else weckwortStarten(); });
   }
   function sichtbarkeit() { const aus = !E().figur.an || N().versteckt; st.el.hidden = aus && !st.auftritt; st.mini.hidden = !(E().figur.an && N().versteckt) || st.auftritt; }
-  function pose(p) { const id = P[p] || p; st.pose = p; st.img.src = AS.pose(id); st.el.dataset.pose = p; }
+  // Posen gibt es nicht mehr, sie bestimmen nur noch, wie sich der Kern bewegt
+  const ZUSTAND = { hoert: 'hoert', denkt: 'denkt', schlaeft: 'schlaeft' };
+  function pose(p) { st.pose = p; st.el.dataset.pose = p; st.el.dataset.zustand = ZUSTAND[p] || 'ruhig'; if ((p === 'staunt' || p === 'jubel' || p === 'winkt') && st.kern) st.kern.blitz(); }
   function aktiv() { st.letzteAktiv = Date.now(); if (st.pose === 'schlaeft' || st.pose === 'gaehnt') { pose('sitzt'); hops(); } }
   function ruhe() {
     if (!st.el || st.offen || st.laeuft || st.redet) return;
     const still = Date.now() - st.letzteAktiv, h = new Date().getHours();
     if (still > 180000 && st.pose === 'sitzt') pose('schlaeft');
-    else if (h >= 21 && E().figur.momente.abend && st.pose === 'sitzt' && Math.random() < .35) { pose('gaehnt'); setTimeout(() => { if (st.pose === 'gaehnt') pose('sitzt'); }, 3200); }
   }
-  function hops() { if (tempo() < 1) return; st.img.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(.98,1.03)' }, { transform: 'translateY(2px) scale(1.03,.97)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); }
-  function posieren(p) { if (st.pose === p) return; if (tempo() === 1) { st.img.animate([{ transform: 'none' }, { transform: 'translateY(-10px) scale(.98,1.02)', offset: .5 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' }); setTimeout(() => pose(p), 160); } else pose(p); }
+  function hops() { if (tempo() < 1) return; st.img.animate([{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.32,.64,1)' }); }
+  function posieren(p) { if (st.pose === p) return; if (tempo() === 1) { st.img.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .5 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' }); pose(p); } else pose(p); }
 
   /* ---------- Sprechblase und Stimme ---------- */
   const nurSprache = () => !N().text && E().stimme.an && N().vorlesen;
@@ -69,7 +70,7 @@
     if (o.verlauf !== false) verlauf('nox', text);
     st.redet = true; st.el.classList.add('spricht'); const bu = st.buehne; if (bu) bu.classList.add('spricht');
     const fertig = () => { st.el.classList.remove('spricht'); if (bu) bu.classList.remove('spricht'); if (id !== st.sprichtId) { fertigOk(); return; } st.redet = false; if (!o.knoepfe && !o.bleibt) setTimeout(() => { if (id === st.sprichtId) blaseZu(); }, o.dauer || Math.max(3500, woerter.length * 330)); o.danach && o.danach(); fertigOk(); };
-    if (o.sprechen !== false && E().stimme.an && N().vorlesen && AS.sprechen) AS.sprechen(text, { ende: fertig, fehler: () => setTimeout(fertig, woerter.length * 300) });
+    if (o.sprechen !== false && E().stimme.an && N().vorlesen && AS.sprechen) AS.sprechen(text, { start: an => { if (!an) return; const d = new Uint8Array(an.frequencyBinCount); const lauf = () => { if (!st.redet || id !== st.sprichtId) { st.pegel = 0; return; } an.getByteFrequencyData(d); let m = 0; for (const v of d) m += v; st.pegel = Math.min(1, m / d.length / 110); requestAnimationFrame(lauf); }; lauf(); }, ende: fertig, fehler: () => setTimeout(fertig, woerter.length * 300) });
     else setTimeout(fertig, woerter.length * 260 + 400);
     });
   }
@@ -95,22 +96,16 @@
   function status(t) { const s = AS.$('#nox-status', st.panel); if (s) s.textContent = t; }
 
   /* ---------- Laufen, Auftreten, Zeigen ---------- */
+  // Der Kern läuft nicht herum: er bleibt in der Ecke und blendet höchstens ein oder aus
   function laufen(zielX) {
-    return new Promise(ok => {
-      const von = st.x, weg = zielX - von; if (Math.abs(weg) < 4 || tempo() < 1) { st.x = zielX; st.el.style.transform = `translateX(${zielX}px)`; ok(); return; }
-      blaseZu(); st.laeuft = true; st.el.classList.add('laeuft'); st.el.classList.toggle('links', weg < 0);
-      let f = 0; const takt = setInterval(() => { st.img.src = AS.pose(LAUF[f++ % 4]); }, 170);
-      const dauer = Math.min(2600, Math.max(500, Math.abs(weg) / .42));
-      st.el.animate([{ transform: `translateX(${von}px)` }, { transform: `translateX(${zielX}px)` }], { duration: dauer, easing: 'linear', fill: 'forwards' }).onfinish = () => {
-        clearInterval(takt); st.x = zielX; st.el.style.transform = `translateX(${zielX}px)`; st.el.getAnimations().forEach(a => a.cancel());
-        st.laeuft = false; st.el.classList.remove('laeuft', 'links'); pose(st.pose === 'sitzt' ? 'steht' : st.pose); ok();
-      };
-    });
+    st.x = 0; st.el.style.transform = '';
+    if (zielX > 200 && tempo() === 1) return st.el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 320, easing: 'ease-in' }).finished.catch(() => { });
+    return Promise.resolve();
   }
   async function auftreten(p = 'steht', vonAussen) {
     st.auftritt = true; sichtbarkeit();
-    if (vonAussen || N().versteckt || st.x > 50) { st.x = Math.max(st.x, 320); st.el.style.transform = `translateX(${st.x}px)`; }
-    pose('steht'); await laufen(0); posieren(p);
+    if ((vonAussen || N().versteckt) && tempo() === 1) { st.kern.hochfahren(); st.el.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+    posieren(p);
   }
   async function abtreten() {
     if (!N().versteckt) { st.auftritt = false; posieren('sitzt'); return; }
@@ -120,13 +115,7 @@
     if (!el) return;
     el.scrollIntoView({ block: 'center', behavior: tempo() === 1 ? 'smooth' : 'auto' });
     await new Promise(r => setTimeout(r, 450));
-    const r = el.getBoundingClientRect(), home = st.el.getBoundingClientRect(), breite = home.width;
-    const homeLinks = home.left - st.x;
-    let ziel = Math.round(r.right + 20 - homeLinks); // rechts vom Ziel stehen und nach links zeigen
-    ziel = Math.max(-(homeLinks - 10), Math.min(0, ziel));
-    await laufen(ziel);
-    const jetzt = st.el.getBoundingClientRect();
-    posieren(jetzt.left > r.left + r.width / 2 ? 'zeigtL' : 'zeigtR');
+    st.kern.blitz();
     el.classList.remove('nox-ziel'); void el.offsetWidth; el.classList.add('nox-ziel'); setTimeout(() => el.classList.remove('nox-ziel'), 3600);
   }
   async function heimgehen() { if (st.x !== 0) await laufen(0); posieren(st.offen ? 'steht' : 'sitzt'); }
@@ -143,7 +132,7 @@
     k.addEventListener('pointermove', e => { if (!z) return; z.dx = e.clientX - z.x; if (Math.abs(z.dx) > 8) z.an = true; if (z.an) { st.el.style.transform = `translateX(${Math.max(-40, z.dx)}px)`; st.el.classList.add('gezogen'); } });
     const los = () => {
       if (!z) return; const zz = z; z = null; st.el.classList.remove('gezogen');
-      if (!zz.an) { panelUmschalten(); return; }
+      if (!zz.an) { if (!(AS.noxGehalten && AS.noxGehalten())) panelUmschalten(); return; }
       if (zz.dx > 70) { st.x = zz.dx; S.aendern(d => d.nox.versteckt = true, 'still'); panelZu(); st.auftritt = true; laufen(360).then(() => { st.auftritt = false; st.x = 0; st.el.style.transform = ''; sichtbarkeit(); }); AS.hinweis('Nox macht Pause. Tipp unten rechts, um ihn zurückzuholen.'); }
       else { st.el.animate([{ transform: st.el.style.transform }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.32,.64,1)' }); st.el.style.transform = ''; }
     };
@@ -344,13 +333,13 @@
     if (!st.el || !E().figur.an || st.buehne) return;
     panelZu(); blaseZu();
     const bu = document.createElement('div'); bu.className = 'nox-buehne'; st.buehne = bu;
-    bu.innerHTML = `<div class="nb-figur"><b class="nb-licht"></b><img src="${AS.pose(P.brett)}" alt=""><i></i></div><div class="nb-rechts"><div class="nb-kopf"><small></small><h2></h2></div><div class="nb-liste"></div><div class="nb-vor"></div></div>
+    bu.innerHTML = `<div class="nb-kern"><b class="nb-licht"></b><div class="nb-kern-cv"></div></div><div class="nb-rechts"><div class="nb-kopf"><small></small><h2></h2></div><div class="nb-liste"></div><div class="nb-vor"></div></div>
       <div class="nb-fuss"><button class="btn" data-nb="ueberspringen">Überspringen</button><button class="btn" data-nb="text">${AS.i('chat-circle-text')}Text</button></div>`;
     document.body.appendChild(bu); st.auftritt = true; st.el.hidden = true;
-    const img = AS.$('.nb-figur img', bu), liste = AS.$('.nb-liste', bu), kopf = AS.$('.nb-kopf', bu), figur = img.parentNode;
+    const kernEl = AS.$('.nb-kern-cv', bu), bk = AS.kern(kernEl, { zustand: () => bu.classList.contains('spricht') ? 'spricht' : 'ruhig', pegel: () => st.pegel || 0 }), liste = AS.$('.nb-liste', bu), kopf = AS.$('.nb-kopf', bu);
     bu.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; if (b.dataset.nb === 'ueberspringen') { AS.ton('zu'); buehneZu(); } if (b.dataset.nb === 'text') { bu.classList.toggle('mit-text'); AS.ton('klick'); } };
     if (N().text) bu.classList.add('mit-text');
-    const bild = id => { img.src = AS.pose(id); };
+    const bild = id => { if (id === P.staunt || id === P.daumen) bk.blitz(); };
     const warte = ms => new Promise(r => setTimeout(r, ms));
     const punkte = briefingPunkte(art || 'tag'), gruss = punkte[0] && punkte[0].typ === 'gruss' ? punkte.shift() : null;
     const bewegt = tempo() === 1;
@@ -358,13 +347,8 @@
     if (bewegt) {
       AS.$('.nb-licht', bu).animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1400, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
       await warte(350);
-      const lauf = figur.animate([{ transform: 'translateX(-46vw)' }, { transform: 'translateX(-6vw)', offset: .85 }, { transform: 'none' }], { duration: 2300, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'both' });
-      img.animate([{ translate: '0 0' }, { translate: '0 -2.2%' }, { translate: '0 0' }], { duration: 340, iterations: 6, easing: 'ease-in-out' });
-      let f = 0; const takt = setInterval(() => bild(LAUF[f++ % 4]), 170);
-      await lauf.finished.catch(() => { }); clearInterval(takt); lauf.commitStyles && lauf.cancel();
+      bk.hochfahren(); await warte(1300);
       if (st.buehne !== bu) return;
-      bild(P.steht);
-      img.animate([{ transform: 'scale(1.04,.95)' }, { transform: 'scale(.98,1.03)', offset: .5 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.3,.8,.3,1)' });
       await warte(380);
     }
     bild(P.winkt); bu.classList.add('da');
@@ -898,7 +882,7 @@ Termine der nächsten 14 Tage (Überblick):\n${termine}\nOffene Aufgaben:\n${auf
   /* ---------- Erinnerungen: Nox kommt vorbei und führt hin ---------- */
   async function erinnern(o) {
     if (!st.el || !E().figur.an) return false;
-    await auftreten(o.wichtig ? 'staunt' : 'steht'); AS.ton('hinweis');
+    await auftreten(o.wichtig ? 'staunt' : 'steht'); AS.ton('hinweis'); st.kern.blitz();
     const kn = [];
     if (o.seite) kn.push({ t: 'Zeig mal', voll: true, fn: async () => { location.hash = '#/' + o.seite; await new Promise(r => setTimeout(r, 700)); const el = o.sel ? document.querySelector(o.sel) : null; if (el) await zeigenAuf(el); setTimeout(async () => { await heimgehen(); if (N().versteckt) abtreten(); }, 4200); } });
     kn.push({ t: 'Später', fn: () => { setTimeout(() => erinnern(o), 10 * 60000); abtreten(); } });
