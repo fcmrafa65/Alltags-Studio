@@ -24,6 +24,8 @@
     ((d.urlaub || {}).reisen || []).forEach(r => { const t = r.von ? Z.tageBis(r.von) : -1; const p = r.pack || []; if (t >= 1 && t <= 7 && p.length && p.filter(x => x.da).length < p.length) l.push({ k: 'reise-' + r.id, prio: 5, text: `In ${t === 1 ? 'einem Tag' : t + ' Tagen'} geht's los: ${r.name}. Auf der Packliste fehlen noch ${p.filter(x => !x.da).length} Sachen.`, seite: 'urlaub' }); });
     // Gewohnheits-Serie in Gefahr (abends)
     if (AS.gewohnheiten && Z.jetztHM() >= '19:00') AS.gewohnheiten.liste().forEach(g => { if (AS.gewohnheiten.faellig(g, h) && !AS.gewohnheiten.erledigt(g, h)) { const s = AS.gewohnheiten.serie(g); if (s >= 3) l.push({ k: 'gw-' + g.id, prio: 4, text: `Deine Serie bei „${g.name}“ steht bei ${s} Tagen. Heute noch abhaken, sonst ist sie weg.`, seite: 'heute', sel: `[data-gw-id="${g.id}"]` }); } });
+    // Lange keine Sicherung mehr (z. B. weil du nicht angemeldet bist)
+    if (AS.sicherung && (d.termine.length || d.aufgaben.length)) { const z = AS.sicherung.zuletzt(), tage = z ? Math.floor((Date.now() - z) / 864e5) : 99; if (tage >= 14) l.push({ k: 'sich-' + Math.floor(tage / 7), prio: 3, text: z ? `Deine letzte Sicherung ist ${tage} Tage alt. Unter Studio, Daten kannst du jetzt eine anlegen.` : 'Du hast noch keine Sicherung. Unter Studio, Daten kannst du eine anlegen.' }); }
     return l.filter(x => !gemeldet().k.includes(x.k)).sort((a, b) => b.prio - a.prio);
   }
   async function pruefen() {

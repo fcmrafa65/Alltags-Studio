@@ -4,6 +4,16 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.31
+
+- Schnellerer Start: Studio, Journal, Ideen, Archiv, Kreativ, Urlaub und Website laden erst beim Öffnen (in Ruhe vorab, offline trotzdem da).
+- Push-Erinnerungen auch für Kündigungsfristen (14 und 3 Tage vorher, letzter Tag), Klassenarbeiten (Abend vorher), Reisen (Tag vorher) und offene Gewohnheiten am Abend. Einzeln schaltbar unter Studio, Benachrichtigungen.
+- Heute: oben eine Zeile mit nächstem Termin, offenen Aufgaben und Gewohnheiten. Auf dem Handy lassen sich Widgets per Tipp auf die Überschrift einklappen.
+- Sicherung: vor dem Einspielen einer Datei, zum Wochenrückblick und als Hinweis von Nox, wenn die letzte älter als 14 Tage ist.
+- Tests: `tests/smoke.py` prüft alle Seiten auf PC und Handy, läuft auf GitHub bei jedem Push (Reiter „Actions“).
+- Lernkarten im Prüfungsbereich: Nox schreibt Karten zu unsicheren Themen, Wiederholung nach Lernkartei (4 Kisten).
+- Notenverlauf: jede Fach-Karte zeigt den Verlauf des Schnitts und ob es besser oder schlechter wird.
+
 ## Neu in v0.30 (Nox-Kern)
 
 - Nox ist jetzt ein leuchtender Kern aus Ringen statt einer Figur. Zustände: ruhig, hört zu, denkt, spricht, schläft.

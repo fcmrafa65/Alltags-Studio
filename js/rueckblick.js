@@ -39,6 +39,7 @@
         ${quote != null ? z(quote + ' %', 'Gewohnheiten geschafft', 'target') : ''}${x.serie ? z(x.serie, x.serie === 1 ? 'Tag beste Serie' : 'Tage beste Serie', 'lightning') : ''}
         ${x.stimmung ? z(STIMMUNG[Math.round(x.stimmung)], 'Stimmung im Schnitt', 'smiley') : ''}${x.ausgaben ? z(AS.euro(x.ausgaben), 'ausgegeben', 'chart-line-up') : ''}</div>
       ${x.noten.length ? `<p class="rb-t">${AS.i('graduation-cap')}Neue Noten: ${x.noten.map(n => `${AS.esc(n.fach)} ${String(n.note).replace('.', ',')}`).join(', ')}</p>` : ''}
+      ${AS.sicherung ? (z => `<p class="rb-t">${AS.i('cloud-check')}${z && Date.now() - z < 8 * 864e5 ? 'Deine Daten sind gesichert, zuletzt ' + new Date(z).toLocaleDateString('de-DE', { weekday: 'long' }) + '.' : 'Diese Woche gab es noch keine Sicherung. Ich lege gleich eine an.'}</p>`)(AS.sicherung.zuletzt()) : ''}
       <p class="rb-t">${AS.i('calendar-dots')}Nächste Woche: ${x.naechsteZahl} Termine${x.wichtig.length ? ', darunter ' + x.wichtig.map(t => `${AS.esc(t.titel)} (${Z.TAGE[Z.datum(t.tag).getDay()].slice(0, 2)})`).join(', ') : ''}.</p>
       <div class="ta-fuss">${E().figur && E().figur.an && AS.nox ? `<button class="btn" data-rb="vorlesen">${AS.i('speaker-high')}Nox liest vor</button>` : ''}<button class="btn voll" data-rb="fertig">${AS.i('check')}Gelesen</button></div></section>`;
   }
@@ -54,6 +55,7 @@
     main = main || document.getElementById('haupt');
     const raster = main && main.querySelector('#raster'), alt = main && main.querySelector('#rueckblick');
     if (!raster || raster.classList.contains('bearbeiten') || AS.aktiveSeite !== 'heute' || !soll()) { if (alt) alt.remove(); return; }
+    if (!alt) sichernZumRueckblick();
     const neu = karte(); if (alt) { if (alt.dataset.html !== neu) { alt.outerHTML = neu; const k = document.getElementById('rueckblick'); if (k) { k.dataset.html = neu; k.style.animation = 'none'; } } return; }
     raster.insertAdjacentHTML('afterbegin', neu); const k = document.getElementById('rueckblick'); if (k) k.dataset.html = neu;
   }
@@ -65,5 +67,7 @@
   const seite = AS.seiten && AS.seiten.heute;
   if (seite) { const alt = seite.render; seite.render = function (main) { alt.call(this, main); einsetzen(main); }; }
   S.an('alles', () => setTimeout(() => { if (AS.aktiveSeite === 'heute') einsetzen(); }, 0));
+  // Zum Rückblick gehört eine frische Sicherung, falls die letzte älter als fünf Tage ist
+  function sichernZumRueckblick() { if (AS.sicherung && Date.now() - AS.sicherung.zuletzt() > 5 * 864e5) AS.sicherung.anlegen('Wochenrückblick').catch(() => { }); }
   AS.rueckblick = { daten, text, soll, einsetzen, zeigen() { erzwungen = true; if (location.hash !== '#/heute') location.hash = '#/heute'; setTimeout(() => einsetzen(), 500); } };
 })();

@@ -4,7 +4,24 @@
   const app = document.getElementById('app');
   let aktiv = null;
 
-  function seite(id) { return AS.seiten[id] || AS.platzhalter(id); }
+  /* Manche Seiten kommen erst beim ersten Öffnen (AS.SPAETER, nur in der gebauten App). Bis dahin ein ruhiger Platzhalter. */
+  const laedt = {};
+  AS.seiteLaden = id => {
+    if (AS.seiten[id] || !AS.SPAETER || !AS.SPAETER[id]) return Promise.resolve();
+    return laedt[id] || (laedt[id] = new Promise((ok, fehler) => {
+      const s = document.createElement('script'); s.src = AS.SPAETER[id]; s.async = true;
+      s.onload = () => ok(); s.onerror = () => { delete laedt[id]; s.remove(); fehler(new Error('Seite konnte nicht geladen werden')); };
+      document.head.appendChild(s);
+    }));
+  };
+  const ladeSeite = id => ({ render(m) {
+    m.innerHTML = `<div class="seite-laedt" aria-busy="true"><div class="sl-kopf"></div><div class="sl-raster"><div></div><div></div><div></div></div></div>`;
+    AS.seiteLaden(id).then(() => { if (aktiv === id) { const main = document.getElementById('haupt'); seite(id).render(main); letzterStand = stand(); } })
+      .catch(() => { if (aktiv === id) m.innerHTML = `<div class="glas leer-k" style="margin:40px auto;max-width:420px;padding:24px;text-align:center"><p>Diese Seite konnte gerade nicht geladen werden.</p><button class="btn" onclick="location.reload()">Neu laden</button></div>`; });
+  } });
+  function seite(id) { return AS.seiten[id] || (AS.SPAETER && AS.SPAETER[id] ? ladeSeite(id) : AS.platzhalter(id)); }
+  // Wenn die App ruhig ist, die übrigen Seiten schon mal holen, damit sie beim Antippen sofort da sind
+  setTimeout(() => { const holen = () => Object.keys(AS.SPAETER || {}).reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);
 
   /* Eingangs-Animationen (Karten gleiten rein, Balken füllen sich) nur beim Öffnen einer Seite.
      Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */

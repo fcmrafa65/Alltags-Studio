@@ -2,6 +2,7 @@
 // Wird jede Minute von pg_cron aufgerufen (Header x-cron). GET ?vapid liefert den öffentlichen Schlüssel.
 // POST {test:true} mit Anmeldung schickt eine Test-Mitteilung an die eigenen Geräte.
 // Seit v0.26: auch wiederkehrende Termine (Feld wdh) werden erinnert.
+// Seit v0.31: Kündigungsfristen, Klassenarbeiten, Reisen und offene Gewohnheiten am Abend.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -72,7 +73,7 @@ async function pruefen() {
   let gesendet = 0;
   for (const uid of ids) {
     const { data: zeilen } = await db.from('sync').select('pfad, wert').eq('user_id', uid).eq('geloescht', false)
-      .or('pfad.like.termine/%,pfad.like.aufgaben/%,pfad.like.geburtstage/%,pfad.eq.einstellungen.mitteilungen');
+      .or('pfad.like.termine/%,pfad.like.aufgaben/%,pfad.like.geburtstage/%,pfad.eq.einstellungen.mitteilungen,pfad.like.vertraege.liste/%,pfad.like.ausbildung.pruefungen/%,pfad.like.urlaub.reisen/%,pfad.like.gewohnheiten.liste/%,pfad.eq.gewohnheiten.log');
     const m = (zeilen || []).find(z => z.pfad === 'einstellungen.mitteilungen')?.wert || {};
     const vorlauf = +(m.vorlauf ?? 15), morgens = m.aufgabenZeit || '08:00';
     const faellig: { k: string; titel: string; text: string; ziel: string }[] = [];
@@ -96,6 +97,34 @@ async function pruefen() {
         const wann = heute + 'T' + morgens;
         if (fenster.includes(wann)) faellig.push({ k: 'g:' + w.id + ':' + heute, titel: `${w.name} hat Geburtstag`, text: w.jahr ? `${w.name} wird heute ${+heute.slice(0, 4) - w.jahr}.` : 'Vergiss den Glückwunsch nicht.', ziel: 'geburtstage' });
       }
+    }
+    // Kündigungsfristen: 14 und 3 Tage vorher und am letzten Tag, morgens
+    const morgenWann = heute + 'T' + morgens;
+    if (m.vertraege !== false && fenster.includes(morgenWann)) for (const z of zeilen || []) {
+      const v: any = z.wert; if (!z.pfad.startsWith('vertraege.liste/') || !v || !v.kuendigenBis || v.gekuendigt || v.behalten) continue;
+      const rest = Math.round((+tag(v.kuendigenBis) - +tag(heute)) / 864e5);
+      if ([14, 3, 0].includes(rest)) faellig.push({ k: 'v:' + v.id + ':' + rest, titel: rest ? `Kündigungsfrist: ${v.name}` : `Heute kündigen: ${v.name}`, text: rest ? `Noch ${rest} Tage, bis zum ${v.kuendigenBis.split('-').reverse().join('.')}.` : 'Heute ist der letzte Tag der Kündigungsfrist.', ziel: 'vertraege' });
+    }
+    // Klassenarbeiten und Prüfungen: am Abend vorher und morgens
+    const abendWann = heute + 'T18:00';
+    if (m.schule !== false) for (const z of zeilen || []) {
+      const a: any = z.wert; if (!z.pfad.startsWith('ausbildung.pruefungen/') || !a || !a.datum) continue;
+      if (a.datum === plusTage(heute, 1) && fenster.includes(abendWann)) faellig.push({ k: 'p:' + a.id + ':vorher', titel: `Morgen: ${a.titel || 'Klassenarbeit'}`, text: 'Noch einmal kurz wiederholen? Deine Lernkarten liegen im Prüfungsbereich.', ziel: 'pruefung' });
+      if (a.datum === heute && fenster.includes(morgenWann)) faellig.push({ k: 'p:' + a.id + ':heute', titel: `Heute: ${a.titel || 'Klassenarbeit'}`, text: 'Viel Erfolg!', ziel: 'ausbildung' });
+    }
+    // Reisen: am Tag vorher morgens
+    if (m.reisen !== false && fenster.includes(morgenWann)) for (const z of zeilen || []) {
+      const r: any = z.wert; if (!z.pfad.startsWith('urlaub.reisen/') || !r || r.von !== plusTage(heute, 1)) continue;
+      const offen = (r.pack || []).filter((x: any) => !x.da).length;
+      faellig.push({ k: 'r:' + r.id, titel: `Morgen geht es los: ${r.name}`, text: offen ? `Noch ${offen} Dinge auf der Packliste.` : 'Die Packliste ist komplett.', ziel: 'urlaub' });
+    }
+    // Gewohnheiten: abends, wenn für heute noch etwas offen ist
+    const gwZeit = m.gewohnheitenZeit || '20:00', gwWann = heute + 'T' + gwZeit;
+    if (m.gewohnheiten !== false && fenster.includes(gwWann) && !inRuhe(gwZeit, m.ruhe)) {
+      const log: any = (zeilen || []).find(z => z.pfad === 'gewohnheiten.log')?.wert || {}, erledigt = log[heute] || [], wt = tag(heute).getUTCDay();
+      const offen = (zeilen || []).filter(z => z.pfad.startsWith('gewohnheiten.liste/') && !z.pfad.endsWith('/#')).map(z => z.wert as any)
+        .filter(g => g && (!g.tage || !g.tage.length || g.tage.includes(wt)) && !erledigt.includes(g.id));
+      if (offen.length) faellig.push({ k: 'gw:' + heute, titel: offen.length === 1 ? `Noch offen: ${offen[0].name}` : `Noch ${offen.length} Gewohnheiten offen`, text: offen.length === 1 ? 'Ein paar Minuten reichen, damit die Serie hält.' : offen.slice(0, 3).map(g => g.name).join(', '), ziel: 'heute' });
     }
     if (m.aufgaben !== false) {
       const wann = heute + 'T' + morgens;

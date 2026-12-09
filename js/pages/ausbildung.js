@@ -162,10 +162,20 @@
     if (x < 1) { const y = (ziel * (g + 2 * w) - sum) / (2 * w); return { text: y >= 1 ? `Mit einer Note allein schaffst du ${fn(ziel.toFixed(1))} nicht. Mit zwei solchen Noten bräuchtest du je eine ${fn((Math.floor(y * 10 + 1e-6) / 10).toFixed(1))}.` : `${fn(ziel.toFixed(1))} ist mit den nächsten Noten kaum noch drin. Ein realistischeres Ziel wäre ${fn(Math.min(6, Math.ceil((sum + w * 1.5) / (g + w) * 10) / 10).toFixed(1))}.`, schwer: true }; }
     return { text: `Für einen Schnitt von ${fn(ziel.toFixed(1))} brauchst du in der nächsten ×${fn(w)}-Note mindestens eine ${fn((Math.floor(x * 10 + 1e-6) / 10).toFixed(1))}.`, note: x };
   }
+  /* Notenverlauf: laufender Schnitt nach jeder Note. Oben ist besser (1), unten schlechter (6). */
+  function verlauf(l) {
+    if (l.length < 2) return '';
+    let sum = 0, g = 0; const p = l.map(n => { const w = +n.gewicht || 1; sum += +n.note * w; g += w; return sum / g; });
+    const W = 120, H = 32, y = v => 3 + (Math.min(6, Math.max(1, v)) - 1) / 5 * (H - 6), x = i => 3 + i * (W - 6) / (p.length - 1);
+    const pfad = p.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+    const d = p[p.length - 1] - p[p.length - 2], trend = Math.abs(d) < .05 ? ['gleich', 'minus'] : d < 0 ? ['besser', 'trend-up'] : ['schlechter', 'trend-down'];
+    return `<span class="fk2-v" title="Verlauf deines Schnitts"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${pfad}"/><circle cx="${x(p.length - 1).toFixed(1)}" cy="${y(p[p.length - 1]).toFixed(1)}" r="3"/></svg><span class="mini fk2-tr ${trend[0]}">${AS.i(trend[1])}${trend[0]}</span></span>`;
+  }
   function fachKarte(f, i) {
     const l = A().noten.filter(n => n.fach === f.id).sort((a, b) => (a.datum || '').localeCompare(b.datum || '')), sch = schnitt(f.id), nt = schulTermine(f.id).find(p => p.datum >= Z.heute());
     return `<button class="fk2" data-fach-k="${f.id}" data-bezug-ziel="fach|${f.id}" style="--c:${f.farbe};--v:${i}"><span class="fk2-k"><b>${AS.esc(f.name)}</b>${f.lehrer ? `<span class="mini">${AS.esc(f.lehrer)}</span>` : ''}</span>
       <span class="fk2-s disp">${sch != null ? f1(sch) : '–'}</span>
+      ${verlauf(l)}
       <span class="fk2-n">${l.slice(-6).map(n => `<i>${fn(n.note)}</i>`).join('') || '<span class="mini">noch keine Noten</span>'}</span>
       <span class="fk2-t mini">${nt ? `${AS.i(artIcon(nt.art))}${AS.esc(nt.art || 'Termin')} ${Z.tageBis(nt.datum) === 0 ? 'heute' : Z.tageBis(nt.datum) === 1 ? 'morgen' : Z.kurz(nt.datum)}` : 'kein Termin'}</span></button>`;
   }

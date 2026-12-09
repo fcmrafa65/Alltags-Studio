@@ -2459,3 +2459,56 @@ body.sb-eingeklappt .sb-it{padding:8px}
   .nb-kern-cv{width:min(62vw,280px)}.nox-buehne .nb-kern{height:auto}
   .fig-buehne.kern-buehne{padding-bottom:112px}.fb-info{bottom:64px}.kern-zst{left:16px;right:16px;justify-content:space-between}
 }
+
+/* v0.31 Platzhalter, solange eine Seite nachlädt */
+.seite-laedt{padding:8px 0}.sl-kopf{height:64px;width:min(320px,60%);border-radius:16px;background:rgba(255,255,255,.06);margin:8px 0 24px}
+.sl-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.sl-raster div{height:180px;border-radius:24px;background:rgba(255,255,255,.05)}
+.seite-laedt div{animation:sl-puls 1.2s ease-in-out infinite alternate}@keyframes sl-puls{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.seite-laedt div{animation:none}}
+
+/* v0.31 Heute: das Wichtigste oben, Widgets auf dem Handy einklappbar */
+.hfokus{display:flex;gap:8px;margin:-8px 0 20px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.hfokus::-webkit-scrollbar{display:none}
+.fk-chip{display:flex;align-items:center;gap:12px;flex:0 0 auto;max-width:320px;padding:8px 16px 8px 12px;border-radius:16px;background:var(--glas);border:1px solid rgba(255,255,255,.08);color:var(--text2);text-align:left;transition:background-color .16s var(--gleiten),transform .14s var(--gleiten)}
+.fk-chip svg{width:20px;height:20px;flex:none}
+.fk-chip span{display:flex;flex-direction:column;min-width:0}
+.fk-chip b{font-weight:600;color:var(--text);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.fk-chip small{font-size:12px;color:var(--text3)}
+.fk-chip.an svg{color:var(--akzent,#4FA3FF)}
+.fk-chip:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.fk-chip:hover{background:rgba(255,255,255,.08)}}
+@media (max-width:760px){
+  .hfokus{margin:-4px -16px 16px;padding:2px 16px}
+  .wg>h3{cursor:pointer;position:relative}
+  .wg>h3::after{content:'';width:8px;height:8px;margin-left:8px;border-right:2px solid var(--text3);border-bottom:2px solid var(--text3);transform:rotate(45deg) translateY(-2px);transition:transform .25s var(--gleiten);flex:none}
+  .wg.zu{grid-row:span 1!important;min-height:0!important;height:auto!important;padding-bottom:16px}
+  .wg.zu>h3{margin-bottom:0}
+  .wg.zu>h3::after{transform:rotate(-45deg)}
+  .wg.zu>*:not(h3):not(.weg):not(.wg-gr){display:none!important}
+}
+/* v0.31 Notenverlauf in den Fach-Karten */
+.fk2-v{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:2px 0}
+.fk2-v svg{width:120px;height:32px;flex:none;overflow:visible}
+.fk2-v path{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fk2-v circle{fill:var(--c)}
+.fk2-tr{display:inline-flex;align-items:center;gap:4px}.fk2-tr svg{width:14px;height:14px}
+.fk2-tr.besser{color:#5FD39A}.fk2-tr.schlechter{color:#FF8A7A}
+/* v0.31 Lernkarten */
+.kk-zahl{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--akzent,#4FA3FF);color:#06101f;font-size:12px;font-weight:600}
+.kk-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.kk-k div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.05)}
+.kk-k b{font-size:28px;font-variant-numeric:tabular-nums}
+.kk-oben{display:flex;justify-content:space-between;margin-bottom:8px}
+.kk-karte{position:relative;display:grid;width:100%;min-height:220px;padding:24px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);text-align:left;perspective:900px;transition:transform .45s var(--gleiten),background-color .3s var(--gleiten)}
+.kk-karte>span{grid-area:1/1;align-self:center;transition:opacity .25s var(--gleiten),transform .35s var(--gleiten)}
+.kk-frage{font-size:20px;font-weight:600;line-height:1.35}
+.kk-antwort{font-size:17px;line-height:1.5;opacity:0;transform:translateY(8px)}
+.kk-tipp{align-self:end!important;justify-self:center}
+.kk-karte.offen{background:rgba(79,163,255,.1)}
+.kk-karte.offen .kk-frage{opacity:0;transform:translateY(-8px)}
+.kk-karte.offen .kk-antwort{opacity:1;transform:none}
+.kk-karte.offen .kk-tipp{opacity:0}
+.kk-wahl{opacity:.4;pointer-events:none;transition:opacity .2s var(--gleiten)}
+.kk-auf .kk-wahl{opacity:1;pointer-events:auto}
+.kk-ende{text-align:center;padding:24px 0}.kk-ende b{font-size:48px}
+@media (prefers-reduced-motion:reduce){.kk-karte,.kk-karte>span{transition:none}}

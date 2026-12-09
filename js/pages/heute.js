@@ -167,9 +167,26 @@
   const SPALTEN = () => ({ pc: 4, tablet: 2, handy: 2 })[AS.geraet()];
   function groesse(id) { const g = ((S.d.widgetGroesse || {})[AS.geraet()] || {})[id]; return g || null; }
   function groesseStil(id) { const g = groesse(id); if (!g) return ''; return `grid-column:span ${Math.min(g.w, SPALTEN())};grid-row:span ${g.h};`; }
+  /* Aufgeräumtes Heute: oben eine Zeile mit dem Wichtigsten, Widgets lassen sich auf dem Handy einklappen */
+  const ZU = 'alltags-studio-heute-zu';
+  function zuStand() { try { return JSON.parse(localStorage.getItem(ZU)) || {}; } catch (e) { return {}; } }
+  function istZu(id, i) { if (AS.geraet() !== 'handy') return false; const z = zuStand(); return id in z ? z[id] : i >= 4; }
+  function zuSetzen(id, zu) { const z = zuStand(); z[id] = zu; try { localStorage.setItem(ZU, JSON.stringify(z)); } catch (e) { } }
+  function fokusZeile() {
+    const heute = AS.zeit.heute(), jetzt = new Date().toTimeString().slice(0, 5);
+    const naechster = (AS.termineAm ? AS.termineAm(heute) : []).find(t => t.start && (t.ende || t.start) >= jetzt);
+    const offen = S.d.aufgaben.filter(a => !a.erledigt && (a.spalte === 'heute' || (a.faellig && a.faellig <= heute))).length;
+    const G = AS.gewohnheiten, gl = G ? G.liste().filter(g => G.faellig(g, heute)) : [], gd = G ? gl.filter(g => G.erledigt(g, heute)).length : 0;
+    const chip = (ziel, icon, haupt, neben, an) => `<button class="fk-chip ${an ? 'an' : ''}" data-fk="${ziel}">${AS.i(icon)}<span><b>${haupt}</b>${neben ? `<small>${neben}</small>` : ''}</span></button>`;
+    return `<nav class="hfokus" aria-label="Das Wichtigste heute">
+      ${naechster ? chip('kalender', 'clock', `${naechster.start} ${AS.esc(naechster.titel)}`, naechster.start <= jetzt ? 'läuft gerade' : 'als Nächstes', true) : chip('kalender', 'calendar-blank', 'Keine Termine mehr', 'für heute')}
+      ${chip('aufgaben', 'check-square', offen ? `${offen} offen` : 'Alles erledigt', 'Aufgaben', offen > 0)}
+      ${gl.length ? chip('gewohnheiten', 'target', `${gd} von ${gl.length}`, 'Gewohnheiten', gd < gl.length) : ''}
+    </nav>`;
+  }
   function widgetHtml(id, i) {
     const w = W[id]; if (!w) return '';
-    return `<section class="wg glas" data-wid="${id}" data-w="${w.w}" data-h="${w.h}" ${w.m ? 'data-m="1"' : ''} style="${groesseStil(id)}animation-delay:${i * 60}ms">
+    return `<section class="wg glas ${istZu(id, i) ? 'zu' : ''}" data-wid="${id}" data-w="${w.w}" data-h="${w.h}" ${w.m ? 'data-m="1"' : ''} style="${groesseStil(id)}animation-delay:${i * 60}ms">
       <button class="weg" data-aktion="widget-weg" data-id="${id}" aria-label="Widget entfernen">−</button><span class="wg-gr" aria-label="Größe ändern"></span>${w.render()}</section>`;
   }
   function neuZeichnen(id) {
@@ -181,6 +198,7 @@
     const ids = liste();
     main.innerHTML = `<header class="kopf"><h1 class="disp" id="kopf-titel">Heute</h1><div class="datum">${AS.zeit.lang()}</div>
         <div class="rechts"><button class="btn" data-aktion="bearbeiten">${bearbeiten ? AS.i('check') + 'Fertig' : AS.i('pencil-simple') + 'Bearbeiten'}</button></div></header>
+      ${bearbeiten ? '' : fokusZeile()}
       <div class="raster ${bearbeiten ? 'bearbeiten' : ''}" id="raster">${ids.map(widgetHtml).join('')}
         <button class="wg-neu" data-aktion="widget-neu">${AS.i('plus')}Widget</button></div>`;
     if (bearbeiten) ziehenAktivieren(main.querySelector('#raster')); else langDruecken(main);
@@ -284,6 +302,13 @@
 
   /* ---------- Aktionen ---------- */
   function klick(e, main) {
+    const fk = e.target.closest('[data-fk]');
+    if (fk) { const z = fk.dataset.fk; if (z === 'gewohnheiten') { const el = main.querySelector('[data-wid="gewohnheiten"]'); if (el) { el.classList.remove('zu'); zuSetzen('gewohnheiten', false); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else if (AS.gewohnheiten) AS.gewohnheiten.verwalten(); } else location.hash = '#/' + z; AS.ton('klick'); return; }
+    // Handy: Tippen auf die Überschrift klappt ein Widget ein oder aus
+    const kopf = e.target.closest('.wg > h3');
+    if (kopf && AS.geraet() === 'handy' && !bearbeiten && !e.target.closest('button, a, input, select, label, [data-aktion]')) {
+      const wg = kopf.parentNode, zu = !wg.classList.contains('zu'); wg.classList.toggle('zu', zu); zuSetzen(wg.dataset.wid, zu); AS.ton(zu ? 'zu' : 'auf'); return;
+    }
     const b = e.target.closest('[data-aktion]'); if (!b) return;
     const a = b.dataset.aktion;
     if (a === 'bearbeiten') { bearbeiten = !bearbeiten; AS.ton(bearbeiten ? 'auf' : 'zu'); render(main); }

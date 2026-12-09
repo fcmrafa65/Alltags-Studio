@@ -387,6 +387,10 @@
           <div class="st-zeile" data-mt-z="termine"><span class="l">${AS.i('calendar-blank')}Termine</span><div class="chips">${[0, 5, 15, 30, 60].map(v => `<button class="chip ${m.vorlauf === v ? 'an' : ''}" data-vorlauf="${v}">${v ? v + ' min vorher' : 'Pünktlich'}</button>`).join('')}</div><button class="schalter ${m.termine ? 'an' : ''}" data-mt="termine" aria-label="Termine"></button></div>
           <div class="st-zeile" data-mt-z="aufgaben"><span class="l">${AS.i('check-square')}Aufgaben am Morgen</span><input type="time" data-feld="mtzeit" value="${m.aufgabenZeit}" class="mt-time"><button class="schalter ${m.aufgaben ? 'an' : ''}" data-mt="aufgaben" aria-label="Aufgaben"></button></div>
           <div class="st-zeile" data-mt-z="geburtstage"><span class="l">${AS.i('cake')}Geburtstage</span><span class="mini">zur selben Uhrzeit</span><button class="schalter ${m.geburtstage ? 'an' : ''}" data-mt="geburtstage" aria-label="Geburtstage"></button></div>
+          <div class="st-zeile" data-mt-z="vertraege"><span class="l">${AS.i('file-text')}Kündigungsfristen</span><span class="mini">14 und 3 Tage vorher</span><button class="schalter ${m.vertraege !== false ? 'an' : ''}" data-mt="vertraege" aria-label="Kündigungsfristen"></button></div>
+          <div class="st-zeile" data-mt-z="schule"><span class="l">${AS.i('graduation-cap')}Klassenarbeiten</span><span class="mini">am Abend vorher</span><button class="schalter ${m.schule !== false ? 'an' : ''}" data-mt="schule" aria-label="Klassenarbeiten"></button></div>
+          <div class="st-zeile" data-mt-z="reisen"><span class="l">${AS.i('airplane')}Reisen</span><span class="mini">am Tag vorher</span><button class="schalter ${m.reisen !== false ? 'an' : ''}" data-mt="reisen" aria-label="Reisen"></button></div>
+          <div class="st-zeile" data-mt-z="gewohnheiten"><span class="l">${AS.i('target')}Offene Gewohnheiten</span><span class="mt-ruhe"><input type="time" data-feld="gwzeit" value="${m.gewohnheitenZeit || '20:00'}" class="mt-time"></span><button class="schalter ${m.gewohnheiten !== false ? 'an' : ''}" data-mt="gewohnheiten" aria-label="Offene Gewohnheiten"></button></div>
           <div class="st-zeile" data-mt-z="ruhe"><span class="l">${AS.i('moon')}Ruhezeit</span><span class="mt-ruhe"><input type="time" data-feld="ruhevon" value="${m.ruhe.von}" class="mt-time"> bis <input type="time" data-feld="ruhebis" value="${m.ruhe.bis}" class="mt-time"></span><button class="schalter ${m.ruhe.an ? 'an' : ''}" data-mt="ruhe" aria-label="Ruhezeit"></button></div>
         </div>
         <div class="fb-ab"><button class="btn" data-mt-test>${AS.i('bell-ringing')}Test-Mitteilung</button></div>
@@ -662,9 +666,9 @@
     if (mt) {
       const k = mt.dataset.mt;
       if (k === 'an' && !E().mitteilungen.an) { mitteilungenAn().then(ok => { if (!ok) return; S.aendern(d => d.einstellungen.mitteilungen.an = true, 'still'); sch(mt, true); AS.$('.mt-opt', st.main).classList.remove('aus'); const [ek, et] = erlaubnis(), e = AS.$('.mt-erl', st.main); e.className = 'mt-erl ' + ek; e.textContent = et; AS.mitteilungenPlanen(); banner('Mitteilungen sind an. Ich erinnere dich rechtzeitig.'); }); return true; }
-      S.aendern(d => { const m = d.einstellungen.mitteilungen; if (k === 'an') m.an = false; else if (k === 'ruhe') m.ruhe.an = !m.ruhe.an; else m[k] = !m[k]; }, 'still');
-      const m = E().mitteilungen, an = k === 'an' ? m.an : k === 'ruhe' ? m.ruhe.an : m[k]; sch(mt, an); if (k === 'an') AS.$('.mt-opt', st.main).classList.toggle('aus', !an);
-      if (an && k !== 'ruhe') banner({ termine: 'Teamsitzung um 09:00 Uhr, in 15 Minuten', aufgaben: '3 Aufgaben warten heute auf dich.', geburtstage: 'Mama hat heute Geburtstag.' }[k]);
+      S.aendern(d => { const m = d.einstellungen.mitteilungen; if (k === 'an') m.an = false; else if (k === 'ruhe') m.ruhe.an = !m.ruhe.an; else m[k] = m[k] === false; }, 'still');
+      const m = E().mitteilungen, an = k === 'an' ? m.an : k === 'ruhe' ? m.ruhe.an : m[k] !== false; sch(mt, an); if (k === 'an') AS.$('.mt-opt', st.main).classList.toggle('aus', !an);
+      if (an && k !== 'ruhe') banner({ termine: 'Teamsitzung um 09:00 Uhr, in 15 Minuten', aufgaben: '3 Aufgaben warten heute auf dich.', geburtstage: 'Mama hat heute Geburtstag.', vertraege: 'Kündigungsfrist Handyvertrag: noch 14 Tage.', schule: 'Morgen: Klassenarbeit Haushaltsrecht.', reisen: 'Morgen geht es los: Ostsee.', gewohnheiten: 'Noch offen: 20 Minuten lernen.' }[k]);
       AS.mitteilungenPlanen(); return true;
     }
     const vl = t.closest('[data-vorlauf]'); if (vl) { S.aendern(d => d.einstellungen.mitteilungen.vorlauf = +vl.dataset.vorlauf, 'still'); AS.$$('[data-vorlauf]', st.main).forEach(b => b.classList.toggle('an', b === vl)); AS.ton('klick'); AS.mitteilungenPlanen(); const v = +vl.dataset.vorlauf; banner(`Teamsitzung um 09:00 Uhr${v ? `, in ${v} Minuten` : ''}`); return true; }
@@ -701,6 +705,7 @@
     if (f === 'modell') S.aendern(d => d.einstellungen.claude.modell = v.trim(), 'still');
     if (f === 'limit') S.aendern(d => d.einstellungen.claude.limit = Math.max(1, +v || 30), 'profil');
     if (f === 'mtzeit') { S.aendern(d => d.einstellungen.mitteilungen.aufgabenZeit = v || '08:00', 'still'); AS.mitteilungenPlanen(); }
+    if (f === 'gwzeit') { S.aendern(d => d.einstellungen.mitteilungen.gewohnheitenZeit = v, 'still'); }
     if (f === 'ruhevon' || f === 'ruhebis') { S.aendern(d => d.einstellungen.mitteilungen.ruhe[f === 'ruhevon' ? 'von' : 'bis'] = v, 'still'); AS.mitteilungenPlanen(); }
     if (t.id === 'bib-schrift' && t.files[0]) {
       const datei = t.files[0], name = datei.name.replace(/\.(woff2?|ttf|otf)$/i, '').replace(/[-_]+/g, ' ').trim() || 'Eigene Schrift';
@@ -710,7 +715,7 @@
     if (t.id === 'bib-icon' && t.files.length) {
       [...t.files].forEach((datei, i) => AS.dateiSpeichern(datei, 2e5).then(id => { const x = { id: S.id(), name: datei.name.replace(/\.(svg|png)$/i, ''), datei: id }; speichern(d => d.bibliothek.icons.push(x)); const raster = AS.$('#bi-eigen', st.main), neuEl = document.createElement('div'); neuEl.className = 'bi'; neuEl.dataset.biEigen = x.id; neuEl.innerHTML = `<img src="${AS.dateiBild(id)}" alt=""><span>${AS.esc(x.name)}</span><button class="bi-x" data-bi-weg="${x.id}" title="Entfernen">${AS.i('x')}</button>`; raster.insertBefore(neuEl, AS.$('.bi-neu', raster)); if (tempo() === 1) neuEl.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: i * 90, easing: 'cubic-bezier(.34,1.32,.64,1)', fill: 'backwards' }); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'gross' ? `„${datei.name}“ ist zu groß (bis 200 KB).` : 'Das Symbol konnte ich nicht speichern.'); }));
     }
-    if (t.dataset.aktion === 'import' && t.files[0]) t.files[0].text().then(x => { try { S.importieren(x); AS.ton('erledigt'); AS.hinweis('Sicherung eingespielt'); } catch (err) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht.'); } });
+    if (t.dataset.aktion === 'import' && t.files[0]) t.files[0].text().then(async x => { if (AS.sicherung) await AS.sicherung.anlegen('vor dem Einspielen').catch(() => { }); try { S.importieren(x); AS.ton('erledigt'); AS.hinweis('Sicherung eingespielt'); } catch (err) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht.'); } });
     if (t.id === 'hg-datei' && t.files[0]) AS.bildSpeichernGross(t.files[0]).then(id => { hgSetzen(c => { c.typ = 'foto'; c.bild = id; if (c.blur == null) c.blur = 0; if (c.dunkel == null) c.dunkel = 45; }, true); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'voll' ? 'Der Speicher im Gerät ist voll. Mit der Cloud wird das mehr.' : 'Das Bild konnte ich nicht lesen.'); });
   }
   function ueber(e) {

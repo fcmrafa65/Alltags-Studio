@@ -33,7 +33,7 @@ window.AS = window.AS || {};
       guthaben: { claude: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 }, openai: { betrag: 5, waehrung: '€', seit: '', lokalUsd: 0 } }, // aufgeladenes Guthaben je Anbieter
       figur: { an: true, groesse: 'mittel', momente: { begruessung: true, zuhoeren: true, denken: true, erledigt: true, abend: true } },
       stimme: { an: true, key: '', modell: 'gpt-4o-mini-tts', stimme: 'marin', art: 'locker', tempo: 1, begruessungVorlesen: false, anbieter: 'openai', el: { key: '', stimme: '', stimmeName: '', modell: 'eleven_flash_v2_5', stimmen: [], preis: '', stabil: 0.45, stil: 0.15 } },
-      mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },
+      mitteilungen: { an: false, termine: true, vorlauf: 15, aufgaben: true, geburtstage: true, vertraege: true, schule: true, reisen: true, gewohnheiten: true, gewohnheitenZeit: '20:00', aufgabenZeit: '08:00', ruhe: { an: true, von: '22:00', bis: '07:00' } },
       bedienung: { kuerzel: true, wischen: true, haptik: true }
     },
     bibliothek: { schriften: [], icons: [] },
@@ -120,7 +120,7 @@ window.AS = window.AS || {};
     kreativ: { karten: [], mood: [] },  // karten { id, titel, art:'edit'|'aufkleber'|'sonst', stufe:'idee'|'arbeit'|'fertig'|'online', fortschritt, song, notiz, datum, bild, link }
     website: { lernpfad: null, aufgaben: [], inspo: [] },
     urlaub: { reisen: [] },  // { id, name, von, bis, budget, ausgaben:[{id,text,betrag}], pack:[{id,text,da}], ideen:[{id,text,erledigt}], notiz }
-    pruefung: { themen: [] },  // { id, name, bereich, stand:'nein'|'unsicher'|'ja' }
+    pruefung: { themen: [], karten: [] },  // themen: { id, name, bereich, stand:'nein'|'unsicher'|'ja' } · karten: { id, thema, frage, antwort, kiste:1-4, faellig }
     geschenke: {
       anlaesse: [{ id: 'geb', name: 'Geburtstage', typ: 'geb', datum: '', budget: 0, standard: 0, budgets: {}, personen: [], farbe: '#FF6FB0' }],
       aktiv: 'geb',
