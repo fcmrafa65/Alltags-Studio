@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fahrgemeinschaft</title>
+<meta name="theme-color" content="#0B1430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fahrten">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiges Werkzeug für zwei, schnell im Alltag
+   IDEA: ein Fahrtenbuch, das selbst abrechnet
+   PICTURE: der Wochenausgleich groß im dunklen Kopf, darunter die Fahrten
+   COLOUR and TYPE: Navy, Blau, Weiß; Inter in vier Größen
+   LAYOUT: eine Spalte bis 640px, Blatt von unten zum Eintragen */
+:root{color-scheme:light dark;--bg:light-dark(#F3F5F9,#0A0F1F);--card:light-dark(#fff,#121A30);--ink:light-dark(#0F172A,#EEF2FA);--mut:light-dark(#64748B,#93A0BC);--line:light-dark(#E5E9F0,#222C46);--soft:light-dark(#F1F4F8,#1A2340);--blue:#2563FF;--bsoft:light-dark(#EAF0FF,#1A2A5C);--bink:light-dark(#2563FF,#8DAEFF);--navy:#0B1430;--navy2:#16224A;--navy3:#24356A;--ond:#9DB0E0;--ok:#4ADE80;--okbg:#1D3A2C;--warn:light-dark(#B45309,#FBBF24);--err:light-dark(#DC2626,#F87171);--ease:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.press{transition:transform 160ms var(--ease)}.press:active{transform:scale(.97)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{background:var(--navy);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:clamp(22px,6vw,28px);line-height:1.1;margin:0;font-weight:700}
+.pill{white-space:nowrap;flex:none;background:var(--navy2);color:var(--ond);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:500;min-height:40px}
+.weeks{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:18px -16px 0;padding:2px 16px 4px;scrollbar-width:none}
+.weeks::-webkit-scrollbar{display:none}
+.wk{flex:0 0 156px;white-space:nowrap;scroll-snap-align:start;text-align:left;border-radius:18px;padding:12px 14px;background:var(--navy2);color:#fff;position:relative;min-height:72px}
+.wk b{display:block;font-size:18px}.wk small{font-size:12.5px;color:var(--ond)}
+.wk.paid small{color:var(--ok)}
+.wk.paid::after{content:"";position:absolute;right:12px;top:13px;width:20px;height:20px;border-radius:50%;background:var(--okbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 10.5l2.6 2.6L14 7.5' fill='none' stroke='%234ADE80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.wk.blank{background:none;box-shadow:inset 0 0 0 2px var(--navy3)}.wk.blank b{color:#7A8BBA}.wk.blank small{color:#5E6F99}
+.wk.sel{background:#fff;color:var(--ink)}.wk.sel b{color:#0F172A}.wk.sel small{color:#64748B}
+.res{margin-top:26px}
+.res p{margin:0;color:var(--ond);font-size:15px}
+.amt{font-size:clamp(56px,16vw,84px);font-weight:700;line-height:1;margin:8px 0 6px;letter-spacing:-.02em}
+.res .who{font-size:19px;font-weight:600;margin:0;color:#fff}
+.formula{color:var(--ond);font-size:14px;margin-top:4px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.btn{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:99px;font-weight:600;font-size:15px;text-decoration:none;padding:0 14px;text-align:center}
+.b1{background:var(--blue);color:#fff;font-size:14px}.b2{background:var(--navy2);color:#fff}
+.b1.done{background:var(--okbg);color:var(--ok)}
+.chk{width:20px;height:20px;display:none}.b1.done .chk{display:block;animation:pop 320ms var(--ease)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.chk path{stroke-dasharray:14;stroke-dashoffset:0;animation:draw 360ms var(--ease) 80ms backwards}
+@keyframes draw{from{stroke-dashoffset:14}}
+</style>
+<header class="hd">
+  <div class="wrap">
+    <div class="top"><h1>Fahrgemeinschaft</h1><button class="pill press" id="setBtn" aria-label="Einstellungen öffnen"><span id="rateLbl">0,20 € pro km</span></button></div>
+    <div class="weeks" id="weeks" role="tablist" aria-label="Woche wählen"></div>
+    <div class="res" aria-live="polite">
+      <p id="resLbl">Ausgleich</p>
+      <div class="amt num" id="amt">0,00 €</div>
+      <p class="who" id="who">Noch keine Fahrten</p>
+      <div class="formula num" id="formula"></div>
+      <div class="acts">
+        <button class="btn b1 press" id="paidBtn"><svg class="chk" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Als bezahlt markieren</span></button>
+        <a class="btn b2 press" id="waBtn" href="#" target="_blank" rel="noopener">In WhatsApp teilen</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:16px 0 120px}
+.card{background:var(--card);border-radius:24px;padding:20px;margin-top:14px}
+.cmp{display:flex;justify-content:space-between;gap:12px}
+.cmp span{font-size:15px;font-weight:600}.cmp .a{color:var(--bink)}
+.cmp strong{display:block;font-size:28px;line-height:1.2}
+.bar{display:flex;gap:6px;height:12px;margin:14px 0 10px}
+.bar i{display:block;border-radius:6px;background:var(--blue);transition:flex-grow 300ms var(--ease)}
+.bar i+i{background:var(--ink)}
+.sub{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;gap:8px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.ch h2{font-size:21px;margin:0}
+.ch small{color:var(--mut);font-size:14px}
+.day{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0}
+.dt{border-radius:16px;background:var(--soft);text-align:center;padding:9px 0}
+.dt b{display:block;font-size:19px;line-height:1.2}.dt small{color:var(--mut);font-size:13px}
+.dt.a{background:var(--bsoft)}.dt.a b{color:var(--bink)}
+.tr{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;padding:4px 0;border-radius:10px}
+.tr+.tr{margin-top:8px}
+.tr .n{font-weight:600;font-size:17px}.tr .n.a{color:var(--bink)}
+.tr .v{grid-row:span 2;font-weight:700;font-size:19px}
+.tr .m{color:var(--mut);font-size:14px}
+.none{color:var(--mut);font-size:15px;text-align:left;padding:8px 0}
+.off{display:inline-block;background:var(--soft);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:500}
+.plus{width:44px;height:44px;border-radius:50%;background:var(--soft);font-size:22px;line-height:1;color:var(--mut)}
+.days{display:flex;flex-direction:column}
+.dbody{display:flex;flex-direction:column}.dbody.w{grid-column:span 2}
+.empty{color:var(--mut);text-align:center;padding:18px 0 6px}
+.yr{display:flex;align-items:center;gap:6px}
+.yr button{width:40px;height:40px;border-radius:50%;background:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th{color:var(--mut);font-weight:500;text-align:right;padding:8px 0 8px 8px;font-size:14px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{text-align:right;padding:10px 0 10px 8px;border-top:1px solid var(--line);white-space:nowrap}
+tfoot td{font-weight:700}
+.fab{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%);pointer-events:none}
+.fab button{pointer-events:auto;width:100%;max-width:608px;margin:0 auto;display:flex;min-height:58px;font-size:17px;background:var(--ink);color:var(--bg)}
+.note{color:var(--mut);font-size:14px;text-align:center;margin:18px 0 0}
+</style>
+<main class="wrap">
+  <section class="card" aria-label="Kilometer im Vergleich">
+    <div class="cmp"><div><span class="a" id="nA">Rafa</span><strong class="num" id="kA">0,0 km</strong></div><div style="text-align:right"><span id="nB">Mary</span><strong class="num" id="kB">0,0 km</strong></div></div>
+    <div class="bar"><i id="bA" style="flex-grow:1"></i><i id="bB" style="flex-grow:1"></i></div>
+    <div class="sub"><span id="cA">0 Fahrten</span><span id="cB">0 Fahrten</span></div>
+  </section>
+
+  <section class="card">
+    <div class="ch"><h2>Fahrten</h2><small>Trip beim Abholen und Absetzen</small></div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section class="card">
+    <div class="ch"><h2 id="ovT">Übersicht</h2><div class="yr"><button class="press" id="yPrev" aria-label="Vorheriges Jahr">‹</button><button class="press" id="yNext" aria-label="Nächstes Jahr">›</button></div></div>
+    <table><thead><tr><th>Monat</th><th id="thA">Rafa</th><th id="thB">Mary</th><th>Ausgleich</th></tr></thead><tbody id="ovB"></tbody><tfoot id="ovF"></tfoot></table>
+  </section>
+  <p class="note" id="status">Verbinde …</p>
+</main>
+<div class="fab"><button class="btn press" id="addBtn">+ Fahrt eintragen</button></div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgb(8 12 26 / .5);opacity:0;pointer-events:none;transition:opacity 220ms var(--ease);z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--card);border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform 220ms var(--ease);z-index:11;max-width:640px;margin:0 auto;visibility:hidden}
+.sheet.on{transform:none;transition:transform 380ms var(--drawer);visibility:visible}
+.grab{width:48px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sh h2{margin:0;font-size:24px}
+.sh button{color:var(--mut);min-height:44px;padding:0 4px}
+.lbl{display:block;color:var(--mut);font-size:14px;margin:18px 0 8px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.chip{border-radius:14px;background:var(--soft);padding:8px 0;min-height:56px}
+.chip b{display:block;font-size:17px}.chip small{font-size:12px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}.chip[aria-pressed=true] small{color:inherit;opacity:.7}
+.date{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:99px;padding:4px}
+.seg button{min-height:46px;border-radius:99px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--bink);box-shadow:0 1px 3px rgb(0 0 0 / .12)}
+.fld{display:flex;align-items:center;border:2px solid var(--line);border-radius:18px;padding:0 18px;background:var(--card)}
+.fld:focus-within{border-color:var(--blue)}
+.fld input{flex:1;border:0;background:none;font-size:34px;font-weight:700;padding:12px 0;outline:none;width:100%}
+.fld span{color:var(--mut);font-weight:600}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0;min-height:20px}
+.hint.w{color:var(--warn)}.hint.e{color:var(--err)}
+.txt{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.txt:focus{border-color:var(--blue);outline:none}
+.out{display:flex;justify-content:space-between;align-items:center;background:var(--bsoft);color:var(--bink);border-radius:18px;padding:16px 18px;margin-top:18px}
+.out strong{font-size:28px}
+.save{width:100%;margin-top:14px;min-height:56px;background:var(--ink);color:var(--bg);font-size:17px}
+.save:disabled{opacity:.4;cursor:default}
+.del{width:100%;margin-top:8px;min-height:48px;color:var(--err);font-weight:600}
+.reasons{display:flex;flex-wrap:wrap;gap:8px}
+.reasons button{min-height:44px;padding:0 16px;border-radius:99px;background:var(--soft);font-weight:500}
+.reasons button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:20;transition:opacity 200ms var(--ease),transform 200ms var(--ease);pointer-events:none;max-width:calc(100% - 32px);font-size:15px}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px}
+</style>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="grab"></div>
+  <div class="sh"><h2 id="shT">Fahrt eintragen</h2><button id="shX">Abbrechen</button></div>
+  <div class="seg" style="margin-top:16px" id="mode"><button data-m="trip" aria-pressed="true">Fahrt</button><button data-m="off" aria-pressed="false">Freier Tag</button></div>
+  <span class="lbl">Tag</span>
+  <div class="chips" id="chips"></div>
+  <input type="date" class="date" id="date" aria-label="Anderes Datum">
+  <div id="tripF">
+    <span class="lbl">Wer fährt?</span>
+    <div class="seg" id="drv"><button data-d="a" aria-pressed="true" id="dA">Rafa</button><button data-d="b" aria-pressed="false" id="dB">Mary</button></div>
+    <label class="lbl" for="st">Trip beim Abholen</label>
+    <div class="fld"><input id="st" inputmode="decimal" autocomplete="off" placeholder="0,0"><span>km</span></div>
+    <p class="hint" id="stH"></p>
+    <label class="lbl" for="en">Trip beim Absetzen</label>
+    <div class="fld"><input id="en" inputmode="decimal" autocomplete="off" placeholder="0,0"><span>km</span></div>
+    <p class="hint" id="enH"></p>
+    <label class="lbl" for="nt">Notiz (optional)</label>
+    <input class="txt" id="nt" maxlength="80" placeholder="z. B. Umweg Apotheke">
+    <div class="out"><span>Ergibt</span><strong class="num" id="res">0,0 km</strong></div>
+  </div>
+  <div id="offF" hidden>
+    <span class="lbl">Grund</span>
+    <div class="reasons" id="reasons"></div>
+  </div>
+  <button class="btn save press" id="save">Speichern</button>
+  <button class="btn del" id="del" hidden>Löschen</button>
+</section>
+
+<section class="sheet" id="setS" role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="grab"></div>
+  <div class="sh"><h2 id="setT">Einstellungen</h2><button id="setX">Schließen</button></div>
+  <label class="lbl" for="sA">Name Person 1</label><input class="txt" id="sA" maxlength="20">
+  <label class="lbl" for="sB">Name Person 2</label><input class="txt" id="sB" maxlength="20">
+  <label class="lbl" for="sR">Preis pro km in €</label><input class="txt" id="sR" inputmode="decimal">
+  <p class="hint">Gilt für neue Fahrten. Ältere behalten ihren Preis.</p>
+  <span class="lbl">Ausgleich</span>
+  <div class="seg" id="hfS"><button data-h="0" aria-pressed="true">Voller km-Preis</button><button data-h="1" aria-pressed="false">Halbiert</button></div>
+  <p class="hint">Voller km-Preis: (km Rafa − km Mary) × Preis. Halbiert: dasselbe geteilt durch 2.</p>
+  <span class="lbl">Auf diesem Gerät bin ich</span>
+  <div class="seg" id="meS"><button data-d="a" aria-pressed="true" id="mA">Rafa</button><button data-d="b" aria-pressed="false" id="mB">Mary</button></div>
+  <button class="btn save press" id="setSave">Speichern</button>
+</section>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Rückgängig</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n1=x=>(+x||0).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const eur=x=>(+x||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const num=s=>{const v=parseFloat(String(s).replace(/\./g,'').replace(',','.'));return isFinite(v)?v:NaN};
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ddmm=d=>pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.';
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const isoWeek=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-((t.getDay()+6)%7));const y=t.getFullYear();const w1=new Date(y,0,4);return {y,w:1+Math.round(((t-w1)/864e5-3+((w1.getDay()+6)%7))/7)}};
+const wkey=d=>{const {y,w}=isoWeek(d);return y+'-W'+pad(w)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ls={get(k,f){try{return localStorage.getItem(k)??f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const dev=ls.get('fg-dev','')||(()=>{const v=Math.random().toString(36).slice(2,10);ls.set('fg-dev',v);return v})();
+
+const S={trips:new Map(),weeks:new Map(),off:new Map(),set:{a:'Rafa',b:'Mary',rate:.2,half:false},me:ls.get('fg-me','a'),sel:monday(new Date()),year:new Date().getFullYear(),db:null,loaded:false};
+const name=k=>S.set[k]||(k==='a'?'Rafa':'Mary');
+const tkm=t=>Math.round((t.end-t.start)*10)/10;
+
+function weekStats(mon){
+  const k=wkey(mon);let A=0,B=0,cA=0,cB=0,mA=0,mB=0;const rates=new Set();
+  for(const t of S.trips.values()){if(wkey(pd(t.date))!==k)continue;const km=tkm(t),r=t.rate??S.set.rate;rates.add(r);
+    if(t.driver==='a'){A+=km;cA++;mA+=km*r}else{B+=km;cB++;mB+=km*r}}
+  const net=(mA-mB)/(S.set.half?2:1);return {k,A:Math.round(A*10)/10,B:Math.round(B*10)/10,cA,cB,net:Math.round(net*100)/100,rates,n:cA+cB};
+}
+
+function renderWeeks(){
+  const cur=monday(new Date());let first=addD(cur,-56);
+  for(const t of S.trips.values()){const m=monday(pd(t.date));if(m<first)first=m}
+  const end=addD(cur,14);if(S.sel>end)S.sel=cur;
+  let h='';for(let m=new Date(first);m<=end;m=addD(m,7)){const st=weekStats(m),wd=S.weeks.get(st.k),sel=+m===+S.sel;
+    const paid=wd?.paid&&st.n>0;const cls=sel?'sel':paid?'paid':st.n?'':'blank';
+    const sub=paid&&!sel?'bezahlt':ddmm(m)+' bis '+ddmm(addD(m,4));
+    h+=`<button class="wk press ${cls}" role="tab" aria-selected="${sel}" data-m="${ds(m)}"><b>KW ${isoWeek(m).w}</b><small>${sub}</small></button>`}
+  const el=$('weeks');el.innerHTML=h;
+  const s=el.querySelector('.sel'),tag=ds(S.sel)+S.loaded;if(s&&renderWeeks.last!==tag){renderWeeks.last=tag;requestAnimationFrame(()=>{const x=el.querySelector('.sel');if(x)el.scrollLeft=x.offsetLeft-el.clientWidth/2+x.clientWidth/2})}
+}
+
+function renderHead(){
+  const st=weekStats(S.sel),wd=S.weeks.get(st.k),w=isoWeek(S.sel).w,paid=!!wd?.paid&&st.n>0;
+  $('resLbl').textContent=`Ausgleich für KW ${w}`+(st.n?(paid?', bezahlt':', noch offen'):'');
+  $('amt').textContent=eur(Math.abs(st.net));
+  const payer=st.net>0?'b':'a',rec=payer==='a'?'b':'a';
+  $('who').textContent=!st.n?'Noch keine Fahrten':st.net===0?'Alles ausgeglichen':`${name(payer)} zahlt an ${name(rec)}`;
+  const one=st.rates.size===1?[...st.rates][0]:null;
+  $('formula').textContent=!st.n?'':one!=null?`(${n1(st.A)} km − ${n1(st.B)} km) × ${(one/(S.set.half?2:1)).toLocaleString('de-DE',{minimumFractionDigits:2})} €`:'Berechnet mit dem km-Preis jeder Fahrt';
+  const pb=$('paidBtn');pb.classList.toggle('done',paid);pb.querySelector('span').textContent=paid?'Bezahlt':'Als bezahlt markieren';
+  pb.disabled=!st.n||st.net===0;pb.style.opacity=pb.disabled?.5:1;
+  const txt=`Fahrgemeinschaft KW ${w} (${ddmm(S.sel)} bis ${ddmm(addD(S.sel,4))}): ${name('a')} ${n1(st.A)} km, ${name('b')} ${n1(st.B)} km. `+(st.net===0?'Alles ausgeglichen.':`${name(payer)} zahlt ${eur(Math.abs(st.net))} an ${name(rec)}.`);
+  $('waBtn').href='https://wa.me/?text='+encodeURIComponent(txt);
+  $('nA').textContent=$('thA').textContent=$('dA').textContent=$('mA').textContent=name('a');
+  $('nB').textContent=$('thB').textContent=$('dB').textContent=$('mB').textContent=name('b');
+  $('kA').textContent=n1(st.A)+' km';$('kB').textContent=n1(st.B)+' km';
+  $('bA').style.flexGrow=st.A||(st.n?0:1);$('bB').style.flexGrow=st.B||(st.n?0:1);
+  $('cA').textContent=st.cA+(st.cA===1?' Fahrt':' Fahrten');$('cB').textContent=st.cB+(st.cB===1?' Fahrt':' Fahrten');
+  $('rateLbl').textContent=eur(S.set.rate)+' pro km';
+}
+
+function renderDays(){
+  let h='';
+  for(let i=0;i<7;i++){const d=addD(S.sel,i),key=ds(d);
+    const ts=[...S.trips.entries()].filter(([,t])=>t.date===key).sort((x,y)=>x[1].start-y[1].start);
+    if(i>4&&!ts.length)continue;
+    const off=S.off.get(key),a=ts.some(([,t])=>t.driver==='a')&&!ts.some(([,t])=>t.driver==='b');
+    let body='';
+    if(ts.length)body=ts.map(([id,t])=>`<button class="tr press" data-id="${esc(id)}"><span class="n ${t.driver==='a'?'a':''}">${esc(name(t.driver))}</span><span class="v num">${n1(tkm(t))} km</span><span class="m num">${n1(t.start)} bis ${n1(t.end)}${t.note?', '+esc(t.note):''}</span></button>`).join('');
+    else if(off)body=`<button class="none press" data-off="${key}"><span class="off">${esc(off.reason)}</span></button>`;
+    else body=`<span class="none">Keine Fahrt</span>`;
+    h+=`<div class="day"><div class="dt ${a?'a':''}"><b>${WD[d.getDay()]}</b><small>${ddmm(d)}</small></div><div class="dbody ${ts.length||off?'w':''}">${body}</div>${ts.length||off?'':`<button class="plus press" data-add="${key}" aria-label="Fahrt am ${ddmm(d)} eintragen">+</button>`}</div>`}
+  $('days').innerHTML=h;
+}
+
+function renderOv(){
+  $('ovT').textContent='Übersicht '+S.year;
+  const M=Array.from({length:12},()=>({A:0,B:0,net:0,n:0}));
+  for(const t of S.trips.values()){const d=pd(t.date);if(d.getFullYear()!==S.year)continue;const m=M[d.getMonth()],km=tkm(t),r=t.rate??S.set.rate;m.n++;
+    if(t.driver==='a'){m.A+=km;m.net+=km*r/(S.set.half?2:1)}else{m.B+=km;m.net-=km*r/(S.set.half?2:1)}}
+  const fmtNet=v=>Math.abs(v)<.005?'0,00 €':`${eur(Math.abs(v))} an ${esc(name(v>0?'a':'b'))}`;
+  const rows=M.map((m,i)=>m.n?`<tr><td>${MON[i]}</td><td class="num">${n1(m.A)}</td><td class="num">${n1(m.B)}</td><td class="num">${fmtNet(m.net)}</td></tr>`:'').join('');
+  $('ovB').innerHTML=rows||`<tr><td colspan="4" style="text-align:left;color:var(--mut)">Noch keine Fahrten in ${S.year}</td></tr>`;
+  const T=M.reduce((s,m)=>({A:s.A+m.A,B:s.B+m.B,net:s.net+m.net,n:s.n+m.n}),{A:0,B:0,net:0,n:0});
+  $('ovF').innerHTML=T.n?`<tr><td>Gesamt</td><td class="num">${n1(T.A)}</td><td class="num">${n1(T.B)}</td><td class="num">${fmtNet(T.net)}</td></tr>`:'';
+}
+
+function render(){renderWeeks();renderHead();renderDays();renderOv()}
+
+/* toast */
+let tT;function toast(msg,undo){$('toastT').textContent=msg;const b=$('toastB');b.hidden=!undo;b.onclick=()=>{undo();hideT()};$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(hideT,undo?5000:3000)}
+function hideT(){$('toast').classList.remove('on')}
+
+/* data */
+const SB_URL='https://krovotxiqshtvggjnalm.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyb3ZvdHhpcXNodHZnZ2puYWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5Mzc3MTEsImV4cCI6MjExMjUxMzcxMX0.H_T18omnuv4QC1AY9R8ypbI20D4v5vCmByyTBK4WQ9E';
+const T={trips:'trips',weeks:'weeks',off:'off_days',settings:'settings'};
+const toRow={
+  trips:(id,d)=>({id,date:d.date,driver:d.driver,start_km:d.start,end_km:d.end,note:d.note||'',rate:d.rate,dev:d.by||dev}),
+  weeks:(id,d)=>({id,paid:!!d.paid,amount:d.amount??null,payer:d.payer??null,dev:d.by||dev,updated_at:new Date().toISOString()}),
+  off:(id,d)=>({date:id,reason:d.reason,dev:d.by||dev,updated_at:new Date().toISOString()}),
+  settings:(id,d)=>({id,a:d.a,b:d.b,rate:d.rate,half:!!d.half})};
+const fromRow={
+  trips:r=>[r.id,{date:r.date,driver:r.driver,start:+r.start_km,end:+r.end_km,note:r.note||'',rate:+r.rate,by:r.dev}],
+  weeks:r=>[r.id,{paid:r.paid,amount:r.amount==null?null:+r.amount,payer:r.payer,by:r.dev}],
+  off:r=>[r.date,{reason:r.reason,by:r.dev}],
+  settings:r=>[r.id,{a:r.a,b:r.b,rate:+r.rate,half:!!r.half}]};
+const keyOf={trips:'id',weeks:'id',off:'date',settings:'id'};
+async function put(c,id,data){if(!S.db){toast('Keine Verbindung. Bitte später nochmal.');return false}
+  const {error}=c==='settings'?await S.db.from(T[c]).update(toRow[c](id,data)).eq('id',id):await S.db.from(T[c]).upsert(toRow[c](id,data));
+  if(error){toast('Speichern fehlgeschlagen. Internet da?');return false}
+  apply(c,toRow[c](id,data),false);return true}
+async function del(c,id){if(!S.db)return false;const {error}=await S.db.from(T[c]).delete().eq(keyOf[c],id);if(error){toast('Löschen fehlgeschlagen');return false}
+  mapOf(c).delete(id);render();return true}
+const mapOf=c=>c==='trips'?S.trips:c==='weeks'?S.weeks:S.off;
+function apply(c,row,remove){
+  if(c==='settings'){const [,v]=fromRow.settings(row);S.set={...S.set,...v};render();return}
+  const [id,v]=fromRow[c](row);const m=mapOf(c);if(remove)m.delete(id);else m.set(id,v);render()}
+async function loadAll(){
+  const [a,b,c,d]=await Promise.all([S.db.from('trips').select('*'),S.db.from('weeks').select('*'),S.db.from('off_days').select('*'),S.db.from('settings').select('*')]);
+  if(a.error||b.error||c.error||d.error)throw new Error('load');
+  S.trips=new Map(a.data.map(fromRow.trips));S.weeks=new Map(b.data.map(fromRow.weeks));S.off=new Map(c.data.map(fromRow.off));
+  for(const r of d.data)if(r.id==='main')S.set={...S.set,...fromRow.settings(r)[1]};
+  S.loaded=true;render()}
+
+/* sheet */
+const sh={id:null,date:null,drv:'a',mode:'trip',reason:'Urlaub',offEdit:false};
+const REASONS=['Urlaub','Krank','Homeoffice','Feiertag','Andere Fahrt'];
+let lastFocus;
+function openS(el){lastFocus=document.activeElement;$('scrim').classList.add('on');el.classList.add('on');setTimeout(()=>el.querySelector('input,button:not(#shX):not(#setX)')?.focus({preventScroll:true}),60)}
+function closeS(){$('scrim').classList.remove('on');$('sheet').classList.remove('on');$('setS').classList.remove('on');lastFocus?.focus?.({preventScroll:true})}
+function chips(){let h='';for(let i=0;i<5;i++){const d=addD(S.sel,i),k=ds(d);h+=`<button class="chip press" data-d="${k}" aria-pressed="${k===sh.date}"><b>${WD[d.getDay()]}</b><small>${ddmm(d)}</small></button>`}$('chips').innerHTML=h;$('date').value=sh.date}
+function seg(el,val,attr){for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset[attr]===val)}
+function lastEnd(drv,date,skip){let best=null;for(const [id,t] of S.trips){if(id===skip||t.driver!==drv||t.date>date)continue;if(!best||t.date>best.date||(t.date===best.date&&t.end>best.end))best=t}return best}
+function check(){
+  if(sh.mode==='off'){$('save').disabled=false;return}
+  const s=num($('st').value),e=num($('en').value),le=lastEnd(sh.drv,sh.date,sh.id);
+  let sH=le?`Zuletzt abgesetzt bei ${n1(le.end)}`:'',sC='',eH='',eC='',ok=isFinite(s)&&isFinite(e);
+  if(isFinite(s)&&le&&s<le.end){sH=`Kleiner als der letzte Wert (${n1(le.end)}). Trip zurückgesetzt?`;sC='w'}
+  if(ok&&e<=s){eH='Absetzen muss größer sein als Abholen';eC='e';ok=false}
+  else if(ok&&e-s>150){eH='Ungewöhnlich lang. Stimmt das?';eC='w'}
+  $('stH').textContent=sH;$('stH').className='hint '+sC;$('enH').textContent=eH;$('enH').className='hint '+eC;
+  $('res').textContent=ok?n1(Math.round((e-s)*10)/10)+' km':'0,0 km';$('save').disabled=!ok;
+}
+function setMode(m){sh.mode=m;seg($('mode'),m,'m');$('tripF').hidden=m!=='trip';$('offF').hidden=m!=='off';$('shT').textContent=m==='off'?'Freien Tag markieren':sh.id?'Fahrt bearbeiten':'Fahrt eintragen';
+  $('reasons').innerHTML=REASONS.map(r=>`<button class="press" data-r="${r}" aria-pressed="${r===sh.reason}">${r}</button>`).join('');$('del').hidden=!(sh.id||(m==='off'&&sh.offEdit));check()}
+function openTrip(id,date){
+  const t=id?S.trips.get(id):null;sh.id=id||null;sh.offEdit=false;
+  sh.date=t?t.date:date||(()=>{const today=ds(new Date());const inWeek=today>=ds(S.sel)&&today<=ds(addD(S.sel,6));return inWeek?today:ds(S.sel)})();
+  sh.drv=t?t.driver:S.me;seg($('drv'),sh.drv,'d');
+  $('st').value=t?n1(t.start):'';$('en').value=t?n1(t.end):'';$('nt').value=t?.note||'';
+  const o=S.off.get(sh.date);if(!t&&o&&date){sh.offEdit=true;sh.reason=o.reason}
+  chips();setMode(!t&&sh.offEdit?'off':'trip');openS($('sheet'));
+}
+$('addBtn').onclick=()=>openTrip();
+$('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id)openTrip(b.dataset.id);else if(b.dataset.add)openTrip(null,b.dataset.add);else if(b.dataset.off)openTrip(null,b.dataset.off)};
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sh.date=b.dataset.d;chips();check()};
+$('date').onchange=e=>{if(e.target.value){sh.date=e.target.value;chips();check()}};
+$('drv').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.drv=b.dataset.d;seg($('drv'),sh.drv,'d');check()};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('reasons').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.reason=b.dataset.r;seg($('reasons'),sh.reason,'r')};
+$('st').oninput=$('en').oninput=check;
+$('shX').onclick=$('setX').onclick=$('scrim').onclick=closeS;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
+$('save').onclick=async()=>{
+  if(sh.mode==='off'){if(await put('off',sh.date,{reason:sh.reason,by:dev,at:Date.now()})){closeS();toast(`${ddmm(pd(sh.date))} als ${sh.reason} markiert`)}return}
+  const s=num($('st').value),e=num($('en').value);if(!(e>s))return;
+  const old=sh.id?S.trips.get(sh.id):null,id=sh.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const data={date:sh.date,driver:sh.drv,start:Math.round(s*10)/10,end:Math.round(e*10)/10,note:$('nt').value.trim().slice(0,80),rate:old?.rate??S.set.rate,by:dev,at:Date.now()};
+  if(await put('trips',id,data)){closeS();toast(old?'Fahrt geändert':'Fahrt gespeichert');if(S.off.has(sh.date))del('off',sh.date)}
+};
+$('del').onclick=async()=>{
+  if(sh.mode==='off'){const o=S.off.get(sh.date),d=sh.date;if(await del('off',d)){closeS();toast('Freier Tag entfernt',()=>put('off',d,o))}return}
+  const id=sh.id,t=S.trips.get(id);if(await del('trips',id)){closeS();toast('Fahrt gelöscht',()=>put('trips',id,t))}
+};
+
+/* weeks + paid */
+$('weeks').onclick=e=>{const b=e.target.closest('.wk');if(!b)return;S.sel=pd(b.dataset.m);render()};
+$('weeks').onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();S.sel=addD(S.sel,e.key==='ArrowLeft'?-7:7);render();$('weeks').querySelector('.sel')?.scrollIntoView({inline:'center',block:'nearest'});$('weeks').querySelector('.sel')?.focus()};
+$('paidBtn').onclick=async()=>{const st=weekStats(S.sel),wd=S.weeks.get(st.k);
+  const data=wd?.paid?{paid:false,by:dev,at:Date.now()}:{paid:true,amount:Math.abs(st.net),payer:st.net>0?'b':'a',by:dev,at:Date.now()};
+  if(await put('weeks',st.k,data)&&!data.paid)toast('Wieder als offen markiert')};
+
+/* overview year */
+$('yPrev').onclick=()=>{S.year--;renderOv()};$('yNext').onclick=()=>{S.year++;renderOv()};
+
+/* settings */
+$('setBtn').onclick=()=>{$('sA').value=name('a');$('sB').value=name('b');$('sR').value=(S.set.rate).toLocaleString('de-DE',{minimumFractionDigits:2});seg($('meS'),S.me,'d');seg($('hfS'),S.set.half?'1':'0','h');openS($('setS'))};
+$('meS').onclick=e=>{const b=e.target.closest('button');if(b)seg($('meS'),b.dataset.d,'d')};
+$('hfS').onclick=e=>{const b=e.target.closest('button');if(b)seg($('hfS'),b.dataset.h,'h')};
+$('setSave').onclick=async()=>{const me=$('meS').querySelector('[aria-pressed=true]').dataset.d;S.me=me;ls.set('fg-me',me);
+  const r=num($('sR').value),data={a:$('sA').value.trim().slice(0,20)||'Rafa',b:$('sB').value.trim().slice(0,20)||'Mary',rate:r>0&&r<5?Math.round(r*1000)/1000:S.set.rate,half:$('hfS').querySelector('[aria-pressed=true]').dataset.h==='1'};
+  if(await put('settings','main',data)){closeS();toast('Einstellungen gespeichert')}};
+
+/* boot */
+render();
+const timer=setTimeout(()=>{if(!S.loaded)$('status').textContent='Die Verbindung dauert länger als sonst. Einträge erscheinen, sobald sie geladen sind.'},10000);
+(async()=>{
+  if(!window.supabase){clearTimeout(timer);$('status').textContent='Verbindung nicht möglich. Bitte Internet prüfen und Seite neu laden.';return}
+  S.db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+  try{await loadAll()}catch(e){clearTimeout(timer);$('status').textContent='Laden fehlgeschlagen. Bitte Seite neu laden.';return}
+  clearTimeout(timer);$('status').textContent='Live verbunden. Einträge der anderen Person erscheinen sofort.';
+  const ch=S.db.channel('fg');
+  for(const [c,t] of Object.entries(T))ch.on('postgres_changes',{event:'*',schema:'public',table:t},p=>{
+    const rem=p.eventType==='DELETE';const row=rem?p.old:p.new;
+    if(c==='trips'&&p.eventType==='INSERT'&&row.dev!==dev)toast(`${name(row.driver)}: neue Fahrt am ${ddmm(pd(row.date))} eingetragen`);
+    apply(c,row,rem)});
+  ch.subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')$('status').textContent='Live-Verbindung unterbrochen. Beim Öffnen wird neu geladen.'});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadAll().catch(()=>{})});
+})();
+}
+</script>
+</body>
+</html>
