@@ -121,13 +121,30 @@ tfoot td{font-weight:700}
 .fab{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%);pointer-events:none}
 .fab button{pointer-events:auto;width:100%;max-width:608px;margin:0 auto;display:flex;min-height:58px;font-size:17px;background:var(--ink);color:var(--bg)}
 .note{color:var(--mut);font-size:14px;text-align:center;margin:18px 0 0}
+.plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.pd{border-radius:16px;background:var(--soft);padding:10px 0;min-height:76px;text-align:center}
+.pd b{display:block;font-size:17px}.pd span{display:block;font-size:13px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.pd.a{background:var(--bsoft)}.pd.a span{color:var(--bink);font-weight:600}.pd.b{background:var(--ink);color:var(--bg)}.pd.b span{color:inherit;font-weight:600;opacity:.85}
+.pd.today{box-shadow:inset 0 0 0 2px var(--blue)}
+.debt{background:var(--card);border-radius:24px;padding:18px 20px;margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.debt p{margin:0;color:var(--mut);font-size:14px}.debt strong{display:block;font-size:24px}.debt b{font-size:16px}
+.debt button{background:var(--soft);min-height:46px;padding:0 16px;font-size:15px}
+.cp{background:var(--soft);min-height:40px;font-size:14px;padding:0 14px}
+.fdSum{margin:4px 0 6px;color:var(--mut);font-size:15px}
+.fdm{border-top:1px solid var(--line);padding:10px 0}.fdm b{font-size:15px}.fdm b small{color:var(--mut);font-weight:500}.fdm div{color:var(--mut);font-size:14px;margin-top:2px}
 </style>
 <main class="wrap">
   <div id="openBox"></div>
+  <div id="debtBox"></div>
   <section class="card" aria-label="Kilometer im Vergleich">
     <div class="cmp"><div><span class="a" id="nA">Rafa</span><strong class="num" id="kA">0,0 km</strong></div><div style="text-align:right"><span id="nB">Mary</span><strong class="num" id="kB">0,0 km</strong></div></div>
     <div class="bar"><i id="bA" style="flex-grow:1"></i><i id="bB" style="flex-grow:1"></i></div>
     <div class="sub"><span id="cA">0 Fahrten</span><span id="cB">0 Fahrten</span></div>
+  </section>
+
+  <section class="card">
+    <div class="ch"><h2>Wochenplan</h2><small>Wer fährt an welchem Tag?</small></div>
+    <div class="plan" id="plan"></div>
   </section>
 
   <section class="card">
@@ -138,6 +155,12 @@ tfoot td{font-weight:700}
   <section class="card">
     <div class="ch"><h2 id="ovT">Übersicht</h2><div class="yr"><button class="press" id="yPrev" aria-label="Vorheriges Jahr">‹</button><button class="press" id="yNext" aria-label="Nächstes Jahr">›</button></div></div>
     <table><thead><tr><th>Monat</th><th id="thA">Rafa</th><th id="thB">Mary</th><th>Ausgleich</th></tr></thead><tbody id="ovB"></tbody><tfoot id="ovF"></tfoot></table>
+  </section>
+
+  <section class="card">
+    <div class="ch"><h2 id="fdT">Fahrtage</h2><button class="btn press cp" id="fdCopy">Liste kopieren</button></div>
+    <p class="fdSum" id="fdSum"></p>
+    <div id="fdList"></div>
   </section>
   <p class="note" id="status">Verbinde …</p>
 </main>
@@ -247,7 +270,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const ls={get(k,f){try{return localStorage.getItem(k)??f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const dev=ls.get('fg-dev','')||(()=>{const v=Math.random().toString(36).slice(2,10);ls.set('fg-dev',v);return v})();
 
-const S={trips:new Map(),weeks:new Map(),off:new Map(),set:{a:'Rafa',b:'Mary',rate:.2,half:false},me:ls.get('fg-me','a'),sel:monday(new Date()),year:new Date().getFullYear(),db:null,loaded:false};
+const S={trips:new Map(),weeks:new Map(),off:new Map(),plan:new Map(),set:{a:'Rafa',b:'Mary',rate:.2,half:false},me:ls.get('fg-me','a'),sel:monday(new Date()),year:new Date().getFullYear(),db:null,loaded:false};
 const name=k=>S.set[k]||(k==='a'?'Rafa':'Mary');
 const isOpen=t=>t.end==null;
 const tkm=t=>isOpen(t)?0:Math.round((t.end-t.start)*10)/10;
@@ -264,7 +287,9 @@ function renderWeeks(){
   const cur=monday(new Date());let first=addD(cur,-56);
   for(const t of S.trips.values()){const m=monday(pd(t.date));if(m<first)first=m}
   const end=addD(cur,14);if(S.sel>end)S.sel=cur;
+  const used=new Set([...S.trips.values()].map(t=>wkey(pd(t.date))).concat([...S.plan.keys()],[...S.off.keys()].map(d=>wkey(pd(d)))));
   let h='';for(let m=new Date(first);m<=end;m=addD(m,7)){const st=weekStats(m),wd=S.weeks.get(st.k),sel=+m===+S.sel;
+    if(!sel&&m<cur&&!used.has(st.k))continue;
     const paid=wd?.paid&&st.n>0;const cls=sel?'sel':paid?'paid':st.n?'':'blank';
     const sub=paid&&!sel?'bezahlt':ddmm(m)+' bis '+ddmm(addD(m,4));
     h+=`<button class="wk press ${cls}" role="tab" aria-selected="${sel}" data-m="${ds(m)}"><b>KW ${isoWeek(m).w}</b><small>${sub}</small></button>`}
@@ -301,7 +326,7 @@ function renderDays(){
     let body='';
     if(ts.length)body=ts.map(([id,t])=>`<button class="tr press" data-id="${esc(id)}"><span class="n ${t.driver==='a'?'a':''}">${esc(name(t.driver))}</span><span class="v num ${isOpen(t)?'op':''}">${isOpen(t)?'offen':n1(tkm(t))+' km'}</span><span class="m num">${isOpen(t)?'Abholen '+n1(t.start)+', Absetzen fehlt':n1(t.start)+' bis '+n1(t.end)}${t.note?', '+esc(t.note):''}</span></button>`).join('');
     else if(off)body=`<button class="none press" data-off="${key}"><span class="off">${esc(off.reason)}</span></button>`;
-    else body=`<span class="none">Keine Fahrt</span>`;
+    else body=planFor(key)?`<span class="none">Geplant: ${esc(name(planFor(key)))} fährt</span>`:`<span class="none">Keine Fahrt</span>`;
     h+=`<div class="day"><div class="dt ${a?'a':''}"><b>${WD[d.getDay()]}</b><small>${ddmm(d)}</small></div><div class="dbody ${ts.length||off?'w':''}">${body}</div>${ts.length||off?'':`<button class="plus press" data-add="${key}" aria-label="Fahrt am ${ddmm(d)} eintragen">+</button>`}</div>`}
   $('days').innerHTML=h;
 }
@@ -323,7 +348,39 @@ function renderOpen(){
   $('openBox').innerHTML=o.map(([id,t])=>`<div class="open"><div><b>${esc(name(t.driver))} ist unterwegs</b><span>${WD[pd(t.date).getDay()]} ${ddmm(pd(t.date))}, Abholen bei ${n1(t.start)}</span></div><button class="btn press" data-id="${esc(id)}" aria-label="Absetzen eintragen">Absetzen</button></div>`).join('');
   $('addBtn').textContent=o.length?'Absetzen eintragen':'+ Fahrt eintragen';
 }
-function render(){renderWeeks();renderHead();renderOpen();renderDays();renderOv()}
+function planFor(date){const p=S.plan.get(wkey(pd(date)));const i=(pd(date).getDay()+6)%7;return p?.days?.[i]||null}
+function renderPlan(){
+  const today=ds(new Date());let h='';
+  for(let i=0;i<5;i++){const d=addD(S.sel,i),k=ds(d),w=planFor(k);
+    h+=`<button class="pd press ${w||''} ${k===today?'today':''}" data-i="${i}" aria-label="${WD[d.getDay()]} ${ddmm(d)}: ${w?esc(name(w))+' fährt':'nicht geplant'}"><b>${WD[d.getDay()]}</b><span>${w?esc(name(w)):'tippen'}</span></button>`}
+  $('plan').innerHTML=h;
+}
+function pastUnpaid(){
+  const cur=wkey(new Date()),seen=new Set(),out=[];
+  for(const t of S.trips.values()){const m=monday(pd(t.date)),k=wkey(m);if(seen.has(k)||k>=cur)continue;seen.add(k);
+    const st=weekStats(m);if(st.n&&st.net!==0&&!S.weeks.get(k)?.paid)out.push({k,w:isoWeek(m).w,net:st.net,net0:st.net})}
+  return out.sort((x,y)=>x.k<y.k?-1:1);
+}
+function renderDebt(){
+  const u=pastUnpaid();if(!u.length){$('debtBox').innerHTML='';return}
+  const sum=Math.round(u.reduce((s,x)=>s+x.net,0)*100)/100,cur=weekStats(monday(new Date()));
+  const payer=sum>0?'b':'a',rec=payer==='a'?'b':'a';
+  const withCur=Math.round((sum+(S.weeks.get(cur.k)?.paid?0:cur.net))*100)/100;
+  $('debtBox').innerHTML=`<div class="debt"><div><p>Noch offen aus KW ${u.map(x=>x.w).join(', ')}</p><strong class="num">${sum===0?'0,00 €':eur(Math.abs(sum))}</strong><b>${sum===0?'Gleicht sich aus':esc(name(payer))+' zahlt an '+esc(name(rec))}</b>${cur.n&&cur.net!==0&&!S.weeks.get(cur.k)?.paid?`<p class="num" style="margin-top:4px">Mit dieser Woche: ${eur(Math.abs(withCur))}, ${esc(name(withCur>0?'b':'a'))} zahlt</p>`:''}</div><button class="btn press" id="payAll">Alle bezahlt</button></div>`;
+}
+function fahrtage(){
+  const by=new Map();
+  for(const t of S.trips.values()){if(isOpen(t))continue;const d=pd(t.date);if(d.getFullYear()!==S.year)continue;by.set(t.date,t.driver)}
+  return [...by.keys()].sort();
+}
+function renderFd(){
+  const days=fahrtage();$('fdT').textContent='Fahrtage '+S.year;
+  $('fdSum').textContent=days.length?`${days.length} ${days.length===1?'Tag':'Tage'} gemeinsam gefahren`:`Noch keine Fahrtage in ${S.year}`;
+  const M=new Map();for(const k of days){const m=+k.slice(5,7)-1;if(!M.has(m))M.set(m,[]);M.get(m).push(k)}
+  $('fdList').innerHTML=[...M].map(([m,ks])=>`<div class="fdm"><b>${MON[m]} <small>(${ks.length})</small></b><div class="num" style="white-space:normal">${ks.map(k=>ddmm(pd(k))).join(', ')}</div></div>`).join('');
+  $('fdCopy').hidden=!days.length;
+}
+function render(){renderWeeks();renderHead();renderOpen();renderDebt();renderPlan();renderDays();renderOv();renderFd()}
 
 /* toast */
 let tT;function toast(msg,undo){$('toastT').textContent=msg;const b=$('toastB');b.hidden=!undo;b.onclick=()=>{undo();hideT()};$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(hideT,undo?5000:3000)}
@@ -332,31 +389,34 @@ function hideT(){$('toast').classList.remove('on')}
 /* data */
 const SB_URL='https://krovotxiqshtvggjnalm.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyb3ZvdHhpcXNodHZnZ2puYWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5Mzc3MTEsImV4cCI6MjExMjUxMzcxMX0.H_T18omnuv4QC1AY9R8ypbI20D4v5vCmByyTBK4WQ9E';
-const T={trips:'trips',weeks:'weeks',off:'off_days',settings:'settings'};
+const T={trips:'trips',weeks:'weeks',off:'off_days',settings:'settings',plan:'plan'};
 const toRow={
   trips:(id,d)=>({id,date:d.date,driver:d.driver,start_km:d.start,end_km:d.end??null,note:d.note||'',rate:d.rate,dev:d.by||dev}),
   weeks:(id,d)=>({id,paid:!!d.paid,amount:d.amount??null,payer:d.payer??null,dev:d.by||dev,updated_at:new Date().toISOString()}),
   off:(id,d)=>({date:id,reason:d.reason,dev:d.by||dev,updated_at:new Date().toISOString()}),
-  settings:(id,d)=>({id,a:d.a,b:d.b,rate:d.rate,half:!!d.half})};
+  settings:(id,d)=>({id,a:d.a,b:d.b,rate:d.rate,half:!!d.half}),
+  plan:(id,d)=>({id,days:d.days||{},dev:d.by||dev,updated_at:new Date().toISOString()})};
 const fromRow={
   trips:r=>[r.id,{date:r.date,driver:r.driver,start:+r.start_km,end:r.end_km==null?null:+r.end_km,note:r.note||'',rate:+r.rate,by:r.dev}],
   weeks:r=>[r.id,{paid:r.paid,amount:r.amount==null?null:+r.amount,payer:r.payer,by:r.dev}],
   off:r=>[r.date,{reason:r.reason,by:r.dev}],
-  settings:r=>[r.id,{a:r.a,b:r.b,rate:+r.rate,half:!!r.half}]};
-const keyOf={trips:'id',weeks:'id',off:'date',settings:'id'};
+  settings:r=>[r.id,{a:r.a,b:r.b,rate:+r.rate,half:!!r.half}],
+  plan:r=>[r.id,{days:r.days||{},by:r.dev}]};
+const keyOf={trips:'id',weeks:'id',off:'date',settings:'id',plan:'id'};
 async function put(c,id,data){if(!S.db){toast('Keine Verbindung. Bitte später nochmal.');return false}
   const {error}=c==='settings'?await S.db.from(T[c]).update(toRow[c](id,data)).eq('id',id):await S.db.from(T[c]).upsert(toRow[c](id,data));
   if(error){toast('Speichern fehlgeschlagen. Internet da?');return false}
   apply(c,toRow[c](id,data),false);return true}
 async function del(c,id){if(!S.db)return false;const {error}=await S.db.from(T[c]).delete().eq(keyOf[c],id);if(error){toast('Löschen fehlgeschlagen');return false}
   mapOf(c).delete(id);render();return true}
-const mapOf=c=>c==='trips'?S.trips:c==='weeks'?S.weeks:S.off;
+const mapOf=c=>c==='trips'?S.trips:c==='weeks'?S.weeks:c==='plan'?S.plan:S.off;
 function apply(c,row,remove){
   if(c==='settings'){const [,v]=fromRow.settings(row);S.set={...S.set,...v};render();return}
   const [id,v]=fromRow[c](row);const m=mapOf(c);if(remove)m.delete(id);else m.set(id,v);render()}
 async function loadAll(){
-  const [a,b,c,d]=await Promise.all([S.db.from('trips').select('*'),S.db.from('weeks').select('*'),S.db.from('off_days').select('*'),S.db.from('settings').select('*')]);
-  if(a.error||b.error||c.error||d.error)throw new Error('load');
+  const [a,b,c,d,e]=await Promise.all([S.db.from('trips').select('*'),S.db.from('weeks').select('*'),S.db.from('off_days').select('*'),S.db.from('settings').select('*'),S.db.from('plan').select('*')]);
+  if(a.error||b.error||c.error||d.error||e.error)throw new Error('load');
+  S.plan=new Map(e.data.map(fromRow.plan));
   S.trips=new Map(a.data.map(fromRow.trips));S.weeks=new Map(b.data.map(fromRow.weeks));S.off=new Map(c.data.map(fromRow.off));
   for(const r of d.data)if(r.id==='main')S.set={...S.set,...fromRow.settings(r)[1]};
   S.loaded=true;render()}
@@ -386,7 +446,7 @@ function setMode(m){sh.mode=m;seg($('mode'),m,'m');$('tripF').hidden=m!=='trip';
 function openTrip(id,date,focusEnd){
   const t=id?S.trips.get(id):null;sh.id=id||null;sh.offEdit=false;
   sh.date=t?t.date:date||(()=>{const today=ds(new Date());const inWeek=today>=ds(S.sel)&&today<=ds(addD(S.sel,6));return inWeek?today:ds(S.sel)})();
-  sh.drv=t?t.driver:S.me;seg($('drv'),sh.drv,'d');
+  sh.drv=t?t.driver:(planFor(sh.date)||S.me);seg($('drv'),sh.drv,'d');
   $('st').value=t?n1(t.start):'';$('en').value=t&&!isOpen(t)?n1(t.end):'';$('nt').value=t?.note||'';
   const o=S.off.get(sh.date);if(!t&&o&&date){sh.offEdit=true;sh.reason=o.reason}
   chips();setMode(!t&&sh.offEdit?'off':'trip');openS($('sheet'));
@@ -423,7 +483,22 @@ $('paidBtn').onclick=async()=>{const st=weekStats(S.sel),wd=S.weeks.get(st.k);
   if(await put('weeks',st.k,data)&&!data.paid)toast('Wieder als offen markiert')};
 
 /* overview year */
-$('yPrev').onclick=()=>{S.year--;renderOv()};$('yNext').onclick=()=>{S.year++;renderOv()};
+$('yPrev').onclick=()=>{S.year--;renderOv();renderFd()};$('yNext').onclick=()=>{S.year++;renderOv();renderFd()};
+
+/* plan */
+$('plan').onclick=async e=>{const b=e.target.closest('.pd');if(!b)return;const i=+b.dataset.i,k=wkey(S.sel);
+  const days={...(S.plan.get(k)?.days||{})};const now=days[i]||null;const next=now===null?'a':now==='a'?'b':null;
+  if(next)days[i]=next;else delete days[i];await put('plan',k,{days})};
+
+/* open amounts */
+$('debtBox').onclick=async e=>{if(!e.target.closest('#payAll'))return;const u=pastUnpaid();
+  for(const x of u){if(!await put('weeks',x.k,{paid:true,amount:Math.abs(x.net),payer:x.net>0?'b':'a'}))return}
+  toast(u.length===1?'Woche als bezahlt markiert':`${u.length} Wochen als bezahlt markiert`)};
+
+/* fahrtage copy */
+$('fdCopy').onclick=async()=>{const days=fahrtage();
+  const txt=`Fahrtage ${S.year} (${days.length}):\n`+days.map(k=>{const d=pd(k);return WD[d.getDay()]+' '+ddmm(d)+d.getFullYear()}).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('Liste kopiert')}catch(err){toast('Kopieren nicht möglich')}};
 
 /* settings */
 $('setBtn').onclick=()=>{$('sA').value=name('a');$('sB').value=name('b');$('sR').value=(S.set.rate).toLocaleString('de-DE',{minimumFractionDigits:2});seg($('meS'),S.me,'d');seg($('hfS'),S.set.half?'1':'0','h');openS($('setS'))};
