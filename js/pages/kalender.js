@@ -47,21 +47,67 @@
     else if (st.ansicht === 'monat') { titel = Z.MONATE[d.getMonth()]; sub = d.getFullYear(); }
     else if (st.ansicht === 'woche') { const m = montag(st.datum); titel = 'KW ' + kw(st.datum); sub = Z.datum(m).getDate() + '. bis ' + Z.datum(Z.plusTage(m, 6)).getDate() + '. ' + Z.MONATE[Z.datum(Z.plusTage(m, 6)).getMonth()]; }
     else { titel = Z.TAGE[d.getDay()]; sub = d.getDate() + '. ' + Z.MONATE[d.getMonth()] + ' ' + d.getFullYear(); }
-    return `<header class="kopf"><h1 class="disp" id="kopf-titel">${titel}</h1><div class="datum">${sub}</div>
-      <div class="rechts"><button class="rund gross" data-k="zurueck" aria-label="Zurück">${AS.i('caret-left')}</button><button class="rund gross" data-k="vor" aria-label="Weiter">${AS.i('caret-right')}</button>
-      <button class="btn" data-k="heute">Heute</button>
-      <div class="umsch glas">${['jahr', 'monat', 'woche', 'tag'].map(a => `<button class="${a === st.ansicht ? 'an' : ''}" data-ansicht="${a}">${a[0].toUpperCase() + a.slice(1)}</button>`).join('')}</div></div></header>`;
+    const handy = AS.geraet() === 'handy', aus = st.aus.size, monat = st.ansicht === 'monat';
+    const ans = ['jahr', 'monat', 'woche', 'tag'].map(a => `<button class="${a === st.ansicht ? 'an' : ''}" data-ansicht="${a}" aria-label="${a[0].toUpperCase() + a.slice(1)}">${handy ? a[0].toUpperCase() : a[0].toUpperCase() + a.slice(1)}</button>`).join('');
+    const bild = monat ? monatsBild(d.getMonth()) : null;
+    return `<header class="kopf k2 ${monat ? 'k2-monat' : ''} ${bild ? 'mit-bild' : ''}" style="${monat ? `--s1:${SAISON[d.getMonth()][0]};--s2:${SAISON[d.getMonth()][1]};` : ''}${bild ? `--bild:url('${bild}')` : ''}">
+      ${monat ? `<div class="k2-deko" aria-hidden="true">${stickerAn() ? AS.saisonSticker(d.getMonth(), d.getFullYear()).map((n, i) => AS.sticker(n, 'k2-s k2-s' + i)).join('') : ''}</div>` : ''}
+      <div class="k2-titel"><h1 class="disp" id="kopf-titel">${titel}</h1><div class="datum">${sub}</div></div>
+      ${monat ? `<div class="k2-zahlen">${monatsZahlen(d)}</div>` : ''}
+      <div class="rechts k2-steuer">
+        <div class="k2-nav"><button class="rund" data-k="zurueck" aria-label="Zurück">${AS.i('caret-left')}</button><button class="btn" data-k="heute">Heute</button><button class="rund" data-k="vor" aria-label="Weiter">${AS.i('caret-right')}</button></div>
+        <div class="umsch glas">${ans}</div>
+        <button class="btn k2-knopf ${st.pop === 'filter' ? 'an' : ''}" data-k="pop-filter" aria-expanded="${st.pop === 'filter'}">${AS.i('sliders')}<span class="k2-lang">Filter</span>${aus ? `<span class="k2-zahl">${aus}</span>` : ''}</button>
+        ${handy ? '' : `<button class="btn voll k2-knopf ${st.pop === 'neu' ? 'an' : ''}" data-k="pop-neu" aria-expanded="${st.pop === 'neu'}">${AS.i('plus')}Termin</button>`}
+        ${monat ? `<label class="btn k2-knopf k2-bild" title="${bild ? 'Monatsbild ändern' : 'Eigenes Bild für diesen Monat'}">${AS.i('image')}<input type="file" accept="image/*" id="k-monatsbild" hidden></label>${bild ? `<button class="rund klein k2-weg" data-k="bild-weg" title="Monatsbild entfernen" aria-label="Monatsbild entfernen">${AS.i('x')}</button>` : ''}` : ''}
+      </div></header>`;
   }
 
+  // Schnelleingabe und Filter klappen unter der Kopfzeile auf (statt immer sichtbar zu sein)
   function leiste() {
-    return `<div class="k-leiste"><label class="schnell glas">${AS.i('sparkle')}<input id="schnell" placeholder="Schnelleingabe: z. B. „Fr 18 Uhr Training“" autocomplete="off"><kbd>Enter</kbd></label>
-      <div class="k-filter">${S.d.kategorien.map(k => `<button class="fchip ${st.aus.has(k.id) ? 'aus' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon)}${AS.esc(k.name)}</button>`).join('')}</div></div>`;
+    return `<div class="k-leiste k-pop ${st.pop || ''}">
+      <div class="kp-neu"><label class="schnell glas">${AS.i('sparkle')}<input id="schnell" placeholder="Schnelleingabe: z. B. „Fr 18 Uhr Training“" autocomplete="off"><kbd>Enter</kbd></label><button class="btn" data-k="neu">${AS.i('list')}Ausführlich</button></div>
+      <div class="kp-filter"><div class="k-filter">${S.d.kategorien.map(k => `<button class="fchip ${st.aus.has(k.id) ? 'aus' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon)}${AS.esc(k.name)}</button>`).join('')}</div>
+        <button class="btn klein ${stickerAn() ? 'an' : ''}" data-k="sticker">${AS.i('sparkle')}Sticker ${stickerAn() ? 'an' : 'aus'}</button></div></div>`;
+  }
+  /* ---------- Persönlicher Monatskopf ---------- */
+  const SAISON = [['#1d3a63', '#0f1a2e'], ['#24345a', '#121a2c'], ['#1f4a43', '#10221f'], ['#2f4a2a', '#141f12'], ['#3a5126', '#18220f'], ['#5a4a1c', '#221c0a'],
+    ['#5a3b1a', '#24170a'], ['#5a3420', '#22140c'], ['#4a3a1f', '#1e170c'], ['#5a2e14', '#24120a'], ['#3a2f2a', '#181311'], ['#1d3358', '#0e1626']];
+  const stickerAn = () => S.d.einstellungen.kalenderSticker !== false;
+  function monatsBild(m) { const id = (S.d.einstellungen.monatsbilder || {})[m]; return id && AS.dateiBild ? AS.dateiBild(id) : null; }
+  function monatsZahlen(d) {
+    const j = d.getFullYear(), m = d.getMonth(), tage = new Date(j, m + 1, 0).getDate();
+    let termine = 0, geb = 0;
+    for (let t = 1; t <= tage; t++) { const iso = Z.iso(new Date(j, m, t)); termineAm(iso).forEach(x => { if (String(x.id).startsWith('v-g-')) geb++; else termine++; }); }
+    const feier = AS.feiertageImMonat ? AS.feiertageImMonat(j, m).filter(([, f]) => f.frei).length : 0;
+    // Nächstes Highlight ab heute: Feiertag oder Geburtstag in den nächsten 60 Tagen
+    let naechstes = '';
+    for (let i = 0, x = Z.heute(); i <= 60 && !naechstes; i++, x = Z.plusTage(x, 1)) {
+      const f = AS.feiertag && AS.feiertag(x), g = (AS.geburtstagTermine ? AS.geburtstagTermine(x) : [])[0];
+      if (g) naechstes = i === 0 ? `Heute: ${g.titel}` : `${i === 1 ? 'Morgen' : 'In ' + i + ' Tagen'}: ${g.titel}`;
+      else if (f) naechstes = i === 0 ? `Heute ist ${f.name}` : `${i === 1 ? 'Morgen' : 'Noch ' + i + ' Tage bis'} ${i === 1 ? 'ist ' : ''}${f.name}`;
+    }
+    const chip = (ic, t) => `<span class="k2-chip">${AS.i(ic)}${t}</span>`;
+    return chip('calendar-blank', `${termine} Termin${termine === 1 ? '' : 'e'}`) + (geb ? chip('cake', `${geb} Geburtstag${geb === 1 ? '' : 'e'}`) : '') + (feier ? chip('star', `${feier} Feiertag${feier === 1 ? '' : 'e'}`) : '') + (naechstes ? chip('sparkle', AS.esc(naechstes)) : '');
+  }
+  // Sticker für einen Tag: Feiertag, Geburtstag oder Fußball
+  function tagSticker(iso, liste) {
+    if (!stickerAn()) return '';
+    const f = AS.feiertag && AS.feiertag(iso);
+    if (f && f.sticker) return AS.sticker(f.sticker, 'mz-stk');
+    if (liste.some(t => String(t.id).startsWith('v-g-'))) return AS.sticker('kuchen', 'mz-stk');
+    if (liste.some(t => t.kat === 'sport' || t.kat === 'fcm' || /fu(ß|ss)ball|\bspiel\b|training|fcm|kaiserpfalz/i.test(t.titel || ''))) return AS.sticker('ball', 'mz-stk');
+    return '';
   }
 
   /* ---------- Monat ---------- */
   function balken(t, i = 0) {
     const k = S.kat(t.kat);
     return `<div class="eb" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}">${icon(t)}<span>${t.start ? `<b>${t.start}</b> ` : ''}${AS.esc(t.titel)}</span></div>`;
+  }
+  function gebBalken(t) {
+    const g = S.d.geburtstage.find(x => 'v-g-' + x.id === t.id) || {}, n = (g.name || t.titel || '?').trim();
+    return `<div class="eb geb" data-tid="${t.id}"><i class="geb-i">${AS.esc(n[0] || '?')}</i><span>${AS.esc(t.titel)}</span></div>`;
   }
   function mdBalken(t, iso, sp, r) {
     const k = S.kat(t.kat), anf = t.datum === iso, end = t.bis === iso, zeigTitel = anf || sp === 0;
@@ -88,7 +134,7 @@
       for (let b = 0; b < plaetze; b++) { const t = md.find(x => bahnen[x.id] === b); zeilen += t ? mdBalken(t, iso, sp, r) : '<div class="eb-platz"></div>'; }
       const versteckt = md.filter(t => bahnen[t.id] >= 3).length + Math.max(0, rest.length - frei);
       h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${r}">
-        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}</div>${zeilen}${rest.slice(0, frei).map((t, j) => balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
+        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}</div>${tagSticker(iso, liste)}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
     }
     return h + '</div>';
   }
@@ -141,10 +187,20 @@
   function wocheAnsicht() {
     const m = montag(st.datum), heute = Z.heute();
     const tage = [...Array(7)].map((_, i) => Z.plusTage(m, i));
+    if (AS.geraet() === 'handy') return wocheListe(tage, heute);
     return `<div class="glas wo" id="achse"><div class="wo-kopf"><div></div>${tage.map(t => { const d = Z.datum(t); return `<button class="wo-t ${t === heute ? 'heute' : ''} ${t === st.datum ? 'sel' : ''}" data-tag="${t}"><span>${Z.TAGE[d.getDay()].slice(0, 2)}</span><b>${d.getDate()}</b>${labelHtml(t)}</button>`; }).join('')}</div>
       ${wocheGanz(tage)}
       <div class="wo-rumpf"><div class="wo-zeit" style="height:${24 * H}px">${[...Array(24)].map((_, h) => `<span style="top:${h * H}px">${String(h).padStart(2, '0')}</span>`).join('')}</div>
       ${tage.map(t => `<div class="wo-sp">${zeitachse(t, true)}</div>`).join('')}</div></div>`;
+  }
+
+  // Handy: Woche als Liste, Tag für Tag
+  function wocheListe(tage, heute) {
+    return `<div class="wl">${tage.map(t => {
+      const d = Z.datum(t), l = termineAm(t), f = AS.feiertag && AS.feiertag(t);
+      return `<section class="glas wl-tag ${t === heute ? 'heute' : ''} ${l.length ? '' : 'frei'}"><button class="wl-kopf" data-wl="${t}"><b>${Z.TAGE[d.getDay()]} ${d.getDate()}.</b>${f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : ''}<span class="mini">${l.length ? l.length + ' Termin' + (l.length === 1 ? '' : 'e') : 'frei'}</span>${tagSticker(t, l)}</button>
+        ${l.map(x => { const k = S.kat(x.kat); return `<button class="wl-t" data-tid="${x.id}" style="--k:${k.farbe}"><i></i><span class="wl-z">${x.start || 'ganztägig'}</span><span class="wl-n">${AS.esc(x.titel)}</span></button>`; }).join('')}</section>`;
+    }).join('')}</div>`;
   }
 
   /* ---------- Jahr ---------- */
@@ -188,6 +244,10 @@
     const kp = AS.$('.kopf', st.main); kp.outerHTML = kopf();
     k.className = 'k-inhalt ' + (art || 'auf'); k.innerHTML = inhalt();
     nachZeichnen();
+  }
+  function popZeigen() {
+    const l = AS.$('.k-leiste', st.main); if (l) { const v = (AS.$('#schnell', l) || {}).value || ''; l.outerHTML = leiste(); AS.$('#schnell', st.main).value = v; }
+    const kp = AS.$('.kopf', st.main); if (kp) kp.outerHTML = kopf();
   }
   function fensterNeu() {
     const alt = AS.$('#tf', st.main); if (!alt) return;
@@ -547,7 +607,10 @@
     if (k === 'vor') { AS.ton('klick'); blaettern(1); return; }
     if (k === 'label') { AS.ton('auf'); labelFenster(st.datum); return; }
     if (k === 'heute') { AS.ton('klick'); st.datum = Z.heute(); nurInhalt('auf'); return; }
-    if (k === 'neu') { terminFenster(); return; }
+    if (k === 'neu') { st.pop = null; terminFenster(); return; }
+    if (k === 'pop-neu' || k === 'pop-filter') { st.pop = st.pop === k.slice(4) ? null : k.slice(4); AS.ton('klick'); popZeigen(); if (st.pop === 'neu') setTimeout(() => AS.$('#schnell', st.main)?.focus(), 60); return; }
+    if (k === 'bild-weg') { const m = Z.datum(st.datum).getMonth(); S.aendern(d => { if (d.einstellungen.monatsbilder) delete d.einstellungen.monatsbilder[m]; }, 'still'); AS.ton('weg'); popZeigen(); return; }
+    if (k === 'sticker') { S.aendern(d => d.einstellungen.kalenderSticker = !stickerAn(), 'still'); AS.ton('klick'); nurInhalt('still'); popZeigen(); return; }
     const f = b.closest('[data-filter]');
     if (f) {
       const id = f.dataset.filter; AS.ton('klick');
@@ -567,6 +630,7 @@
     const jm = b.closest('[data-monat]');
     if (jm) { const j = +st.datum.slice(0, 4), m = +jm.dataset.monat; st.datum = (j === +Z.heute().slice(0, 4) && m === new Date().getMonth()) ? Z.heute() : Z.iso(new Date(j, m, 1)); zoom(jm, 'monat'); return; }
     const wt = b.closest('.wo-t'); if (wt) { zuTag(wt.dataset.tag); return; }
+    const wl = b.closest('[data-wl]'); if (wl) { st.datum = wl.dataset.wl; ansichtWechseln('tag'); return; }
     const z = b.closest('.mz');
     if (z) {
       const iso = z.dataset.tag, jetzt = Date.now();
@@ -605,7 +669,8 @@
       render(main, 'auf');
       main.onclick = klick; main.ondblclick = doppel; main.onchange = null;
       main.oninput = e => { if (e.target.id === 'schnell') vorschau(e.target.value); };
-      main.onkeydown = e => { if (e.target.id === 'schnell' && e.key === 'Enter') schnellSpeichern(e.target); if (e.target.id === 'schnell' && e.key === 'Escape') { e.target.value = ''; vorschau(''); } };
+      main.onchange = e => { const t = e.target; if (t.id === 'k-monatsbild' && t.files[0] && AS.bildSpeichernGross) AS.bildSpeichernGross(t.files[0], 1600).then(id => { const m = Z.datum(st.datum).getMonth(); S.aendern(d => { d.einstellungen.monatsbilder = d.einstellungen.monatsbilder || {}; d.einstellungen.monatsbilder[m] = id; }, 'still'); AS.ton('erledigt'); popZeigen(); }).catch(() => { AS.ton('fehler'); AS.hinweis('Das Bild konnte nicht gelesen werden.'); }); };
+      main.onkeydown = e => { if (e.target.id === 'schnell' && e.key === 'Enter') schnellSpeichern(e.target); if (e.target.id === 'schnell' && e.key === 'Escape') { e.target.value = ''; vorschau(''); st.pop = null; popZeigen(); } };
       wischen(main);
     },
     neu: ['termine', 'aufgaben', 'alles'],

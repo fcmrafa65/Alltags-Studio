@@ -2523,3 +2523,104 @@ body.sb-eingeklappt .sb-it{padding:8px}
 @media (max-width:760px){.raster{grid-auto-rows:auto}.wg{min-height:130px}.wg.zu{min-height:0}}
 .raster{grid-auto-flow:row dense}
 .wg>h3 .mini{white-space:nowrap}
+/* Kalender-Zeitachse: alte Regel aus dem Ausbildungs-Zeitstrahl (.zs) überschrieb die Stundenlinien */
+.za>.zs{position:absolute;height:auto;margin:0}
+
+/* ---------- v0.33 Kalender: eine Steuerzeile, persönlicher Monatskopf, Sticker ---------- */
+.kopf.k2{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 16px;min-height:0;margin-bottom:12px}
+.k2-titel{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0;position:relative;z-index:1}
+.k2-titel .datum{padding-bottom:0}
+.k2-steuer{margin-left:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-bottom:0;position:relative;z-index:1}
+.k2-nav{display:flex;align-items:center;gap:4px}
+.k2-knopf{gap:8px}.k2-knopf.an{background:rgba(255,255,255,.16)}
+.k2-zahl{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--akzent,#4FA3FF);color:#06101f;font-size:11px;font-weight:600}
+.k2-bild{cursor:pointer;padding:0 12px}
+.k2-weg{width:32px;height:32px}
+/* Monatskopf */
+.kopf.k2-monat{grid-template-columns:minmax(0,1fr) auto;padding:24px 24px 20px;border-radius:28px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--s1) 90%,transparent),transparent 70%),radial-gradient(90% 120% at 100% 100%,color-mix(in srgb,var(--s2) 85%,transparent),transparent 70%),rgba(14,17,24,.55);
+  border:1px solid rgba(255,255,255,.08)}
+.kopf.k2-monat.mit-bild{background:linear-gradient(90deg,rgba(8,10,14,.78),rgba(8,10,14,.35) 70%,rgba(8,10,14,.55)),var(--bild) center/cover no-repeat}
+.kopf.k2-monat h1{font-size:clamp(48px,5.4vw,76px);line-height:.95}
+.k2-zahlen{grid-column:1;display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.kopf.k2-monat .k2-steuer{grid-column:2;grid-row:1/span 2;align-self:end}
+.k2-chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,.09);font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap}
+.k2-chip svg{width:15px;height:15px;opacity:.85}
+.k2-deko{position:absolute;inset:0;pointer-events:none;z-index:0}
+.stk{display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.k2-s{position:absolute;width:60px;height:60px}
+.k2-s0{right:44%;top:14px;transform:rotate(-12deg)}.k2-s1{right:34%;top:44px;width:46px;height:46px;transform:rotate(10deg)}
+.k2-s2{right:27%;top:8px;width:40px;height:40px;transform:rotate(-4deg)}.k2-s3{right:39%;top:76px;width:34px;height:34px;transform:rotate(16deg);opacity:.9}
+@media (prefers-reduced-motion:no-preference){.k2-s{animation:stk-schweben 6s ease-in-out infinite alternate}.k2-s1{animation-delay:-2s}.k2-s2{animation-delay:-4s}}
+@keyframes stk-schweben{to{translate:0 -5px}}
+/* Aufklappbare Schnelleingabe und Filter */
+.k-pop{display:none;margin:0 0 12px}
+.k-pop.neu,.k-pop.filter{display:block;animation:rein .3s var(--gleiten) both}
+.kp-neu,.kp-filter{display:none;gap:12px;align-items:center;flex-wrap:wrap}
+.k-pop.neu .kp-neu,.k-pop.filter .kp-filter{display:flex}
+.kp-neu .schnell{flex:1}
+/* Monat: größere Tage, lesbare Termine */
+@media (min-width:761px){
+  .mz{min-height:max(112px,calc((100dvh - 420px) / 6))}
+  .mn span{font-size:15px}
+  .eb{height:24px;font-size:12px}
+}
+.mn{align-items:center;gap:4px;min-width:0}
+.mz-ft{font-style:normal;font-size:10.5px;font-weight:600;color:#E8C46A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.75}
+.mz-ft.frei{opacity:1}
+.mz-stk{position:absolute;right:6px;top:6px;width:26px;height:26px;transform:rotate(8deg);pointer-events:none}
+.mz.aussen .mz-stk{opacity:.4}
+.eb.geb{background:color-mix(in srgb,#FF6FB0 18%,transparent);border-left-color:#FF6FB0;color:#FFD0E6}
+.geb-i{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#B8417A;color:#fff;font-style:normal;font-size:9.5px;font-weight:700}
+/* Handy-Woche als Liste */
+.wl{display:flex;flex-direction:column;gap:8px}
+.wl-tag{padding:12px 16px;border-radius:20px}
+.wl-tag.heute{box-shadow:inset 0 0 0 1.5px var(--akzent,#4FA3FF)}
+.wl-tag.frei{padding:8px 16px;opacity:.75}
+.wl-kopf{display:flex;align-items:center;gap:8px;width:100%;text-align:left;position:relative;min-height:28px}
+.wl-kopf b{font-weight:600;font-size:16px}
+.wl-kopf .mini{margin-left:auto}
+.wl-kopf .mz-stk{position:static;width:22px;height:22px}
+.wl-t{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;text-align:left;border-top:1px solid rgba(255,255,255,.06)}
+.wl-t:first-of-type{margin-top:8px}
+.wl-t i{width:4px;height:20px;border-radius:2px;background:var(--k);flex:none}
+.wl-z{width:64px;flex:none;color:var(--text2);font-size:13px;font-variant-numeric:tabular-nums}
+.wl-n{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){
+  .kopf.k2{grid-template-columns:1fr;gap:12px}
+  .kopf.k2-monat{padding:20px 16px 16px;border-radius:24px}
+  .kopf.k2-monat .k2-steuer,.k2-steuer{grid-column:1;grid-row:auto;justify-content:flex-start;flex-wrap:nowrap}
+  .k2-steuer .umsch{margin-left:0}
+  .k2-steuer .umsch button{padding:0 10px;min-width:32px}
+  .k2-lang{display:none}
+  .k2-nav .rund{width:34px;height:34px}
+  .k2-chip{height:26px;font-size:12px;padding:0 10px}
+  .k2-zahlen{gap:6px}
+  .k2-s{width:40px;height:40px}.k2-s0{right:16px;top:14px}.k2-s1{right:58px;top:26px;width:32px;height:32px}.k2-s2{right:96px;top:10px;width:28px;height:28px}.k2-s3{display:none}
+  .mz-stk{width:16px;height:16px;right:2px;top:2px}
+  .mz-ft{display:none}
+}
+/* Feinschliff Kalender v0.33 */
+@media (min-width:761px){
+  .kopf.k2-monat{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}
+  .kopf.k2-monat .k2-steuer{grid-column:2;grid-row:1;align-self:start}
+  .kopf.k2-monat .k2-zahlen{grid-column:1/-1;grid-row:2;margin-top:4px}
+  .mg .eb>svg{display:none}
+  .mg .eb b{font-weight:500;opacity:.75;margin-right:2px}
+}
+.mz-stk{top:auto;bottom:6px;right:6px}
+@media (max-width:760px){
+  .k2-steuer{gap:6px}
+  .k2-nav{gap:2px}.k2-nav .btn{padding:0 12px;height:34px}
+  .k2-steuer .umsch{padding:3px}.k2-steuer .umsch button{padding:0;width:30px;min-width:30px;height:30px}
+  .k2-knopf[data-k="pop-filter"]{width:36px;height:36px;padding:0;justify-content:center;flex:none;position:relative}
+  .k2-knopf[data-k="pop-filter"] .k2-zahl{position:absolute;top:-4px;right:-4px}
+  .kopf.k2-monat .k2-bild,.kopf.k2-monat .k2-weg{display:none}
+  .mz-stk{bottom:2px;right:2px}
+}
+@media (min-width:761px){
+  .k2-s0{right:28px;top:auto;bottom:10px;left:auto}.k2-s1{right:92px;top:auto;bottom:22px}.k2-s2{right:146px;top:auto;bottom:8px}.k2-s3{right:196px;top:auto;bottom:24px}
+  .mz{container-type:inline-size}
+}
+@container (max-width:130px){.mg .eb b{display:none}}
+@media (max-width:760px){.k2-zahlen{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.k2-zahlen::-webkit-scrollbar{display:none}}
