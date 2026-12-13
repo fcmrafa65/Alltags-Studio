@@ -6,7 +6,7 @@
   /* ---------- Widget-Verzeichnis ---------- */
   const W = {
     termine: { name: 'Termine heute', icon: 'calendar-blank', w: 2, h: 2, render: wTermine },
-    aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 1, h: 2, render: wAufgaben },
+    aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 2, h: 2, render: wAufgaben },
     wetter: { name: 'Wetter', icon: 'cloud-sun', w: 1, h: 1, m: 1, render: wWetter },
     getraenke: { name: 'Getränke', icon: 'drop', w: 1, h: 1, render: wGetraenke },
     geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag },
@@ -137,9 +137,8 @@
     const liste = S.d.geburtstage.map(g => ({ g, n: AS.naechsterGeburtstag(g) })).sort((a, b) => a.n.tage - b.n.tage);
     if (!liste.length) return `<h3>${AS.i('cake')}Nächster Geburtstag</h3><div class="leer">${AS.i('gift')}Noch keine Geburtstage.<button class="btn klein" data-aktion="geburtstag-neu">${AS.i('plus')}Geburtstag</button></div>`;
     const { g, n } = liste[0];
-    return `<i class="holo-schein" aria-hidden="true"></i><h3>${AS.i('cake')}Nächster Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
-      <div class="cd" style="--k:#FF6FB0"><div class="cd-z"><span class="disp">${n.tage === 0 ? 'Heute' : n.tage}</span>${n.tage ? `<span>Tag${n.tage > 1 ? 'e' : ''}</span>` : ''}</div>
-      <div class="ti">${AS.esc(g.name)}${n.alter ? ` <span class="mini">wird ${n.alter}</span>` : ''}</div></div>
+    return `<i class="holo-schein" aria-hidden="true"></i><h3>${AS.i('cake')}Geburtstag<button class="rund" data-aktion="geburtstag-neu" title="Geburtstag hinzufügen">${AS.i('plus')}</button></h3>
+      <div class="gbk"><span class="gbk-z disp">${n.tage === 0 ? 'Heute' : n.tage}</span><span class="gbk-t"><b>${AS.esc(g.name)}</b><span class="mini">${n.tage === 0 ? 'hat heute Geburtstag' : n.tage === 1 ? 'morgen' : `in ${n.tage} Tagen`}${n.alter ? ` · wird ${n.alter}` : ''}</span></span></div>
       ${(() => { const gs = AS.geschenkStand && n.tage <= 30 ? AS.geschenkStand(g) : null; return gs ? `<div class="gs-stand ${gs.besorgt ? 'ok' : ''}">${AS.bezugChip({ typ: 'gperson', id: g.id }, gs.text)}</div>` : ''; })()}`;
   }
   function geburtstagFenster() {
@@ -170,7 +169,7 @@
   /* Aufgeräumtes Heute: oben eine Zeile mit dem Wichtigsten, Widgets lassen sich auf dem Handy einklappen */
   const ZU = 'alltags-studio-heute-zu';
   function zuStand() { try { return JSON.parse(localStorage.getItem(ZU)) || {}; } catch (e) { return {}; } }
-  function istZu(id, i) { if (AS.geraet() !== 'handy') return false; const z = zuStand(); return id in z ? z[id] : i >= 4; }
+  function istZu(id, i) { if (AS.geraet() !== 'handy') return false; const z = zuStand(); return !!z[id]; }
   function zuSetzen(id, zu) { const z = zuStand(); z[id] = zu; try { localStorage.setItem(ZU, JSON.stringify(z)); } catch (e) { } }
   function fokusZeile() {
     const heute = AS.zeit.heute(), jetzt = new Date().toTimeString().slice(0, 5);

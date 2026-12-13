@@ -2512,3 +2512,14 @@ body.sb-eingeklappt .sb-it{padding:8px}
 .kk-auf .kk-wahl{opacity:1;pointer-events:auto}
 .kk-ende{text-align:center;padding:24px 0}.kk-ende b{font-size:48px}
 @media (prefers-reduced-motion:reduce){.kk-karte,.kk-karte>span{transition:none}}
+
+/* v0.32 Heute: Geburtstag kompakt, nächste Tage über die ganze Breite */
+.wg[data-wid="geburtstag"]{min-height:0}
+.gbk{display:flex;align-items:center;gap:16px;margin-top:4px}
+.gbk-z{font-size:44px;line-height:1;color:#FF6FB0;font-variant-numeric:tabular-nums;min-width:48px}
+.gbk-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gbk-t b{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg[data-wid="geburtstag"] .gs-stand{margin-top:8px}
+@media (max-width:760px){.raster{grid-auto-rows:auto}.wg{min-height:130px}.wg.zu{min-height:0}}
+.raster{grid-auto-flow:row dense}
+.wg>h3 .mini{white-space:nowrap}

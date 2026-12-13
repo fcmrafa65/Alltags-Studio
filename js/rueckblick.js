@@ -16,7 +16,9 @@
     if (E().rueckblick === false) return false;
     const h = Z.heute(), wt = Z.datum(h).getDay(), w = woche();
     if (E().rueckblickAm === w.id) return false;
-    return wt === 0 || (wt === 1 && Z.jetztHM() < '12:00');
+    // Sonntags ab der Uhrzeit des Tagesabschlusses (Standard 20 Uhr), am Montag noch bis mittags
+    const ab = (E().abschluss && E().abschluss.zeit) || '20:00';
+    return (wt === 0 && Z.jetztHM() >= ab) || (wt === 1 && Z.jetztHM() < '12:00');
   }
   const termineAm = iso => S.d.termine.filter(t => t.datum === iso || (t.bis && t.datum < iso && iso <= t.bis)).concat(AS.wiederholTermine ? AS.wiederholTermine(iso) : [], AS.ausbildungTermine ? AS.ausbildungTermine(iso).filter(t => !String(t.id).startsWith('v-b-')) : [], AS.weitereTermine ? AS.weitereTermine(iso) : [], AS.geburtstagTermine ? AS.geburtstagTermine(iso) : []);
   function daten() {

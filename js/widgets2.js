@@ -173,7 +173,7 @@
 
   /* ---------- Anmelden ---------- */
   W.zeitleiste = { name: 'Tagesablauf', icon: 'clock', w: 4, h: 1, render: wZeitleiste };
-  W.tage = { name: 'Nächste Tage', icon: 'calendar-blank', w: 2, h: 1, render: wTage };
+  W.tage = { name: 'Nächste Tage', icon: 'calendar-blank', w: 4, h: 1, render: wTage };
   W.woche3d = { name: 'Woche in 3D', icon: 'squares-four', w: 2, h: 1, render: wWoche3d };
   W.fotos = { name: 'Fotos', icon: 'image', w: 1, h: 2, render: wFotos };
   new MutationObserver(() => requestAnimationFrame(ksAlle)).observe(document.getElementById('haupt') || document.body, { childList: true, subtree: true });

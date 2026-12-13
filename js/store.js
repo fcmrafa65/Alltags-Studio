@@ -134,9 +134,9 @@ window.AS = window.AS || {};
     notiz: '',
     archiv: [],     // { id, quelle, titel, info, am:'JJJJ-MM-TT', daten }
     widgets: {
-      pc: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz'],
-      tablet: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz'],
-      handy: ['termine', 'aufgaben', 'wetter', 'gewohnheiten', 'getraenke', 'geburtstag', 'notiz']
+      pc: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
+      tablet: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
+      handy: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag']
     }
   });
 
@@ -161,6 +161,22 @@ window.AS = window.AS || {};
   let daten = mischen(STANDARD(), lesen() || {});
   // v0.28: Sport-Widget wird zum Gewohnheiten-Widget
   if (daten.widgets && !daten.widgetsV28) { ['pc', 'tablet', 'handy'].forEach(g => { let l = (daten.widgets[g] || []).filter(x => x !== 'spiel'); if (!l.includes('gewohnheiten')) { const i = l.indexOf('aufgaben'); l.splice(i >= 0 ? i + 1 : l.length, 0, 'gewohnheiten'); } daten.widgets[g] = l; }); daten.widgetsV28 = true; }
+  // v0.32: Heute neu geordnet. Tagesablauf zuerst, dann Termine, Aufgaben, Notiz, danach der Rest; Adventskalender ans Ende.
+  // Getränke und Woche in 3D kommen von der Seite (lassen sich unter „Bearbeiten“ wieder hinzufügen).
+  if (daten.widgets && !daten.widgetsV32) {
+    const vorne = ['zeitleiste', 'termine', 'aufgaben', 'notiz'], mitte = ['gewohnheiten', 'tage', 'wetter', 'geburtstag', 'fotos'], hinten = ['advent'], raus = ['getraenke', 'woche3d'];
+    ['pc', 'tablet', 'handy'].forEach(g => {
+      const alt = (daten.widgets[g] || []).filter(x => !raus.includes(x));
+      const l = vorne.filter(x => x === 'zeitleiste' || alt.includes(x));
+      mitte.forEach(x => { if (alt.includes(x)) l.push(x); });
+      alt.forEach(x => { if (!l.includes(x) && !hinten.includes(x)) l.push(x); });
+      hinten.forEach(x => { if (alt.includes(x)) l.push(x); });
+      daten.widgets[g] = l;
+      // „Nächste Tage“ über die ganze Breite, eigene Größe dafür zurücksetzen
+      if (daten.widgetGroesse && daten.widgetGroesse[g]) { delete daten.widgetGroesse[g].tage; delete daten.widgetGroesse[g].zeitleiste; }
+    });
+    daten.widgetsV32 = true;
+  }
   let speicherTimer = null;
 
   const store = {

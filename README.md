@@ -4,6 +4,13 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.32 (Heute neu geordnet)
+
+- Reihenfolge: Tagesablauf, Termine heute, Aufgaben, Notiz, danach Gewohnheiten, Nächste Tage (ganze Breite), Wetter, Geburtstag; Adventskalender ganz unten.
+- Getränke und Woche in 3D sind nicht mehr auf Heute, lassen sich unter „Bearbeiten“ wieder hinzufügen.
+- Geburtstag-Widget kompakter. Am PC füllen kleine Widgets Lücken im Raster.
+- Wochenrückblick erscheint sonntags erst ab der Uhrzeit des Tagesabschlusses (Standard 20 Uhr), montags noch bis mittags.
+
 ## Neu in v0.31
 
 - Schnellerer Start: Studio, Journal, Ideen, Archiv, Kreativ, Urlaub und Website laden erst beim Öffnen (in Ruhe vorab, offline trotzdem da).

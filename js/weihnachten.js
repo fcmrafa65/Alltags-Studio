@@ -132,10 +132,10 @@
       <div class="kerzen" role="img" aria-label="${kerzen} von 4 Adventskerzen brennen">${[0, 1, 2, 3].map(i => `<i class="${i < kerzen ? 'an' : ''}"></i>`).join('')}</div>`;
   }
   if (AS.WIDGETS) AS.WIDGETS.advent = { name: 'Adventskalender', icon: 'star', w: 2, h: 1, render: wAdvent };
-  // Einmalig im Zeitraum: Adventskalender oben auf die Startseite legen (lässt sich unter „Bearbeiten“ entfernen)
+  // Einmalig im Zeitraum: Adventskalender unten auf die Startseite legen (lässt sich unter „Bearbeiten“ entfernen)
   if (aktiv() && !S.d.einstellungen.adventV23) S.aendern(d => {
     d.einstellungen.adventV23 = true;
-    for (const g of ['pc', 'tablet', 'handy']) { const l = d.widgets[g] = d.widgets[g] || []; if (!l.includes('advent')) l.unshift('advent'); }
+    for (const g of ['pc', 'tablet', 'handy']) { const l = d.widgets[g] = d.widgets[g] || []; if (!l.includes('advent')) l.push('advent'); }
   }, 'still');
 
   AS.weihnachten = { aktiv, zeitraum, aktualisieren };
