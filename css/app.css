@@ -2624,3 +2624,46 @@ body.sb-eingeklappt .sb-it{padding:8px}
 }
 @container (max-width:130px){.mg .eb b{display:none}}
 @media (max-width:760px){.k2-zahlen{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.k2-zahlen::-webkit-scrollbar{display:none}}
+
+/* ---------- v0.34 Kalender: Farben, Wetter, Überschneidungen, Jahr farbig ---------- */
+.mz-ft{color:var(--kf-feiertag,#E8C46A)}
+.tl-urlaub{color:var(--kf-urlaub,#ffc29a)}.tl-schule{color:var(--kf-block,#b9b0ff)}
+.eb.geb{background:color-mix(in srgb,var(--kf-geb,#FF6FB0) 18%,transparent);border-left-color:var(--kf-geb,#FF6FB0)}
+.geb-i{background:color-mix(in srgb,var(--kf-geb,#FF6FB0) 70%,#000)}
+.mz.heute .mn span{background:var(--kf-heute,var(--akzent))}
+.kf-we-an .mz.we{background:color-mix(in srgb,var(--kf-we) 9%,transparent)}
+.kf-rahmen-an .mz{border-color:color-mix(in srgb,var(--kf-rahmen) 30%,transparent)}
+/* Wetter im Tag */
+.mz-w{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:600;color:#B5D4F4;font-variant-numeric:tabular-nums;flex:none}
+.mz-w svg{width:13px;height:13px}
+.wl-kopf .mz-w{margin-left:8px;font-size:12px}.wl-kopf .mz-w svg{width:15px;height:15px}
+/* Überschneidungen */
+.mz-warn{flex:none;width:7px;height:7px;border-radius:50%;background:#FFB547;box-shadow:0 0 0 2px rgba(255,181,71,.25)}
+.tf-warn{display:flex;gap:8px;align-items:flex-start;margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(255,181,71,.1);color:#FFD9A0;font-size:13px}
+.tf-warn svg{width:16px;height:16px;flex:none;margin-top:1px}.tf-warn b{font-weight:600}
+/* Jahr mit Farbe */
+.jm-r i.ft{background:color-mix(in srgb,var(--kf-feiertag,#E8C46A) 55%,transparent);color:#fff}
+.jm-r i.ur{background:color-mix(in srgb,var(--kf-urlaub,#2EC4B6) 45%,transparent);color:#fff}
+.jm-r i.bw{background:color-mix(in srgb,var(--kf-block,#9B8CFF) 40%,transparent);color:#fff}
+.jm-r i.voll{box-shadow:inset 0 0 0 1.5px var(--kf-voll,#3B8CFF)}
+.jr-leg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 4px 0;font-size:12.5px;color:var(--text2)}
+.jr-leg span{display:inline-flex;align-items:center;gap:8px}
+.jr-leg i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.jr-leg i.ft{background:var(--kf-feiertag,#E8C46A)}.jr-leg i.ur{background:var(--kf-urlaub,#2EC4B6)}.jr-leg i.bw{background:var(--kf-block,#9B8CFF)}.jr-leg i.voll{box-shadow:inset 0 0 0 2px var(--kf-voll,#3B8CFF)}
+.jr-leg .mini-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+/* Farben-Fenster */
+.kf-f h3.kf-h{margin:20px 0 8px;font-size:13px;font-weight:600;color:var(--text3)}
+.kfz{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06)}
+.kfz>span{flex:1;font-size:14px}
+.kf-wahl{position:relative;width:40px;height:28px;border-radius:9px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);cursor:pointer;flex:none}
+.kf-wahl input,.kf-mon input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.kfz .mini-link{min-width:84px;text-align:right}
+.kf-monate{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.kf-mon{position:relative;height:48px;border-radius:12px;background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 45%,#000));display:flex;align-items:flex-end;padding:6px 8px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.kf-mon span{font-size:12px;font-weight:600;color:#fff}
+.km-liste{display:flex;flex-direction:column;gap:8px;margin-top:12px}.km-liste .btn{justify-content:flex-start}
+@media (max-width:760px){.kf-monate{grid-template-columns:repeat(4,1fr)}.mz-w{font-size:9px;position:absolute;left:4px;bottom:3px}.mz-w svg{width:10px;height:10px}.mz-warn{position:absolute;right:3px;top:3px;width:6px;height:6px}}
+.mw,#k-inhalt{touch-action:pan-y}
+.wl-kopf .mz-w{position:static}.kfz-platz{min-width:84px}
+/* Termin-Sticker: klein und dezent neben dem Titel, höchstens einer pro Liste */
+.pe-stk{display:inline-block;vertical-align:-4px;width:20px;height:20px;margin-left:8px;transform:rotate(8deg)}

@@ -4,6 +4,18 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.34 (Kalender-Feinschliff)
+
+- Monatswechsel „Glas gleiten“ statt Umklappen, in allen Ansichten.
+- Handy: Monat, Jahr und Wochenliste folgen beim Wischen dem Finger. Termine im Monat werden am Handy nicht mehr per Finger verschoben (dafür den Termin antippen).
+- Wetter der nächsten 7 Tage an den Tagen (Symbol und Höchstwert), braucht den Standort.
+- Überschneidende Termine: Punkt am Tag und Hinweis im Tagesfenster.
+- „Heute“-Knopf erscheint nur, wenn du weggeblättert hast.
+- Jahresübersicht farbig: Feiertage, Urlaub, Blockwochen, volle Tage.
+- Kalenderfarben frei einstellbar: Kategorien, besondere Tage, jeder Monatskopf, Heute, Wochenende, Rahmen.
+- Langer Druck auf den Monatskopf am Handy: Monatsbild, Farben, Sticker.
+- Sticker passend zu besonderen Terminen (Kino, Zahnarzt, Spiel, Reise, Party …), höchstens zwei pro Woche und einer pro Liste.
+
 ## Neu in v0.33 (Kalender)
 
 - Eine Steuerzeile: Pfeile, Heute, Jahr/Monat/Woche/Tag, Filter und „+ Termin“. Schnelleingabe und Filter klappen erst bei Bedarf auf.

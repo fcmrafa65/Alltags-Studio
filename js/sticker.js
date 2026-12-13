@@ -20,10 +20,45 @@
     schirm: `<path d="M6 24a18 18 0 0 1 36 0z" fill="#6FB8FF"/><path d="M24 24v13a3 3 0 0 1-6 0" fill="none" stroke="#E9EEF5" stroke-width="2.4"/>`,
     rakete: `<path d="M24 5c8 6 9 18 4 26h-8c-5-8-4-20 4-26z" fill="#E9EEF5"/><circle cx="24" cy="18" r="3.6" fill="#4FA3FF"/><path d="M20 31l-6 6 7-1zM28 31l6 6-7-1z" fill="#FF6B6B"/><path d="M22 33h4l-2 9z" fill="#FFC94D"/>`,
     kuchen: `<rect x="9" y="22" width="30" height="16" rx="3" fill="#F7C7A0"/><path d="M9 26c4 3 7-2 10 1s7-2 10 1 7-2 10 1v-3H9z" fill="#FF8FC8"/><rect x="22.5" y="12" width="3" height="10" rx="1" fill="#6FB8FF"/><path d="M24 6c2 2.5 2 4.5 0 5.5-2-1-2-3 0-5.5z" fill="#FFC94D"/>`,
+    zahn: `<path d="M14 10c4-3 7 0 10 0s6-3 10 0 4 10 1 16c-2 4-2 14-5 14-2 0-2-8-6-8s-4 8-6 8c-3 0-3-10-5-14-3-6-3-13 1-16z" fill="#F4F6FA"/><path d="M19 15c2-1 4 0 5 1" stroke="#B9C3D6" stroke-width="1.6" fill="none"/>`,
+    pflaster: `<g transform="rotate(-35 24 24)"><rect x="6" y="17" width="36" height="14" rx="7" fill="#F2C09A"/><rect x="18" y="17" width="12" height="14" fill="#E7AA80"/><circle cx="22" cy="22" r="1" fill="#C98A5A"/><circle cx="26" cy="26" r="1" fill="#C98A5A"/><circle cx="26" cy="22" r="1" fill="#C98A5A"/><circle cx="22" cy="26" r="1" fill="#C98A5A"/></g>`,
+    popcorn: `<circle cx="17" cy="15" r="6" fill="#FFF4D6"/><circle cx="25" cy="12" r="6" fill="#FFF4D6"/><circle cx="32" cy="16" r="6" fill="#FFF4D6"/><path d="M11 18h26l-4 24H15z" fill="#FF6B6B"/><path d="M19 18l1 24M27 18l-1 24" stroke="#fff" stroke-width="3"/>`,
+    note: `<path d="M18 34V12l20-5v22" fill="none" stroke="#B9A6FF" stroke-width="3.4"/><ellipse cx="14" cy="34" rx="6" ry="4.6" fill="#B9A6FF"/><ellipse cx="34" cy="29" rx="6" ry="4.6" fill="#B9A6FF"/>`,
+    pizza: `<path d="M8 12c10-5 22-5 32 0L24 42z" fill="#FFC94D"/><path d="M8 12c10-5 22-5 32 0l-2 4c-9-4-19-4-28 0z" fill="#E3A55C"/><circle cx="20" cy="21" r="2.6" fill="#FF6B6B"/><circle cx="28" cy="24" r="2.6" fill="#FF6B6B"/><circle cx="24" cy="31" r="2.2" fill="#FF6B6B"/>`,
+    koffer: `<rect x="9" y="15" width="30" height="24" rx="4" fill="#4FA3FF"/><path d="M19 15v-4h10v4" fill="none" stroke="#2E6FB8" stroke-width="3"/><path d="M9 25h30" stroke="#2E6FB8" stroke-width="2"/><rect x="21" y="23" width="6" height="5" rx="1" fill="#FFD166"/>`,
+    ballon: `<ellipse cx="22" cy="18" rx="10" ry="12" fill="#FF6B8A"/><ellipse cx="31" cy="21" rx="8" ry="10" fill="#FFD166"/><path d="M22 30c1 4-2 7 0 12M31 31c-1 4 1 7-1 11" fill="none" stroke="#E9EEF5" stroke-width="1.6"/>`,
+    stift: `<g transform="rotate(40 24 24)"><rect x="19" y="5" width="10" height="28" rx="2" fill="#FFC94D"/><rect x="19" y="5" width="10" height="5" rx="2" fill="#FF8FA6"/><path d="M19 33h10l-5 9z" fill="#F2C09A"/><path d="M22.5 39h3l-1.5 3z" fill="#1d2330"/></g>`,
+    schere: `<circle cx="14" cy="34" r="5" fill="none" stroke="#FF8FC8" stroke-width="3.4"/><circle cx="26" cy="38" r="5" fill="none" stroke="#FF8FC8" stroke-width="3.4"/><path d="M17 30L38 8M23 34L40 14" stroke="#C9D2E0" stroke-width="3.4"/>`,
+    karton: `<path d="M8 18l16-7 16 7v18l-16 7-16-7z" fill="#D9A066"/><path d="M8 18l16 7 16-7M24 25v18" fill="none" stroke="#B5794A" stroke-width="2"/><path d="M14 15.5l16 7" stroke="#F2E2C9" stroke-width="3"/>`,
     herz: `<path d="M24 40S8 30 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 11-16 21-16 21z" fill="#FF6B8A"/>`
   };
   AS.sticker = (n, cls = '') => S[n] ? `<svg class="stk ${cls}" viewBox="0 0 48 48" aria-hidden="true">${R}${S[n]}</g></svg>` : '';
   AS.STICKER_NAMEN = Object.keys(S);
+  /* Passender Sticker zu einem Termin, nur für besondere Anlässe (keine Wiederholungen, keine Alltagskategorien) */
+  const REGELN = [
+    ['ballon', /\b(party|feier|fete|hochzeit|jubil|silvesterparty|abschluss(feier|ball))/],
+    ['ball', /(fu(ß|ss)ball|\bspiel\b|heimspiel|ausw(ä|ae)rts|turnier|\bfcm\b|derby)/],
+    ['zahn', /zahnarzt|zahn/],
+    ['pflaster', /\b(arzt|ärztin|praxis|physio|impf|krankenhaus|klinik|blutabnahme)/],
+    ['popcorn', /\b(kino|film)/],
+    ['note', /\b(konzert|festival|musik|band\b|oper|musical)/],
+    ['pizza', /(essen gehen|restaurant|pizza|burger|döner|grillen|brunch|dinner)/],
+    ['koffer', /\b(urlaub|reise|flug|flughafen|hotel|ausflug)/],
+    ['stift', /(klausur|prüfung|pruefung|klassenarbeit|abgabe|test\b)/],
+    ['schere', /(friseur|frisör|haare schneiden)/],
+    ['karton', /(umzug|umziehen)/],
+    ['herz', /\b(date|jahrestag|valentin)/]
+  ];
+  AS.terminSticker = function (t) {
+    if (!t || t.wdh || /^v-(gw|pj|b)-/.test(String(t.id)) || String(t.id).includes('~')) return null;
+    if (String(t.id).startsWith('v-g-')) return 'kuchen';
+    if (String(t.id).startsWith('v-r-')) return 'koffer';
+    const text = ((t.titel || '') + ' ' + (t.notiz || '')).toLowerCase();
+    for (const [n, re] of REGELN) if (re.test(text)) return n;
+    return null;
+  };
+  // In einer Liste höchstens einen Sticker zeigen: beim ersten passenden Termin
+  AS.listenSticker = function (liste) { for (const t of liste) { const n = AS.terminSticker(t); if (n) return { id: t.id, n }; } return null; };
   AS.saisonSticker = function (m, j) {
     if (m === 11) return ['tanne', 'geschenk', 'stern', 'flocke'];
     if (m === 0) return ['flocke', 'schneemann', 'rakete'];

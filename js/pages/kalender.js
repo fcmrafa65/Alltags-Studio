@@ -50,12 +50,12 @@
     const handy = AS.geraet() === 'handy', aus = st.aus.size, monat = st.ansicht === 'monat';
     const ans = ['jahr', 'monat', 'woche', 'tag'].map(a => `<button class="${a === st.ansicht ? 'an' : ''}" data-ansicht="${a}" aria-label="${a[0].toUpperCase() + a.slice(1)}">${handy ? a[0].toUpperCase() : a[0].toUpperCase() + a.slice(1)}</button>`).join('');
     const bild = monat ? monatsBild(d.getMonth()) : null;
-    return `<header class="kopf k2 ${monat ? 'k2-monat' : ''} ${bild ? 'mit-bild' : ''}" style="${monat ? `--s1:${SAISON[d.getMonth()][0]};--s2:${SAISON[d.getMonth()][1]};` : ''}${bild ? `--bild:url('${bild}')` : ''}">
+    return `<header class="kopf k2 ${monat ? 'k2-monat' : ''} ${bild ? 'mit-bild' : ''}" style="${monat ? monatsFarbe(d.getMonth()) : ''}${bild ? `--bild:url('${bild}')` : ''}">
       ${monat ? `<div class="k2-deko" aria-hidden="true">${stickerAn() ? AS.saisonSticker(d.getMonth(), d.getFullYear()).map((n, i) => AS.sticker(n, 'k2-s k2-s' + i)).join('') : ''}</div>` : ''}
       <div class="k2-titel"><h1 class="disp" id="kopf-titel">${titel}</h1><div class="datum">${sub}</div></div>
       ${monat ? `<div class="k2-zahlen">${monatsZahlen(d)}</div>` : ''}
       <div class="rechts k2-steuer">
-        <div class="k2-nav"><button class="rund" data-k="zurueck" aria-label="Zurück">${AS.i('caret-left')}</button><button class="btn" data-k="heute">Heute</button><button class="rund" data-k="vor" aria-label="Weiter">${AS.i('caret-right')}</button></div>
+        <div class="k2-nav"><button class="rund" data-k="zurueck" aria-label="Zurück">${AS.i('caret-left')}</button>${zeigtHeute() ? '' : '<button class="btn k2-heute" data-k="heute">Heute</button>'}<button class="rund" data-k="vor" aria-label="Weiter">${AS.i('caret-right')}</button></div>
         <div class="umsch glas">${ans}</div>
         <button class="btn k2-knopf ${st.pop === 'filter' ? 'an' : ''}" data-k="pop-filter" aria-expanded="${st.pop === 'filter'}">${AS.i('sliders')}<span class="k2-lang">Filter</span>${aus ? `<span class="k2-zahl">${aus}</span>` : ''}</button>
         ${handy ? '' : `<button class="btn voll k2-knopf ${st.pop === 'neu' ? 'an' : ''}" data-k="pop-neu" aria-expanded="${st.pop === 'neu'}">${AS.i('plus')}Termin</button>`}
@@ -68,12 +68,54 @@
     return `<div class="k-leiste k-pop ${st.pop || ''}">
       <div class="kp-neu"><label class="schnell glas">${AS.i('sparkle')}<input id="schnell" placeholder="Schnelleingabe: z. B. „Fr 18 Uhr Training“" autocomplete="off"><kbd>Enter</kbd></label><button class="btn" data-k="neu">${AS.i('list')}Ausführlich</button></div>
       <div class="kp-filter"><div class="k-filter">${S.d.kategorien.map(k => `<button class="fchip ${st.aus.has(k.id) ? 'aus' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon)}${AS.esc(k.name)}</button>`).join('')}</div>
-        <button class="btn klein ${stickerAn() ? 'an' : ''}" data-k="sticker">${AS.i('sparkle')}Sticker ${stickerAn() ? 'an' : 'aus'}</button></div></div>`;
+        <button class="btn klein ${stickerAn() ? 'an' : ''}" data-k="sticker">${AS.i('sparkle')}Sticker ${stickerAn() ? 'an' : 'aus'}</button><button class="btn klein" data-k="farben">${AS.i('palette')}Farben</button></div></div>`;
   }
   /* ---------- Persönlicher Monatskopf ---------- */
   const SAISON = [['#1d3a63', '#0f1a2e'], ['#24345a', '#121a2c'], ['#1f4a43', '#10221f'], ['#2f4a2a', '#141f12'], ['#3a5126', '#18220f'], ['#5a4a1c', '#221c0a'],
     ['#5a3b1a', '#24170a'], ['#5a3420', '#22140c'], ['#4a3a1f', '#1e170c'], ['#5a2e14', '#24120a'], ['#3a2f2a', '#181311'], ['#1d3358', '#0e1626']];
   const stickerAn = () => S.d.einstellungen.kalenderSticker !== false;
+  /* Eigene Kalenderfarben: besondere Tage, Monatsköpfe und allgemeine Darstellung */
+  const KF = { feiertag: '#E8C46A', urlaub: '#2EC4B6', block: '#9B8CFF', geburtstag: '#FF6FB0', voll: '#3B8CFF', heute: '', wochenende: '', rahmen: '' };
+  const kf = () => Object.assign({}, KF, S.d.einstellungen.kalFarben || {});
+  function farbVars() {
+    const f = kf(), v = { '--kf-feiertag': f.feiertag, '--kf-urlaub': f.urlaub, '--kf-block': f.block, '--kf-geb': f.geburtstag, '--kf-voll': f.voll };
+    if (f.heute) v['--kf-heute'] = f.heute; if (f.wochenende) v['--kf-we'] = f.wochenende; if (f.rahmen) v['--kf-rahmen'] = f.rahmen;
+    return v;
+  }
+  function farbenSetzen() {
+    if (!st.main) return; const v = farbVars();
+    ['--kf-feiertag', '--kf-urlaub', '--kf-block', '--kf-geb', '--kf-voll', '--kf-heute', '--kf-we', '--kf-rahmen'].forEach(k => v[k] ? st.main.style.setProperty(k, v[k]) : st.main.style.removeProperty(k));
+    st.main.classList.toggle('kf-we-an', !!v['--kf-we']); st.main.classList.toggle('kf-rahmen-an', !!v['--kf-rahmen']);
+  }
+  function farbenFenster() {
+    const zeile = (k, name, wert, standard) => `<div class="kfz"><span>${name}</span><label class="kf-wahl" style="--c:${wert || standard || '#888'}"><input type="color" data-kfw="${k}" value="${wert || standard || '#888888'}"></label>${k.startsWith('kat:') ? '<span class="kfz-platz"></span>' : `<button class="mini-link" data-kfr="${k}">${wert && wert !== standard ? 'Zurücksetzen' : ''}</button>`}</div>`;
+    const html = () => { const f = kf(), eig = S.d.einstellungen.kalFarben || {}, mon = (S.d.einstellungen.kalFarben || {}).monate || {};
+      return `<h2 class="disp">Kalenderfarben</h2>
+      <h3 class="kf-h">Kategorien</h3>${S.d.kategorien.map(k => zeile('kat:' + k.id, AS.esc(k.name), k.farbe)).join('')}
+      <h3 class="kf-h">Besondere Tage</h3>${zeile('feiertag', 'Feiertage', eig.feiertag, KF.feiertag)}${zeile('urlaub', 'Urlaub', eig.urlaub, KF.urlaub)}${zeile('block', 'Blockwochen', eig.block, KF.block)}${zeile('geburtstag', 'Geburtstage', eig.geburtstag, KF.geburtstag)}${zeile('voll', 'Volle Tage (Jahr)', eig.voll, KF.voll)}
+      <h3 class="kf-h">Monatsköpfe</h3><div class="kf-monate">${Z.MONATE.map((n, m) => `<label class="kf-mon" style="--c:${mon[m] || SAISON[m][0]}"><input type="color" data-kfw="mon:${m}" value="${mon[m] || SAISON[m][0]}"><span>${n.slice(0, 3)}</span></label>`).join('')}</div>
+      <h3 class="kf-h">Allgemein</h3>${zeile('heute', 'Heute-Markierung', eig.heute, getComputedStyle(document.documentElement).getPropertyValue('--akzent').trim() || '#3B8CFF')}${zeile('wochenende', 'Wochenende', eig.wochenende, '#FFFFFF')}${zeile('rahmen', 'Rahmen der Tage', eig.rahmen, '#FFFFFF')}
+      <div class="fuss"><button class="btn" data-kfr="alles">Alle zurücksetzen</button><span class="platz"></span><button class="btn voll" data-zu>Fertig</button></div>`; };
+    AS.fenster(`<div class="kf-f">${html()}</div>`, (el, zu) => {
+      const box = AS.$('.kf-f', el);
+      const neu = () => { box.innerHTML = html(); };
+      box.oninput = e => { const k = e.target.dataset.kfw; if (!k) return; const v = e.target.value; e.target.parentNode.style.setProperty('--c', v);
+        S.aendern(d => { if (k.startsWith('kat:')) { const x = d.kategorien.find(y => y.id === k.slice(4)); if (x) x.farbe = v; } else { d.einstellungen.kalFarben = d.einstellungen.kalFarben || {}; if (k.startsWith('mon:')) { d.einstellungen.kalFarben.monate = d.einstellungen.kalFarben.monate || {}; d.einstellungen.kalFarben.monate[k.slice(4)] = v; } else d.einstellungen.kalFarben[k] = v; } }, 'still');
+        farbenSetzen(); clearTimeout(box._t); box._t = setTimeout(() => nurInhalt('still'), 120); };
+      box.onchange = () => neu();
+      box.onclick = e => { const r = e.target.closest('[data-kfr]'); if (r) { const k = r.dataset.kfr; S.aendern(d => { if (k === 'alles') d.einstellungen.kalFarben = {}; else if (d.einstellungen.kalFarben) delete d.einstellungen.kalFarben[k]; }, 'still'); AS.ton('klick'); farbenSetzen(); nurInhalt('still'); neu(); }
+        if (e.target.closest('[data-zu]')) zu(); };
+    });
+  }
+  // Ist heute schon zu sehen? Dann braucht es keinen Heute-Knopf
+  function zeigtHeute() {
+    const h = Z.heute();
+    if (st.ansicht === 'monat') return st.datum.slice(0, 7) === h.slice(0, 7);
+    if (st.ansicht === 'jahr') return st.datum.slice(0, 4) === h.slice(0, 4);
+    if (st.ansicht === 'woche') return montag(st.datum) === montag(h);
+    return st.datum === h;
+  }
+  function monatsFarbe(m) { const eigen = ((S.d.einstellungen.kalFarben || {}).monate || {})[m]; return eigen ? `--s1:${eigen};--s2:color-mix(in srgb,${eigen} 45%,#000);` : `--s1:${SAISON[m][0]};--s2:${SAISON[m][1]};`; }
   function monatsBild(m) { const id = (S.d.einstellungen.monatsbilder || {})[m]; return id && AS.dateiBild ? AS.dateiBild(id) : null; }
   function monatsZahlen(d) {
     const j = d.getFullYear(), m = d.getMonth(), tage = new Date(j, m + 1, 0).getDate();
@@ -90,20 +132,27 @@
     const chip = (ic, t) => `<span class="k2-chip">${AS.i(ic)}${t}</span>`;
     return chip('calendar-blank', `${termine} Termin${termine === 1 ? '' : 'e'}`) + (geb ? chip('cake', `${geb} Geburtstag${geb === 1 ? '' : 'e'}`) : '') + (feier ? chip('star', `${feier} Feiertag${feier === 1 ? '' : 'e'}`) : '') + (naechstes ? chip('sparkle', AS.esc(naechstes)) : '');
   }
-  // Sticker für einen Tag: Feiertag, Geburtstag oder Fußball
-  function tagSticker(iso, liste) {
-    if (!stickerAn()) return '';
+  function wetterHtml(iso) { const w = AS.wetterTag && AS.wetterTag(iso); return w ? `<small class="mz-w" title="${w.text}, bis ${w.max}°">${AS.i(w.icon)}${w.max}°</small>` : ''; }
+  // Sticker für einen Tag: Feiertag zuerst, sonst der passende Sticker des ersten besonderen Termins
+  function tagStickerName(iso, liste) {
+    if (!stickerAn()) return null;
     const f = AS.feiertag && AS.feiertag(iso);
-    if (f && f.sticker) return AS.sticker(f.sticker, 'mz-stk');
-    if (liste.some(t => String(t.id).startsWith('v-g-'))) return AS.sticker('kuchen', 'mz-stk');
-    if (liste.some(t => t.kat === 'sport' || t.kat === 'fcm' || /fu(ß|ss)ball|\bspiel\b|training|fcm|kaiserpfalz/i.test(t.titel || ''))) return AS.sticker('ball', 'mz-stk');
-    return '';
+    if (f && f.sticker) return f.sticker;
+    const x = AS.listenSticker ? AS.listenSticker(liste) : null; return x ? x.n : null;
   }
+  function tagSticker(iso, liste) { const n = tagStickerName(iso, liste); return n ? AS.sticker(n, 'mz-stk') : ''; }
+
 
   /* ---------- Monat ---------- */
   function balken(t, i = 0) {
     const k = S.kat(t.kat);
     return `<div class="eb" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}">${icon(t)}<span>${t.start ? `<b>${t.start}</b> ` : ''}${AS.esc(t.titel)}</span></div>`;
+  }
+  // Termine mit Uhrzeit, die sich zeitlich überschneiden (ohne ganztägige und Geburtstage)
+  function ueberschneidungen(liste) {
+    const z = liste.filter(t => t.start && !mehrtaegig(t) && !String(t.id).startsWith('v-g-')).map(t => ({ t, a: min(t.start), e: t.ende ? min(t.ende) : min(t.start) + 60 })).sort((x, y) => x.a - y.a), paare = [];
+    for (let i = 0; i < z.length; i++) for (let j = i + 1; j < z.length && z[j].a < z[i].e; j++) paare.push([z[i].t, z[j].t]);
+    return paare;
   }
   function gebBalken(t) {
     const g = S.d.geburtstage.find(x => 'v-g-' + x.id === t.id) || {}, n = (g.name || t.titel || '?').trim();
@@ -119,7 +168,7 @@
     const start = new Date(erster); start.setDate(1 - (erster.getDay() + 6) % 7);
     const heute = Z.heute();
     let h = `<div class="mg">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<div class="mh">${x}</div>`).join('')}`;
-    let bahnen = {};
+    let bahnen = {}, stickerWoche = 0;
     for (let i = 0; i < 42; i++) {
       const tag = new Date(start); tag.setDate(start.getDate() + i);
       const iso = Z.iso(tag), liste = termineAm(iso), r = Math.floor(i / 7), sp = i % 7;
@@ -128,13 +177,15 @@
         S.d.termine.filter(t => mehrtaegig(t) && t.datum <= ende && t.bis >= iso && !st.aus.has(t.kat)).sort((a, b) => a.datum.localeCompare(b.datum) || b.bis.localeCompare(a.bis))
           .forEach(t => { const von = t.datum < iso ? iso : t.datum, bis = t.bis > ende ? ende : t.bis; let b = belegt.findIndex(x => x < von); if (b < 0) { b = belegt.length; belegt.push(''); } belegt[b] = bis; bahnen[t.id] = b; });
       }
+      if (sp === 0) stickerWoche = 0;
+      let stk = ''; if (stickerWoche < 2) { const n = tagStickerName(iso, liste); if (n) { stk = AS.sticker(n, 'mz-stk'); stickerWoche++; } }
       const md = liste.filter(t => t.id in bahnen), rest = liste.filter(t => !(t.id in bahnen)), anz = md.length ? Math.max(...md.map(t => bahnen[t.id])) + 1 : 0;
       const plaetze = Math.min(anz, 3), frei = Math.max(0, 3 - plaetze);
       let zeilen = '';
       for (let b = 0; b < plaetze; b++) { const t = md.find(x => bahnen[x.id] === b); zeilen += t ? mdBalken(t, iso, sp, r) : '<div class="eb-platz"></div>'; }
       const versteckt = md.filter(t => bahnen[t.id] >= 3).length + Math.max(0, rest.length - frei);
       h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${r}">
-        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}</div>${tagSticker(iso, liste)}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
+        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}${ueberschneidungen(liste).length ? `<i class="mz-warn" title="Termine überschneiden sich"></i>` : ''}${wetterHtml(iso)}</div>${stk}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
     }
     return h + '</div>';
   }
@@ -142,8 +193,9 @@
     const d = Z.datum(st.datum), liste = termineAm(st.datum), auf = aufgabenAm(st.datum);
     return `<aside class="tf glas" id="tf"><div class="mini">Ausgewählt</div>
       <div class="disp tf-t">${Z.TAGE[d.getDay()]} ${d.getDate()}.</div>${labelHtml(st.datum) ? `<div class="tf-label">${labelHtml(st.datum)}<button class="mini-link" data-k="label">ändern</button></div>` : `<div class="tf-label"><button class="mini-link" data-k="label">${AS.i('tag')}Tag beschriften</button></div>`}
-      <div class="mini" style="margin-bottom:14px">${Z.MONATE[d.getMonth()]} ${d.getFullYear()} · ${liste.length} Termin${liste.length === 1 ? '' : 'e'} · KW ${kw(st.datum)}</div>
-      <div class="tf-liste">${liste.map((t, i) => { const k = S.kat(t.kat); return `<button class="pe" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}"><span class="pi">${icon(t)}</span><div><b>${AS.esc(t.titel)}</b><span class="mini">${mehrtaegig(t) ? Z.kurz(t.datum) + ' bis ' + Z.kurz(t.bis) : t.start ? t.start + (t.ende ? ' bis ' + t.ende : '') : 'ganztägig'} · ${AS.esc(k.name)}</span></div></button>`; }).join('')}
+      <div class="mini" style="margin-bottom:14px">${Z.MONATE[d.getMonth()]} ${d.getFullYear()} · ${liste.length} Termin${liste.length === 1 ? '' : 'e'} · KW ${kw(st.datum)}${(w => w ? ` · ${AS.i(w.icon)} ${w.max}° ${w.text}` : '')(AS.wetterTag && AS.wetterTag(st.datum))}</div>
+      ${ueberschneidungen(liste).map(([a, b]) => `<div class="tf-warn">${AS.i('warning')}<span><b>${AS.esc(a.titel)}</b> und <b>${AS.esc(b.titel)}</b> überschneiden sich.</span></div>`).join('')}
+      <div class="tf-liste">${(() => { const ls = stickerAn() && AS.listenSticker ? AS.listenSticker(liste) : null; return liste.map((t, i) => { const k = S.kat(t.kat); return `<button class="pe" data-tid="${t.id}" style="--k:${k.farbe};--v:${i}"><span class="pi">${icon(t)}</span><div><b>${AS.esc(t.titel)}${ls && ls.id === t.id ? AS.sticker(ls.n, 'pe-stk') : ''}</b><span class="mini">${mehrtaegig(t) ? Z.kurz(t.datum) + ' bis ' + Z.kurz(t.bis) : t.start ? t.start + (t.ende ? ' bis ' + t.ende : '') : 'ganztägig'} · ${AS.esc(k.name)}</span></div></button>`; }).join(''); })()}
       <button class="pe neu" data-k="neu" style="--v:${liste.length}">${AS.i('plus')}<div><b>Termin hinzufügen</b><span class="mini">oder oben eintippen</span></div></button></div>
       ${auf.length ? `<div class="mini" style="margin:16px 0 6px">Fällige Aufgaben</div>${auf.map(a => `<div class="tf-auf"><span class="cbk"></span>${AS.esc(a.titel)}</div>`).join('')}` : ''}
       <div class="tipp-k">${AS.i('arrows-out-simple')}${AS.geraet() === 'handy' ? 'Nochmal tippen' : 'Doppelklick'} auf den Tag zoomt rein</div></aside>`;
@@ -198,7 +250,7 @@
   function wocheListe(tage, heute) {
     return `<div class="wl">${tage.map(t => {
       const d = Z.datum(t), l = termineAm(t), f = AS.feiertag && AS.feiertag(t);
-      return `<section class="glas wl-tag ${t === heute ? 'heute' : ''} ${l.length ? '' : 'frei'}"><button class="wl-kopf" data-wl="${t}"><b>${Z.TAGE[d.getDay()]} ${d.getDate()}.</b>${f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : ''}<span class="mini">${l.length ? l.length + ' Termin' + (l.length === 1 ? '' : 'e') : 'frei'}</span>${tagSticker(t, l)}</button>
+      return `<section class="glas wl-tag ${t === heute ? 'heute' : ''} ${l.length ? '' : 'frei'}"><button class="wl-kopf" data-wl="${t}"><b>${Z.TAGE[d.getDay()]} ${d.getDate()}.</b>${f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : ''}<span class="mini">${l.length ? l.length + ' Termin' + (l.length === 1 ? '' : 'e') : 'frei'}</span>${wetterHtml(t)}${tagSticker(t, l)}</button>
         ${l.map(x => { const k = S.kat(x.kat); return `<button class="wl-t" data-tid="${x.id}" style="--k:${k.farbe}"><i></i><span class="wl-z">${x.start || 'ganztägig'}</span><span class="wl-n">${AS.esc(x.titel)}</span></button>`; }).join('')}</section>`;
     }).join('')}</div>`;
   }
@@ -211,10 +263,12 @@
       let zellen = '<i></i>'.repeat(off);
       for (let t = 1; t <= tage; t++) {
         const iso = Z.iso(new Date(j, m, t)), l = termineAm(iso);
-        zellen += `<i class="${iso === heute ? 'heute' : ''} ${l.length ? 'hat' : ''}" ${l.length ? `style="--k:${S.kat(l[0].kat).farbe}"` : ''}>${t}</i>`;
+        const f = AS.feiertag && AS.feiertag(iso), lb = tagLabel(iso), ur = (lb && lb.art === 'urlaub') || l.some(x => String(x.id).startsWith('v-r-')), eigene = l.filter(x => !String(x.id).startsWith('v-'));
+        const art = f && f.frei ? 'ft' : ur ? 'ur' : lb && lb.art === 'schule' ? 'bw' : '';
+        zellen += `<i class="${iso === heute ? 'heute' : ''} ${art} ${!art && eigene.length ? 'hat' : ''} ${eigene.length >= 3 ? 'voll' : ''}" ${!art && eigene.length ? `style="--k:${S.kat(eigene[0].kat).farbe}"` : ''} title="${f ? AS.esc(f.name) : ''}">${t}</i>`;
       }
       return `<button class="glas jm ${m === new Date().getMonth() && j === new Date().getFullYear() ? 'aktuell' : ''}" data-monat="${m}" style="--v:${m}"><b class="disp">${n}</b><div class="jm-r">${zellen}</div></button>`;
-    }).join('')}</div>`;
+    }).join('')}</div><div class="jr-leg"><span><i class="ft"></i>Feiertag</span><span><i class="ur"></i>Urlaub</span><span><i class="bw"></i>Blockwoche</span><span><i class="voll"></i>voller Tag (3+ Termine)</span><button class="mini-link" data-k="farben">${AS.i('palette')}Farben anpassen</button></div>`;
   }
 
   /* ---------- Zeichnen ---------- */
@@ -227,6 +281,7 @@
   function render(main, art) {
     st.main = main;
     main.innerHTML = kopf() + leiste() + `<div id="k-inhalt" class="k-inhalt ${art || 'auf'}">${inhalt()}</div>`;
+    farbenSetzen();
     nachZeichnen();
   }
   function nachZeichnen() {
@@ -238,6 +293,32 @@
     }
     if (st.ansicht === 'tag') ziehenTag();
     if (st.ansicht === 'monat') ziehenMonat();
+  }
+  // Neue Wetterdaten: still nachzeichnen, wenn der Kalender offen ist
+  addEventListener('as-wetter', () => { if (st.main && document.contains(st.main) && location.hash.startsWith('#/kalender')) nurInhalt('still'); });
+  // Handy: langer Druck auf den Monatskopf öffnet ein kleines Menü
+  function kopfMenue() {
+    const m = Z.datum(st.datum).getMonth(), bild = monatsBild(m);
+    AS.fenster(`<h2 class="disp">${Z.MONATE[m]}</h2><div class="km-liste">
+      <button class="btn" data-km="bild">${AS.i('image')}Monatsbild wählen</button>${bild ? `<button class="btn" data-km="weg">${AS.i('x')}Bild entfernen</button>` : ''}
+      <button class="btn" data-km="farben">${AS.i('palette')}Farben anpassen</button><button class="btn" data-km="sticker">${AS.i('sparkle')}Sticker ${stickerAn() ? 'aus' : 'an'}</button></div>`, (el, zu) => {
+      el.onclick = e => { const b = e.target.closest('[data-km]'); if (!b) return; const k = b.dataset.km; zu();
+        if (k === 'bild') AS.$('#k-monatsbild', st.main)?.click();
+        if (k === 'weg') { S.aendern(d => { if (d.einstellungen.monatsbilder) delete d.einstellungen.monatsbilder[m]; }, 'still'); popZeigen(); }
+        if (k === 'farben') farbenFenster();
+        if (k === 'sticker') { S.aendern(d => d.einstellungen.kalenderSticker = !stickerAn(), 'still'); nurInhalt('still'); popZeigen(); } };
+    });
+  }
+  function langerDruck(main) {
+    let t = null, x = 0, y = 0;
+    main.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !e.target.closest('.k2-monat') || e.target.closest('button, label, input')) return; x = e.clientX; y = e.clientY; clearTimeout(t); t = setTimeout(() => { t = 'fertig'; if (navigator.vibrate) navigator.vibrate(12); AS.ton('auf'); kopfMenue(); setTimeout(() => { if (t === 'fertig') t = null; }, 900); }, 550); });
+    const ab = e => { if (t && t !== 'fertig' && (e.type !== 'pointermove' || Math.hypot(e.clientX - x, e.clientY - y) > 10)) { clearTimeout(t); t = null; } };
+    // pointercancel kommt bei langem Druck auch ohne Bewegung (Kontextmenü), deshalb zählt nur Loslassen, Bewegung oder Scrollen
+    ['pointerup', 'pointermove'].forEach(n => main.addEventListener(n, ab));
+    addEventListener('scroll', () => { if (t && t !== 'fertig') { clearTimeout(t); t = null; } }, true);
+    main.addEventListener('contextmenu', e => { if (e.target.closest('.k2-monat')) e.preventDefault(); });
+    // Den Klick, den das Loslassen auslöst, verschlucken, sonst schließt er das gerade geöffnete Menü wieder
+    document.addEventListener('click', e => { if (t === 'fertig') { t = null; e.preventDefault(); e.stopPropagation(); } }, true);
   }
   function nurInhalt(art) {
     const k = AS.$('#k-inhalt', st.main);
@@ -256,10 +337,11 @@
   }
 
   /* ---------- Übergänge ---------- */
-  function blaettern(richtung) {
+  function blaettern(richtung, vonX) {
     const k = AS.$('#k-inhalt', st.main), raster = st.ansicht === 'monat' ? AS.$('#mw', st.main) : k;
-    if ((st.ansicht === 'monat' || st.ansicht === 'jahr') && tempo() === 1) return umblaettern(richtung, raster);
-    const raus = raster.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-richtung * 60}px)`, opacity: 0 }], { duration: 180 * tempo(), easing: 'ease-in' });
+    // „Glas gleiten“: seitlich weiter, dabei kurz unscharf wie hinter Glas (für alle Ansichten). vonX: Stelle, an der der Finger losgelassen hat
+    const x0 = vonX || 0, start = { transform: `translateX(${x0}px)`, opacity: Math.max(.3, 1 - Math.abs(x0) / 500), filter: `blur(${Math.min(8, Math.abs(x0) / 30).toFixed(1)}px)` };
+    const raus = raster.animate([start, { transform: `translateX(${-richtung * Math.max(40, Math.abs(x0) + 30)}px)`, opacity: 0, filter: 'blur(8px)' }], { duration: (vonX ? 160 : 240) * tempo(), easing: 'ease-in', fill: 'forwards' });
     raus.onfinish = () => {
       const d = Z.datum(st.datum);
       if (st.ansicht === 'monat') st.datum = Z.iso(new Date(d.getFullYear(), d.getMonth() + richtung, 1));
@@ -268,33 +350,11 @@
       if (st.ansicht === 'monat' && st.datum.slice(0, 7) === Z.heute().slice(0, 7)) st.datum = Z.heute();
       nurInhalt('still');
       const neu = st.ansicht === 'monat' ? AS.$('#mw', st.main) : AS.$('#k-inhalt', st.main);
-      neu.animate([{ transform: `translateX(${richtung * 80}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420 * tempo(), easing: FEDER });
+      neu.animate([{ transform: `translateX(${richtung * 48}px)`, opacity: 0, filter: 'blur(10px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 520 * tempo(), easing: 'cubic-bezier(.22,1,.36,1)' });
     };
   }
 
   /* Monat und Jahr: Blatt klappt wie beim Wandkalender nach oben weg (vor) oder fällt von oben herunter (zurück) */
-  function umblaettern(richtung, raster) {
-    const r = raster.getBoundingClientRect(), geist = raster.cloneNode(true); geist.classList.add('ohne-glas');
-    geist.removeAttribute('id'); geist.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-    geist.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:6;pointer-events:none;transform-origin:50% 0;backface-visibility:hidden`;
-    const d = Z.datum(st.datum);
-    if (st.ansicht === 'monat') st.datum = Z.iso(new Date(d.getFullYear(), d.getMonth() + richtung, 1)); else st.datum = Z.iso(new Date(d.getFullYear() + richtung, d.getMonth(), 1));
-    if (st.ansicht === 'monat' && st.datum.slice(0, 7) === Z.heute().slice(0, 7)) st.datum = Z.heute();
-    nurInhalt('still');
-    const neu = st.ansicht === 'monat' ? AS.$('#mw', st.main) : AS.$('#k-inhalt', st.main);
-    AS.ton('klick');
-    if (richtung > 0) {
-      document.body.appendChild(geist);
-      geist.animate([{ transform: 'perspective(1600px) rotateX(0)', filter: 'brightness(1)', opacity: 1 }, { transform: 'perspective(1600px) rotateX(-96deg)', filter: 'brightness(1.6)', opacity: .9, offset: .85 }, { transform: 'perspective(1600px) rotateX(-110deg)', opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }).onfinish = () => geist.remove();
-      neu.animate([{ transform: 'scale(.97)', filter: 'brightness(.6)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 640, easing: 'cubic-bezier(.22,1,.36,1)' });
-    } else {
-      document.body.appendChild(geist);
-      geist.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 560, fill: 'forwards' }).onfinish = () => geist.remove();
-      neu.style.transformOrigin = '50% 0';
-      neu.animate([{ transform: 'perspective(1600px) rotateX(-100deg)', opacity: 0, filter: 'brightness(1.5)' }, { opacity: 1, offset: .2 }, { transform: 'perspective(1600px) rotateX(6deg)', offset: .8 }, { transform: 'none', opacity: 1, filter: 'brightness(1)' }], { duration: 680, easing: 'cubic-bezier(.3,.7,.2,1)' }).onfinish = () => neu.style.transformOrigin = '';
-    }
-  }
-
   /* Zoom: ein Element wächst aus seiner Position zur ganzen Fläche (oder schrumpft zurück) */
   function zoom(quelle, neueAnsicht, rueckwaerts) {
     const k = AS.$('#k-inhalt', st.main);
@@ -429,6 +489,7 @@
     const mw = AS.$('#mw', st.main); if (!mw) return;
     let zug = null;
     mw.onpointerdown = e => {
+      if (e.pointerType === 'touch' && AS.geraet() === 'handy') return; // am Handy wischt der Finger den Monat
       const eb = e.target.closest('.eb:not(.geist)'); if (!eb || e.button > 0 || (eb.dataset.tid || '').startsWith('v-') || (eb.dataset.tid || '').includes('~')) return;
       zug = { eb, x: e.clientX, y: e.clientY, aktiv: false, id: eb.dataset.tid };
     };
@@ -609,6 +670,7 @@
     if (k === 'heute') { AS.ton('klick'); st.datum = Z.heute(); nurInhalt('auf'); return; }
     if (k === 'neu') { st.pop = null; terminFenster(); return; }
     if (k === 'pop-neu' || k === 'pop-filter') { st.pop = st.pop === k.slice(4) ? null : k.slice(4); AS.ton('klick'); popZeigen(); if (st.pop === 'neu') setTimeout(() => AS.$('#schnell', st.main)?.focus(), 60); return; }
+    if (k === 'farben') { AS.ton('auf'); farbenFenster(); return; }
     if (k === 'bild-weg') { const m = Z.datum(st.datum).getMonth(); S.aendern(d => { if (d.einstellungen.monatsbilder) delete d.einstellungen.monatsbilder[m]; }, 'still'); AS.ton('weg'); popZeigen(); return; }
     if (k === 'sticker') { S.aendern(d => d.einstellungen.kalenderSticker = !stickerAn(), 'still'); AS.ton('klick'); nurInhalt('still'); popZeigen(); return; }
     const f = b.closest('[data-filter]');
@@ -648,14 +710,33 @@
   }
 
   /* Wischen auf dem Handy */
+  // Handy: Monat, Jahr und Wochenliste folgen beim Wischen dem Finger. Senkrechtes Scrollen bleibt normal,
+  // am Bildschirmrand (Zurück-Geste des Systems) und in Fenstern passiert nichts.
   function wischen(main) {
-    let x0 = null, y0 = 0;
-    main.ontouchstart = e => { if (e.target.closest('.mw, .jr')) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } };
-    main.ontouchend = e => {
-      if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { AS.ton('klick'); blaettern(dx < 0 ? 1 : -1); }
+    let w = null;
+    const ziel = () => st.ansicht === 'monat' ? AS.$('#mw', main) : (st.ansicht === 'jahr' || (st.ansicht === 'woche' && AS.geraet() === 'handy')) ? AS.$('#k-inhalt', main) : null;
+    main.ontouchstart = e => {
+      const el = ziel(); if (!el || e.touches.length > 1 || !el.contains(e.target) || e.target.closest('input, textarea, button.btn, .k2-steuer')) { w = null; return; }
+      const x = e.touches[0].clientX; if (x < 24 || x > innerWidth - 24) { w = null; return; }
+      w = { el, x, y: e.touches[0].clientY, t: Date.now(), modus: null, dx: 0 };
+    };
+    main.ontouchmove = e => {
+      if (!w) return;
+      const dx = e.touches[0].clientX - w.x, dy = e.touches[0].clientY - w.y;
+      if (!w.modus) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; w.modus = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'quer' : 'hoch'; if (w.modus === 'quer') { w.el.style.transition = 'none'; w.el.style.willChange = 'transform, filter'; } }
+      if (w.modus !== 'quer') return;
+      w.dx = dx;
+      w.el.style.transform = `translateX(${dx * .85}px)`; w.el.style.opacity = Math.max(.35, 1 - Math.abs(dx) / 500); w.el.style.filter = `blur(${Math.min(6, Math.abs(dx) / 34).toFixed(1)}px)`;
+    };
+    main.ontouchend = main.ontouchcancel = () => {
+      if (!w || w.modus !== 'quer') { w = null; return; }
+      const { el, dx, t } = w; w = null; el.style.willChange = '';
+      const schnell = Math.abs(dx) / Math.max(1, Date.now() - t) > .5;
+      if (Math.abs(dx) > 70 || (schnell && Math.abs(dx) > 30)) { const x = dx * .85; el.style.transform = el.style.opacity = el.style.filter = ''; AS.ton('klick'); blaettern(dx < 0 ? 1 : -1, x); }
+      else { el.animate([{ transform: el.style.transform, opacity: el.style.opacity, filter: el.style.filter }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' }); el.style.transform = el.style.opacity = el.style.filter = ''; }
     };
   }
+
 
   /* Für Nox: Text lesen, Ansicht und Datum von außen setzen */
   AS.terminLesen = lesen;
@@ -672,6 +753,7 @@
       main.onchange = e => { const t = e.target; if (t.id === 'k-monatsbild' && t.files[0] && AS.bildSpeichernGross) AS.bildSpeichernGross(t.files[0], 1600).then(id => { const m = Z.datum(st.datum).getMonth(); S.aendern(d => { d.einstellungen.monatsbilder = d.einstellungen.monatsbilder || {}; d.einstellungen.monatsbilder[m] = id; }, 'still'); AS.ton('erledigt'); popZeigen(); }).catch(() => { AS.ton('fehler'); AS.hinweis('Das Bild konnte nicht gelesen werden.'); }); };
       main.onkeydown = e => { if (e.target.id === 'schnell' && e.key === 'Enter') schnellSpeichern(e.target); if (e.target.id === 'schnell' && e.key === 'Escape') { e.target.value = ''; vorschau(''); st.pop = null; popZeigen(); } };
       wischen(main);
+      if (!main._langerDruck) { main._langerDruck = true; langerDruck(main); }
     },
     neu: ['termine', 'aufgaben', 'alles'],
     status: st

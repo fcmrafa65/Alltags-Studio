@@ -20,6 +20,7 @@
   function wTermine() {
     const heute = AS.zeit.heute(), jetzt = AS.zeit.jetztHM();
     const liste = S.d.termine.filter(t => t.datum === heute).concat(AS.ausbildungTermine ? AS.ausbildungTermine(heute) : []).concat(AS.weitereTermine ? AS.weitereTermine(heute) : []).concat(AS.projektTermine ? AS.projektTermine(heute) : []).concat(AS.wiederholTermine ? AS.wiederholTermine(heute) : []).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    const ls = S.d.einstellungen.kalenderSticker !== false && AS.listenSticker ? AS.listenSticker(liste) : null;
     const zeilen = liste.map(t => {
       const k = S.kat(t.kat);
       const ende = t.ende || (t.start ? plusMin(t.start, 60) : '');
@@ -27,7 +28,7 @@
       const vorbei = ende && ende <= jetzt;
       return `<div class="tm ${vorbei ? 'vorbei' : ''} ${lauft ? 'laeuft' : ''} ${t.wichtig ? 'wichtig leuchtrand' : ''}" style="--k:${k.farbe}" ${t.virtuell ? '' : `data-tid="${t.id}"`}>
         <div class="zeit">${t.start || 'ganzt.'}${t.ende ? `<small>bis ${t.ende}</small>` : ''}</div>
-        <div class="ti">${AS.esc(t.titel)}</div><span class="kat-chip">${AS.esc(k.name)}</span>
+        <div class="ti">${AS.esc(t.titel)}${ls && ls.id === t.id ? AS.sticker(ls.n, 'pe-stk') : ''}</div><span class="kat-chip">${AS.esc(k.name)}</span>
         ${t.virtuell ? '<span style="width:34px"></span>' : `<button class="rund" data-aktion="termin-weg" data-id="${t.id}" title="Löschen">${AS.i('x')}</button>`}</div>`;
     }).join('');
     return `<h3>${AS.i('calendar-blank')}Termine heute<span class="mini">${liste.length ? liste.length + ' Termin' + (liste.length > 1 ? 'e' : '') : ''}</span><button class="rund" data-aktion="termin-neu" title="Termin hinzufügen">${AS.i('plus')}</button></h3>
