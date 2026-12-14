@@ -39,7 +39,7 @@ window.AS = window.AS || {};
   /* ---------- Seiten-Verzeichnis ---------- */
   AS.seiten = {};
   AS.NAV = [
-    { gruppe: 'Täglich', seiten: [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil'], ['ausbildung', 'Ausbildung', 'student'], ['pruefung', 'Prüfung', 'exam']] },
+    { gruppe: 'Täglich', seiten: [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Erinnerungen', 'list-checks'], ['journal', 'Journal', 'note-pencil'], ['ausbildung', 'Ausbildung', 'student'], ['pruefung', 'Prüfung', 'exam']] },
     { gruppe: 'Leben', seiten: [['geld', 'Geld', 'chart-line-up'], ['vertraege', 'Verträge', 'file-text'], ['urlaub', 'Urlaub', 'airplane'], ['essen', 'Essen', 'fork-knife'], ['geburtstage', 'Geburtstage', 'cake']] },
     { gruppe: 'Kreativ', seiten: [['kreativ', 'Kreativ-Studio', 'palette'], ['website', 'Website', 'globe'], ['ideen', 'Ideen', 'lightbulb'], ['projekte', 'Projekte', 'kanban']] },
     { gruppe: 'Eigene Seiten', plus: true, seiten: [['geschenkideen', 'Geschenkideen', 'gift', '#FF9B6A']] }
@@ -126,7 +126,7 @@ window.AS = window.AS || {};
 
   /* ---------- Handy-Leiste ---------- */
   AS.tableiste = function (aktiv) {
-    const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil']];
+    const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Erinnerungen', 'list-checks'], ['journal', 'Journal', 'note-pencil']];
     const inTabs = tabs.some(t => t[0] === aktiv), z = badges();
     return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${z[id] ? `<span class="badge tab-badge">${z[id]}</span>` : ''}${n}</button>`).join('')}
       <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.glasIcon('dots-three', AS.SEITEN_FARBE.mehr, 'klein')}Mehr</button></nav>`;

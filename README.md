@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.35 (Erinnerungen)
+
+- Neue Seite „Erinnerungen“ ersetzt „Aufgaben“ (Adresse #/aufgaben bleibt). Übersicht mit Heute, Geplant, Alle, Markiert, Dringend, Erledigt und eigenen Listen.
+- Einträge direkt in der Liste schreiben, mit Knöpfen für Datum, Uhrzeit (09/12/15/18/21 oder eigene), Dringend, Wiederholen (täglich, Wochentage, Wochenenden, wöchentlich, monatlich, jährlich, eigene), Tags, Markieren, Foto. Enter legt den nächsten an.
+- „Heute“ nach Vormittag, Nachmittag und Abend gruppiert. Menü: Auswählen, Gruppieren, Sortieren, Erledigte zeigen, Drucken, Liste bearbeiten.
+- Wiederholungen rücken beim Abhaken auf den nächsten Termin.
+- Bisherige Aufgaben stehen in der Liste „Aufgaben“. „Einkäufe“ ist mit der Einkaufsliste in „Essen“ verbunden.
+- Push-Mitteilungen zur eingestellten Uhrzeit. Dringende bleiben stehen und melden sich nach 10, 20 und 30 Minuten erneut, solange sie offen sind. Ortsbasierte Erinnerungen gehen in Web-Apps nicht.
+
 ## Neu in v0.34 (Kalender-Feinschliff)
 
 - Monatswechsel „Glas gleiten“ statt Umklappen, in allen Ansichten.
@@ -340,7 +349,7 @@ img/figur/              die 17 Posen als WebP
 js/app.js               Start und Navigation
 js/pages/heute.js       Heute-Seite mit Widgets und Begrüßung
 js/pages/kalender.js    Kalender
-js/pages/aufgaben.js    Aufgaben
+js/pages/erinnerungen.js    Aufgaben
 js/pages/journal.js     Journal
 js/pages/ausbildung.js  Ausbildung
 js/pages/sport.js       Sport

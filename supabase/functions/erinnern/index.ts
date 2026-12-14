@@ -3,6 +3,7 @@
 // POST {test:true} mit Anmeldung schickt eine Test-Mitteilung an die eigenen Geräte.
 // Seit v0.26: auch wiederkehrende Termine (Feld wdh) werden erinnert.
 // Seit v0.31: Kündigungsfristen, Klassenarbeiten, Reisen und offene Gewohnheiten am Abend.
+// Seit v0.35: Erinnerungen mit Notiz als Text; dringende melden sich nach 10, 20 und 30 Minuten erneut und bleiben stehen.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -54,11 +55,11 @@ function vorkommen(t: any, iso: string) {
   return false;
 }
 
-async function senden(user: string, titel: string, text: string, ziel: string, tagK: string) {
+async function senden(user: string, titel: string, text: string, ziel: string, tagK: string, dringend = false) {
   const { data: abos } = await db.from('push_abos').select('endpoint, abo').eq('user_id', user);
   let ok = 0;
   for (const a of abos || []) {
-    try { await webpush.sendNotification(a.abo, JSON.stringify({ titel, text, ziel, tag: tagK }), { TTL: 3600, urgency: 'high' }); ok++; }
+    try { await webpush.sendNotification(a.abo, JSON.stringify({ titel, text, ziel, tag: tagK, dringend }), { TTL: 3600, urgency: 'high' }); ok++; }
     catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_abos').delete().eq('user_id', user).eq('endpoint', a.endpoint); else console.error('push', e?.statusCode, e?.body); }
   }
   return ok;
@@ -76,7 +77,7 @@ async function pruefen() {
       .or('pfad.like.termine/%,pfad.like.aufgaben/%,pfad.like.geburtstage/%,pfad.eq.einstellungen.mitteilungen,pfad.like.vertraege.liste/%,pfad.like.ausbildung.pruefungen/%,pfad.like.urlaub.reisen/%,pfad.like.gewohnheiten.liste/%,pfad.eq.gewohnheiten.log');
     const m = (zeilen || []).find(z => z.pfad === 'einstellungen.mitteilungen')?.wert || {};
     const vorlauf = +(m.vorlauf ?? 15), morgens = m.aufgabenZeit || '08:00';
-    const faellig: { k: string; titel: string; text: string; ziel: string }[] = [];
+    const faellig: { k: string; titel: string; text: string; ziel: string; dringend?: boolean }[] = [];
     for (const z of zeilen || []) {
       const w: any = z.wert; if (!w || typeof w !== 'object' || z.pfad.endsWith('/#')) continue;
       if (z.pfad.startsWith('termine/') && m.termine !== false && w.start && w.datum) {
@@ -91,7 +92,9 @@ async function pruefen() {
         let wann = '';
         if (typeof w.erinnerung === 'object' && w.erinnerung.datum && w.erinnerung.zeit) wann = w.erinnerung.datum + 'T' + w.erinnerung.zeit;
         else if (w.faellig) { const alt: any = { morgens: '08:00', mittags: '12:00', abends: '18:00' }; if (alt[w.erinnerung]) wann = w.faellig + 'T' + alt[w.erinnerung]; if (w.erinnerung === '1 Tag vorher') wann = plusTage(w.faellig, -1) + 'T' + morgens; }
-        if (wann && fenster.includes(wann)) faellig.push({ k: 'a:' + w.id + ':' + wann, titel: w.titel, text: 'Deine Erinnerung zur Aufgabe.', ziel: 'aufgaben' });
+        if (wann && fenster.includes(wann)) faellig.push({ k: 'a:' + w.id + ':' + wann, titel: w.titel, text: w.notiz || (w.dringend ? 'Dringend' : 'Erinnerung'), ziel: 'aufgaben', dringend: !!w.dringend });
+        // Dringend: nach 10, 20 und 30 Minuten noch einmal, solange nicht erledigt
+        if (wann && w.dringend) for (const n of [10, 20, 30]) { const spaeter = wann.slice(0, 11) + minus(wann.slice(11), -n); if (spaeter.slice(11) > wann.slice(11) && fenster.includes(spaeter)) faellig.push({ k: 'a:' + w.id + ':' + wann + ':' + n, titel: w.titel, text: `Noch offen, seit ${n} Minuten fällig.`, ziel: 'aufgaben', dringend: true }); }
       }
       if (z.pfad.startsWith('geburtstage/') && m.geburtstage !== false && w.tag === heute.slice(5) && w.beziehung !== 'Ich') {
         const wann = heute + 'T' + morgens;
@@ -133,7 +136,7 @@ async function pruefen() {
     for (const f of faellig) {
       const { error } = await db.from('push_gesendet').insert({ user_id: uid, schluessel: f.k });
       if (error) continue; // schon gesendet
-      gesendet += await senden(uid, f.titel, f.text, f.ziel, f.k);
+      gesendet += await senden(uid, f.titel, f.text, f.ziel, f.k, !!f.dringend);
     }
   }
   await db.from('push_gesendet').delete().lt('am', new Date(Date.now() - 3 * 864e5).toISOString());

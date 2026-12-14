@@ -438,6 +438,11 @@
 
   /* Für Nox: Einkauf per Zuruf */
   AS.einkaufNeu = function (text) { const z = lesenEintrag(text); let id; aendern(e => { id = hinzufuegen(e, z.name, z.menge, z.einheit, 'manuell'); }, 'essen'); return id; };
+  // Für die Liste „Einkäufe“ in Erinnerungen: dieselben Daten wie hier
+  AS.einkauf = {
+    hinzu: text => AS.einkaufNeu(text),
+    umschalten: id => aendern(e => { const x = e.liste.find(y => y.id === id); if (!x) return; x.erledigt = !x.erledigt; x.erledigtAm = x.erledigt ? Date.now() : null; }, 'essen')
+  };
   AS.einkaufKat = name => { const k = E().kategorien.find(x => x.id === katFuer(name)); return k ? k.name : ''; };
   AS.seiten.essen = {
     render(m) { st.main = m; render('auf'); m.onclick = klick; m.onkeydown = taste; m.oninput = null; m.onchange = null; },

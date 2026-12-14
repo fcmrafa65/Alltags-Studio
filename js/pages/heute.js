@@ -6,7 +6,7 @@
   /* ---------- Widget-Verzeichnis ---------- */
   const W = {
     termine: { name: 'Termine heute', icon: 'calendar-blank', w: 2, h: 2, render: wTermine },
-    aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 2, h: 2, render: wAufgaben },
+    aufgaben: { name: 'Erinnerungen', icon: 'list-checks', w: 2, h: 2, render: wAufgaben },
     wetter: { name: 'Wetter', icon: 'cloud-sun', w: 1, h: 1, m: 1, render: wWetter },
     getraenke: { name: 'Getränke', icon: 'drop', w: 1, h: 1, render: wGetraenke },
     geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag },
@@ -69,7 +69,7 @@
       return `<div class="af ${a.wichtig ? 'wichtig' : ''}" data-id="${a.id}"><button class="cb" data-aktion="abhaken" data-id="${a.id}" aria-label="Erledigt">${AS.i('check')}</button>
         <div class="t">${AS.esc(a.titel)}${ueber ? `<span class="ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</span>` : ''}</div></div>`;
     }).join('');
-    return `<h3>${AS.i('check-square')}Aufgaben<span class="mini">${liste.length} offen</span></h3>
+    return `<h3>${AS.i('list-checks')}Erinnerungen<span class="mini">${liste.length} offen</span></h3>
       <div style="flex:1">${zeilen || `<div class="leer" style="min-height:120px">${AS.i('sparkle')}Alles erledigt für heute.</div>`}</div>
       <label class="eingabe">${AS.i('plus')}<input data-eingabe="aufgabe" placeholder="Neue Aufgabe für heute" maxlength="120"></label>`;
   }
@@ -180,7 +180,7 @@
     const chip = (ziel, icon, haupt, neben, an) => `<button class="fk-chip ${an ? 'an' : ''}" data-fk="${ziel}">${AS.i(icon)}<span><b>${haupt}</b>${neben ? `<small>${neben}</small>` : ''}</span></button>`;
     return `<nav class="hfokus" aria-label="Das Wichtigste heute">
       ${naechster ? chip('kalender', 'clock', `${naechster.start} ${AS.esc(naechster.titel)}`, naechster.start <= jetzt ? 'läuft gerade' : 'als Nächstes', true) : chip('kalender', 'calendar-blank', 'Keine Termine mehr', 'für heute')}
-      ${chip('aufgaben', 'check-square', offen ? `${offen} offen` : 'Alles erledigt', 'Aufgaben', offen > 0)}
+      ${chip('aufgaben', 'list-checks', offen ? `${offen} offen` : 'Alles erledigt', 'Erinnerungen', offen > 0)}
       ${gl.length ? chip('gewohnheiten', 'target', `${gd} von ${gl.length}`, 'Gewohnheiten', gd < gl.length) : ''}
     </nav>`;
   }

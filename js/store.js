@@ -43,6 +43,12 @@ window.AS = window.AS || {};
     termine: [],    // { id, titel, datum:'JJJJ-MM-TT', bis:'JJJJ-MM-TT' (mehrtägig), start:'HH:MM', ende:'HH:MM', kat }
     tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
     aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
+    // Listen der Seite Erinnerungen (seit v0.35). „Einkäufe“ zeigt die Einkaufsliste aus Essen.
+    erinnerungsListen: [
+      { id: 'erinnerungen', name: 'Erinnerungen', farbe: '#3B8CFF', icon: 'list-bullets', fest: true },
+      { id: 'aufgaben', name: 'Aufgaben', farbe: '#FFA94D', icon: 'check-square', fest: true },
+      { id: 'einkaeufe', name: 'Einkäufe', farbe: '#43C463', icon: 'shopping-cart', fest: true, verknuepft: 'essen' }
+    ],
     geburtstage: [],// { id, name, tag:'MM-TT', jahr:null|JJJJ, gruppe }
     journal: {},    // { 'JJJJ-MM-TT': { liter:{ wasser:1.25 } } }  (früher getraenke:{ wasser:2 } in Gläsern)
     getraenke: [
@@ -161,6 +167,19 @@ window.AS = window.AS || {};
   let daten = mischen(STANDARD(), lesen() || {});
   // v0.28: Sport-Widget wird zum Gewohnheiten-Widget
   if (daten.widgets && !daten.widgetsV28) { ['pc', 'tablet', 'handy'].forEach(g => { let l = (daten.widgets[g] || []).filter(x => x !== 'spiel'); if (!l.includes('gewohnheiten')) { const i = l.indexOf('aufgaben'); l.splice(i >= 0 ? i + 1 : l.length, 0, 'gewohnheiten'); } daten.widgets[g] = l; }); daten.widgetsV28 = true; }
+  // v0.35: Aufgaben werden zur Liste „Aufgaben“ in Erinnerungen. Datum bleibt, „heute“ ohne Datum bekommt heute,
+  // eine gesetzte Erinnerung liefert die Uhrzeit, „wichtig“ wird zu „markiert“.
+  if (!daten.erinnerungenV35) {
+    if (!daten.erinnerungsListen) daten.erinnerungsListen = STANDARD().erinnerungsListen;
+    const h = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    (daten.aufgaben || []).forEach(a => {
+      if (!a.liste) a.liste = 'aufgaben';
+      if (!a.faellig && a.spalte === 'heute' && !a.erledigt) a.faellig = h;
+      if (!a.zeit && a.erinnerung && typeof a.erinnerung === 'object' && a.erinnerung.zeit) { a.zeit = a.erinnerung.zeit; if (!a.faellig) a.faellig = a.erinnerung.datum; }
+      if (!a.erstellt) a.erstellt = new Date().toISOString();
+    });
+    daten.erinnerungenV35 = true;
+  }
   // v0.32: Heute neu geordnet. Tagesablauf zuerst, dann Termine, Aufgaben, Notiz, danach der Rest; Adventskalender ans Ende.
   // Getränke und Woche in 3D kommen von der Seite (lassen sich unter „Bearbeiten“ wieder hinzufügen).
   if (daten.widgets && !daten.widgetsV32) {

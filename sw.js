@@ -1,7 +1,7 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-v0.34.0';
+const VERSION = 'alltags-studio-v0.35.0';
 const SPAETER = ['js/seiten/studio.js?v=74e7e7ed', 'js/seiten/journal.js?v=4dbb7ac6', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=a7d7e161', 'js/seiten/urlaub.js?v=f494c3c4', 'js/seiten/website.js?v=c0c1526e'];
-const BUNDLE = 'js/app.bundle.js?v=3a84a1cb';
+const BUNDLE = 'js/app.bundle.js?v=e1288966';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -28,7 +28,8 @@ self.addEventListener('push', e => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(fenster => {
     const sichtbar = fenster.find(f => f.visibilityState === 'visible');
     if (sichtbar && d.tag !== 'test') { sichtbar.postMessage({ typ: 'push', ...d }); return; }
-    return self.registration.showNotification(d.titel || 'Alltags-Studio', { body: d.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || undefined, data: { ziel: d.ziel || 'heute' } });
+    // Dringende Erinnerungen bleiben stehen, bis man sie wegtippt, und melden sich bei Wiederholung erneut
+    return self.registration.showNotification(d.titel || 'Alltags-Studio', { body: d.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.dringend ? undefined : (d.tag || undefined), requireInteraction: !!d.dringend, renotify: false, vibrate: d.dringend ? [200, 100, 200, 100, 400] : undefined, data: { ziel: d.ziel || 'heute' } });
   }));
 });
 self.addEventListener('notificationclick', e => {
