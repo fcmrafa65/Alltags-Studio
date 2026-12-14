@@ -23,7 +23,7 @@
     if (b.typ === 'stimmung') return !!e.stimmung;
     if (b.typ === 'schlaf') return !!e.schlaf && (e.schlaf.std != null || !!e.schlaf.qual);
     if (b.typ === 'getraenke') return Object.values(e.liter || {}).some(v => v > 0);
-    if (b.typ === 'auswahl') return (e[b.id] || []).length > 0;
+    if (b.typ === 'auswahl') return [].concat(e[b.id] || []).length > 0;
     if (b.typ === 'text') return !!e[b.id] || (b.id === 'satz' && !!e.foto);
     return e[b.id] != null && e[b.id] !== '';
   }
@@ -96,8 +96,8 @@
       return AS.getraenkeHtml(st.datum);
     }
     if (b.typ === 'auswahl' || b.typ === 'einzeln') {
-      const gewaehlt = b.typ === 'einzeln' ? [e[b.id]] : (e[b.id] || []), vor = (st.vor || {})[b.id] || [];
-      return `<div class="chips">${(b.optionen || []).map((o, i) => `<button class="chip jc ${gewaehlt.includes(o) ? 'an' : ''} ${!gewaehlt.includes(o) && vor.includes(o) ? 'vor' : ''}" ${vor.includes(o) ? 'title="Vorschlag von Nox, antippen zum Übernehmen"' : ''} data-opt="${AS.esc(o)}" data-bid="${b.id}" style="--k:${FARBEN[i % FARBEN.length]}"><i></i>${AS.esc(o)}</button>`).join('')}</div>`;
+      const gewaehlt = b.typ === 'einzeln' ? [e[b.id]] : [].concat(e[b.id] || []), vor = (st.vor || {})[b.id] || [];
+      return `<div class="chips">${(b.optionen || []).map((o, i) => `<button class="chip jc ${gewaehlt.includes(o) ? 'an' : ''} ${!gewaehlt.includes(o) && vor.includes(o) ? 'vor' : ''}" ${vor.includes(o) ? 'title="Vorschlag von Nox, antippen zum Übernehmen"' : ''} data-opt="${AS.esc(o)}" data-bid="${b.id}" style="--k:${farbeOption(b, o, i)}"><i></i>${AS.esc(o)}</button>`).join('')}</div>`;
     }
     if (b.typ === 'zahl') {
       const v = e[b.id];
@@ -244,42 +244,97 @@
   }
 
   /* ---------- Bereich anpassen ---------- */
+  /* v0.39: Bereich anpassen neu. Getränke als aufklappbare Zeilen (Symbol und Farbe, Ziel, Limit, Glasgröße),
+     Optionen mit frei wählbarer Farbe, Sortieren am Griff, Einzel- oder Mehrfachauswahl umschaltbar */
+  const VORSCHLAEGE = [['Kaffee', 'coffee', '#C98A5A', .2], ['Tee', 'tea-bag', '#8BC34A', .25], ['Saft', 'orange', '#FFA94D', .2], ['Cola', 'pint-glass', '#B5652B', .33], ['Milch', 'drop-half', '#E9EEF5', .25], ['Energy', 'lightning', '#C6E36A', .25]];
+  const farbeOption = (b, o, i) => (b.farben || {})[o] || FARBEN[i % FARBEN.length];
   function anpassen(id) {
     const b = JSON.parse(JSON.stringify(S.d.journalBereiche.find(x => x.id === id)));
-    const getr = b.typ === 'getraenke';
-    let liste = getr ? JSON.parse(JSON.stringify(S.d.getraenke)) : (b.optionen || []).map(o => ({ name: o }));
-    const hatOptionen = getr || b.typ === 'auswahl' || b.typ === 'einzeln';
-    const zeilen = () => liste.map((o, i) => `<div class="opr ${o.aus ? 'aus' : ''}">${getr ? `<button class="sw" data-farbe="${i}" style="background:${o.farbe}" title="Farbe"></button>` : `<i class="sw" style="background:${FARBEN[i % FARBEN.length]}"></i>`}
-      <input value="${AS.esc(o.name)}" data-on="${i}" maxlength="24">${getr ? `<label class="op-ziel" title="Tagesziel in Litern (leer = kein Ziel)"><input type="number" min="0" max="10" step="0.25" inputmode="decimal" data-oz="${i}" value="${AS.getraenkeInfo(o).ziel || ''}" placeholder="Ziel"><span>l</span></label>` : ''}<button class="rund" data-hoch="${i}" title="Nach oben" ${i ? '' : 'disabled style="opacity:.3"'}>${AS.i('caret-up')}</button>${getr ? `<button class="rund" data-aus="${i}" title="Ausblenden">${AS.i('eye-slash')}</button>` : ''}<button class="rund" data-weg="${i}" title="Entfernen">${AS.i('x')}</button></div>`).join('');
+    const getr = b.typ === 'getraenke', mitOpt = b.typ === 'auswahl' || b.typ === 'einzeln';
+    let liste = getr ? JSON.parse(JSON.stringify(S.d.getraenke)).map(g => Object.assign(g, { _z: AS.getraenkeInfo(g).ziel, _p: AS.getraenkeInfo(g).portion, _l: +g.limit || 0 }))
+      : (b.optionen || []).map((o, i) => ({ name: o, alt: o, farbe: farbeOption(b, o, i) }));
+    let auf = -1;
+    const zahl = v => String(Math.round(v * 100) / 100).replace('.', ',');
+    const schritt = (k, i, d, n) => `<div class="ba-st"><button data-st="${k}" data-i="${i}" data-d="${-d}" aria-label="weniger">${AS.i('minus')}</button><b>${n}</b><button data-st="${k}" data-i="${i}" data-d="${d}" aria-label="mehr">${AS.i('plus')}</button></div>`;
+    const zeileG = (g, i) => `<div class="ba-z ${g.aus ? 'aus' : ''} ${auf === i ? 'offen' : ''}" data-zi="${i}">
+      <div class="ba-k" data-auf="${i}"><span class="ba-griff" data-griff="${i}" aria-label="Ziehen zum Sortieren">${AS.i('dots-six-vertical')}</span>
+        <span class="ba-ic" style="--k:${g.farbe}">${AS.i(g.icon || 'drop')}</span><b>${AS.esc(g.name || 'Neues Getränk')}</b>
+        <span class="ba-pill">${g._z ? 'Ziel ' + zahl(g._z) + ' l' : 'kein Ziel'}${g._l ? ' · max ' + zahl(g._l) + ' l' : ''}${g.aus ? ' · aus' : ''}</span>${AS.i(auf === i ? 'caret-up' : 'caret-down')}</div>
+      ${auf === i ? `<div class="ba-o">
+        <div class="ba-r"><span>Name</span><input value="${AS.esc(g.name)}" data-on="${i}" maxlength="24"></div>
+        <div class="ba-r"><span>Aussehen</span><button class="btn klein" data-look="${i}"><span class="ba-ic mini-ic" style="--k:${g.farbe}">${AS.i(g.icon || 'drop')}</span>Symbol und Farbe</button></div>
+        <div class="ba-r"><span>Tagesziel</span>${schritt('_z', i, .25, g._z ? zahl(g._z) + ' l' : 'aus')}</div>
+        <div class="ba-r"><span>Limit</span>${schritt('_l', i, .25, g._l ? zahl(g._l) + ' l' : 'aus')}</div>
+        <div class="ba-r"><span>Ein Glas</span>${schritt('_p', i, .05, zahl(g._p) + ' l')}</div>
+        <p class="mini ba-tipp">Das Limit ist eine Obergrenze, zum Beispiel für Kaffee oder Spezi. Wird es überschritten, färbt sich die Anzeige rot.</p>
+        <div class="ba-r ba-fuss"><button class="btn klein" data-aus="${i}">${AS.i('eye-slash')}${g.aus ? 'Wieder zeigen' : 'Ausblenden'}</button><button class="btn klein rot" data-weg="${i}">${AS.i('trash')}Löschen</button></div></div>` : ''}</div>`;
+    const zeileO = (o, i) => `<div class="ba-z ba-opt" data-zi="${i}"><div class="ba-k"><span class="ba-griff" data-griff="${i}" aria-label="Ziehen zum Sortieren">${AS.i('dots-six-vertical')}</span>
+      <button class="ba-farbe" data-of="${i}" style="--k:${o.farbe}" aria-label="Farbe ändern"></button><input value="${AS.esc(o.name)}" data-on="${i}" maxlength="24">
+      <button class="rund klein" data-weg="${i}" aria-label="Entfernen">${AS.i('trash')}</button></div></div>`;
+    const zeilen = () => liste.map(getr ? zeileG : zeileO).join('');
+    const vorschlaege = () => getr ? VORSCHLAEGE.filter(v => !liste.some(g => g.name.toLowerCase() === v[0].toLowerCase())).map(v => `<button class="chip" data-vs="${v[0]}" style="--k:${v[2]}">${AS.i(v[1])}${v[0]}</button>`).join('') : '';
     AS.fenster(`<h2 class="disp">Bereich anpassen</h2>
       <div class="feld"><label>Name</label><input id="b-name" value="${AS.esc(b.name)}" maxlength="24"></div>
-      ${hatOptionen ? `<div class="feld"><label>${getr ? 'Getränke' : 'Optionen'}</label><div id="b-liste">${zeilen()}</div><label class="eingabe" style="margin-top:6px">${AS.i('plus')}<input id="b-neu" placeholder="${getr ? 'Getränk hinzufügen, z. B. Tee' : 'Option hinzufügen'}" maxlength="24"></label></div>` : ''}
+      ${getr || mitOpt ? `<div class="feld"><label>${getr ? 'Getränke · Zeile antippen zum Bearbeiten, am Griff ziehen zum Sortieren' : 'Optionen · Farbe antippen zum Ändern, am Griff ziehen zum Sortieren'}</label><div id="b-liste" class="ba-liste">${zeilen()}</div>
+        <label class="eingabe" style="margin-top:6px">${AS.i('plus')}<input id="b-neu" placeholder="${getr ? 'Getränk hinzufügen' : 'Option hinzufügen'}" maxlength="24"></label>
+        ${getr ? `<div class="chips ba-vs" id="b-vs">${vorschlaege()}</div>` : ''}</div>` : ''}
+      ${mitOpt ? `<div class="st-zeile ba-mehr"><span class="l">Mehrere gleichzeitig wählbar<span class="mini">zum Beispiel Sonne und Regen an wechselhaften Tagen</span></span><button class="schalter ${b.typ === 'auswahl' ? 'an' : ''}" id="b-mehr" aria-label="Mehrere gleichzeitig wählbar"></button></div>` : ''}
       ${b.typ === 'zahl' ? `<div class="zeile"><div class="feld"><label>Einheit</label><input id="b-einheit" value="${AS.esc(b.einheit || '')}" maxlength="10"></div><div class="feld"><label>Schritt</label><input id="b-schritt" type="number" step="0.5" min="0.5" value="${b.schritt || 1}"></div></div>` : ''}
-      <div class="feld"><label>Breite</label><div class="chips"><button class="chip ${b.breit ? '' : 'an'}" data-breit="0" style="--k:#3B8CFF">Normal</button><button class="chip ${b.breit ? 'an' : ''}" data-breit="1" style="--k:#3B8CFF">Breit</button></div></div>
-      <div class="fuss"><button class="btn" id="b-aus">${AS.i('eye-slash')}Ausblenden</button>${b.eigen ? `<button class="btn rot" id="b-loeschen">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="b-ok">${AS.i('check')}Fertig</button></div>`,
+      <div class="fuss"><button class="btn" id="b-aus">${AS.i('eye-slash')}Bereich ausblenden</button>${b.eigen ? `<button class="btn rot" id="b-loeschen" aria-label="Bereich löschen">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="b-ok">${AS.i('check')}Fertig</button></div>`,
       (el, zu) => {
-        const neu = () => { const box = AS.$('#b-liste', el); if (box) box.innerHTML = zeilen(); };
-        el.oninput = e => { const i = e.target.dataset.on; if (i != null) liste[+i].name = e.target.value; const z = e.target.dataset.oz; if (z != null) liste[+z].ziel = e.target.value === '' ? 0 : Math.max(0, +e.target.value.replace(',', '.') || 0); };
+        el.classList.add('ba-fenster');
+        const neu = () => { const box = AS.$('#b-liste', el); if (box) box.innerHTML = zeilen(); const v = AS.$('#b-vs', el); if (v) v.innerHTML = vorschlaege(); };
+        el.oninput = e => { const i = e.target.dataset.on; if (i != null) { liste[+i].name = e.target.value; const k = e.target.closest('.ba-z').querySelector('.ba-k b'); if (k) k.textContent = e.target.value || 'Neues Getränk'; } };
         el.onclick = e => {
-          const t = e.target.closest('button'); if (!t) return;
-          if (t.dataset.hoch != null) { const i = +t.dataset.hoch; [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; AS.ton('klick'); neu(); }
-          if (t.dataset.weg != null) { liste.splice(+t.dataset.weg, 1); AS.ton('zu'); neu(); }
-          if (t.dataset.aus != null) { const o = liste[+t.dataset.aus]; o.aus = !o.aus; AS.ton('klick'); neu(); }
-          if (t.dataset.farbe != null) { const o = liste[+t.dataset.farbe]; AS.ton('auf'); AS.wahl.fenster({ farbe: o.farbe || FARBEN[0] }, { symbol: false, titel: 'Farbe', name: o.name }, st => { o.farbe = st.farbe; neu(); }); }
-          if (t.dataset.breit != null) { b.breit = +t.dataset.breit; AS.$$('[data-breit]', el).forEach(x => x.classList.toggle('an', x === t)); AS.ton('klick'); }
+          const t = e.target.closest('button,[data-auf]'); if (!t || e.target.closest('input')) return;
+          const d = t.dataset;
+          if (d.auf != null && !e.target.closest('[data-griff]')) { auf = auf === +d.auf ? -1 : +d.auf; AS.ton('klick'); neu(); return; }
+          if (d.st) { const g = liste[+d.i]; const min = d.st === '_p' ? .05 : 0; g[d.st] = Math.max(min, Math.round((g[d.st] + +d.d) * 100) / 100); AS.ton('klick'); neu(); return; }
+          if (d.look != null) { const g = liste[+d.look]; AS.ton('auf'); AS.wahl.fenster({ icon: g.icon || 'drop', farbe: g.farbe }, { titel: 'Getränk', name: g.name }, x => { g.icon = x.icon; g.farbe = x.farbe; neu(); }); return; }
+          if (d.of != null) { const o = liste[+d.of]; AS.ton('auf'); AS.wahl.fenster({ farbe: o.farbe }, { symbol: false, titel: 'Farbe', name: o.name }, x => { o.farbe = x.farbe; neu(); }); return; }
+          if (d.weg != null) { liste.splice(+d.weg, 1); auf = -1; AS.ton('zu'); neu(); return; }
+          if (d.aus != null) { const g = liste[+d.aus]; g.aus = !g.aus; AS.ton('klick'); neu(); return; }
+          if (d.vs) { const v = VORSCHLAEGE.find(x => x[0] === d.vs); liste.push({ id: 'g' + S.id(), name: v[0], icon: v[1], farbe: v[2], _z: 0, _l: 0, _p: v[3] }); auf = -1; AS.ton('erledigt'); neu(); return; }
+          if (t.id === 'b-mehr') { t.classList.toggle('an'); AS.ton('klick'); return; }
         };
+        // Sortieren am Griff: Maus und Finger
+        let zg = null;
+        el.addEventListener('pointerdown', e => { const g = e.target.closest('[data-griff]'); if (!g) return; e.preventDefault(); const z = g.closest('.ba-z'); zg = { z, y: e.clientY, i: +z.dataset.zi }; z.classList.add('zieht'); try { g.setPointerCapture(e.pointerId); } catch (x) { } });
+        el.addEventListener('pointermove', e => {
+          if (!zg) return; const dy = e.clientY - zg.y; zg.z.style.transform = `translateY(${dy}px)`;
+          const box = AS.$('#b-liste', el), alle = [...box.children], mitte = zg.z.getBoundingClientRect().top + zg.z.offsetHeight / 2;
+          const ziel = alle.findIndex(x => x !== zg.z && mitte < x.getBoundingClientRect().top + x.offsetHeight / 2);
+          zg.ziel = ziel < 0 ? alle.length - 1 : (ziel > zg.i ? ziel - 1 : ziel);
+          alle.forEach((x, k) => { if (x === zg.z) return; const sh = zg.ziel <= k && k < zg.i ? zg.z.offsetHeight + 6 : zg.i < k && k <= zg.ziel ? -(zg.z.offsetHeight + 6) : 0; x.style.transform = sh ? `translateY(${sh}px)` : ''; });
+        });
+        const loslassen = () => { if (!zg) return; const { i, ziel } = zg; zg = null; if (ziel != null && ziel !== i) { const [x] = liste.splice(i, 1); liste.splice(ziel, 0, x); if (auf === i) auf = ziel; AS.ton('klick'); } neu(); };
+        el.addEventListener('pointerup', loslassen); el.addEventListener('pointercancel', loslassen);
         const nf = AS.$('#b-neu', el);
-        if (nf) nf.onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { liste.push(getr ? { id: 'g' + S.id(), name: e.target.value.trim(), icon: 'drop', farbe: FARBEN[liste.length % FARBEN.length] } : { name: e.target.value.trim() }); e.target.value = ''; AS.ton('klick'); neu(); } };
+        if (nf) nf.onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { const n = e.target.value.trim(); liste.push(getr ? { id: 'g' + S.id(), name: n, icon: 'drop', farbe: FARBEN[liste.length % FARBEN.length], _z: 0, _l: 0, _p: .25 } : { name: n, farbe: FARBEN[liste.length % FARBEN.length] }); e.target.value = ''; if (getr) auf = liste.length - 1; AS.ton('klick'); neu(); } };
         const speichern = (aus) => {
           b.name = AS.$('#b-name', el).value.trim() || b.name; if (aus) b.aus = 1;
           if (b.typ === 'zahl') { b.einheit = AS.$('#b-einheit', el).value.trim(); b.schritt = Math.max(.5, +AS.$('#b-schritt', el).value || 1); }
+          const vorher = b.typ, mehr = AS.$('#b-mehr', el);
+          if (mehr) b.typ = mehr.classList.contains('an') ? 'auswahl' : 'einzeln';
           S.aendern(d => {
-            if (getr) d.getraenke = liste.filter(o => o.name.trim()); else if (hatOptionen) b.optionen = liste.map(o => o.name.trim()).filter(Boolean);
+            if (getr) d.getraenke = liste.filter(g => g.name.trim()).map(({ _z, _l, _p, ...g }) => Object.assign(g, { name: g.name.trim(), ziel: _z, portion: _p, limit: _l || undefined }));
+            else if (mitOpt) {
+              const umbenannt = liste.filter(o => o.alt && o.alt !== o.name.trim() && o.name.trim());
+              b.optionen = liste.map(o => o.name.trim()).filter(Boolean);
+              b.farben = {}; liste.forEach(o => { if (o.name.trim()) b.farben[o.name.trim()] = o.farbe; });
+              // Gespeicherte Tage mitziehen: Umbenennungen und Wechsel zwischen Einzel- und Mehrfachauswahl
+              Object.values(d.journal).forEach(e => {
+                if (!e || e[id] == null) return;
+                umbenannt.forEach(o => { if (Array.isArray(e[id])) e[id] = e[id].map(x => x === o.alt ? o.name.trim() : x); else if (e[id] === o.alt) e[id] = o.name.trim(); });
+                if (b.typ === 'auswahl' && !Array.isArray(e[id])) e[id] = e[id] ? [e[id]] : [];
+                if (b.typ === 'einzeln' && Array.isArray(e[id])) e[id] = e[id][0];
+              });
+            }
             const i = d.journalBereiche.findIndex(x => x.id === id); d.journalBereiche[i] = b;
           }, 'journal-still');
           AS.ton(aus ? 'zu' : 'erledigt'); zu(); render('still');
           if (aus) AS.hinweis(AS.esc(b.name) + ' ausgeblendet', 'Rückgängig', () => { S.aendern(d => { delete d.journalBereiche.find(x => x.id === id).aus; }, 'journal-still'); render('still'); });
-          else { const k = AS.$(`[data-b="${id}"]`, st.main); if (k) k.classList.add('rastet'); }
+          else { const k = AS.$(`[data-b="${id}"]`, st.main); if (k) k.classList.add('rastet'); if (vorher !== b.typ) AS.hinweis(b.typ === 'auswahl' ? 'Jetzt sind mehrere gleichzeitig wählbar' : 'Jetzt ist nur eins wählbar'); }
         };
         AS.$('#b-ok', el).onclick = () => speichern(false);
         AS.$('#b-aus', el).onclick = () => speichern(true);
@@ -406,7 +461,7 @@
     const o = t.closest('[data-opt]');
     if (o) {
       const bid = o.dataset.bid, wert = o.dataset.opt, b = S.d.journalBereiche.find(x => x.id === bid);
-      setzen(x => { if (b.typ === 'einzeln') x[bid] = x[bid] === wert ? undefined : wert; else { const l = x[bid] = x[bid] || []; const i = l.indexOf(wert); if (i < 0) l.push(wert); else l.splice(i, 1); } });
+      setzen(x => { if (b.typ === 'einzeln') x[bid] = x[bid] === wert ? undefined : wert; else { const l = x[bid] = [].concat(x[bid] || []); const i = l.indexOf(wert); if (i < 0) l.push(wert); else l.splice(i, 1); } });
       AS.ton('klick');
       if (b.typ === 'einzeln') AS.$$(`[data-bid="${bid}"]`, W).forEach(c => c.classList.toggle('an', c === o && eintrag()[bid] === wert));
       else o.classList.toggle('an');

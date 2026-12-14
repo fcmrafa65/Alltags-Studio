@@ -191,6 +191,12 @@ window.AS = window.AS || {};
     daten.erinnerungsListen = (daten.erinnerungsListen || []).filter(l => l.id !== 'aufgaben');
     daten.erinnerungenV36 = true;
   }
+  // v0.39: Wetter darf mehrfach gewählt werden (wechselhafte Tage). Gespeicherte Einzelwerte werden zu Listen.
+  if (!daten.journalV39) {
+    const w = (daten.journalBereiche || []).find(b => b.id === 'wetter');
+    if (w && w.typ === 'einzeln') { w.typ = 'auswahl'; Object.values(daten.journal || {}).forEach(e => { if (e && typeof e.wetter === 'string') e.wetter = [e.wetter]; }); }
+    daten.journalV39 = true;
+  }
   // v0.37: Eigene Farben, zuletzt benutzte Symbole, Sticker für Amt, Schule und Sport
   if (!daten.kategorienV37) {
     daten.symbole = daten.symbole || {};

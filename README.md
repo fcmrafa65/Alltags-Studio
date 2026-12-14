@@ -4,6 +4,14 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.39 (Bereich anpassen)
+
+- „Bereich anpassen“ im Journal neu: Getränke als aufklappbare Zeilen mit Symbol und Farbe, Tagesziel, Limit und Glasgröße. Sortieren am Griff (Maus und Finger), Vorschläge wie Tee, Saft oder Cola zum Antippen.
+- Getränke-Limit: eine Obergrenze pro Getränk (z. B. Spezi höchstens 1 l). Wird sie überschritten, färbt sich die Anzeige rot und es kommt ein Hinweis.
+- Optionen (Bewegung, Essen, Wetter …) mit frei wählbarer Farbe über den gemeinsamen Farbauswähler. Umbenennen zieht gespeicherte Tage mit.
+- „Mehrere gleichzeitig wählbar“ pro Bereich. Wetter ist jetzt standardmäßig mehrfach, für wechselhafte Tage.
+- Der Breiten-Effekt beim Überfahren der Seitentitel mit der Maus ist entfernt.
+
 ## Neu in v0.38 (Erinnerungen, Journal, Galerie)
 
 - Erinnerungen: Schnell-Eingabe erkennt beim Tippen Datum, Uhrzeit, Wiederholung und „dringend“ („Müll morgen 19 Uhr“, „Trikot jeden Freitag 18 Uhr“). Wischen am Handy: rechts erledigt, links Markieren und Löschen. Nur noch ein leerer Kreis pro Ansicht, Abschnitte lassen sich antippen. Der Listenname steht nur, wenn mehrere Listen gemischt sind. Listen können Stil und Sticker haben. Die Insel verdeckt den Titel nicht mehr.

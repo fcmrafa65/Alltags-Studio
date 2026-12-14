@@ -4,7 +4,7 @@
   const S = AS.store;
   const STD = { wasser: { portion: 0.25, ziel: 2, max: 3 }, spezi: { portion: 0.33, max: 1.5 }, kaffee: { portion: 0.2, max: 1 } };
   const GLAS = 0.25;
-  const info = g => { const s = STD[g.id] || {}; const ziel = g.ziel === undefined ? (s.ziel || 0) : (+g.ziel || 0); return { portion: +g.portion || s.portion || 0.25, ziel, max: Math.max(+g.max || s.max || 1.5, ziel ? ziel * 1.5 : 0) }; };
+  const info = g => { const s = STD[g.id] || {}; const ziel = g.ziel === undefined ? (s.ziel || 0) : (+g.ziel || 0); return { portion: +g.portion || s.portion || 0.25, ziel, limit: +g.limit || 0, max: Math.max(+g.max || s.max || 1.5, ziel ? ziel * 1.5 : 0, g.limit ? +g.limit * 1.3 : 0) }; };
   const runden = v => Math.round(v * 100) / 100;
   const zahl = v => { const t = runden(v).toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); return t.replace('.', ','); };
   AS.literText = v => zahl(v) + ' l';
@@ -24,9 +24,9 @@
   function wert(tag, id) { const j = S.d.journal[tag]; return (j && j.liter && +j.liter[id]) || 0; }
   function zeile(g, tag) {
     const v = wert(tag, g.id), i = info(g), max = Math.max(i.max, Math.ceil((v + 0.25) * 2) / 2), p = v / max * 100;
-    return `<div class="tr ${i.ziel && v >= i.ziel ? 'ziel-ok' : ''}" style="--k:${g.farbe}" data-tr="${g.id}" data-trtag="${tag}">
-      <div class="tr-k"><span class="sy">${AS.i(g.icon || 'drop')}</span><b>${AS.esc(g.name)}</b><span class="tr-w"><b data-trw>${zahl(v)}</b> l${i.ziel ? `<small> / ${zahl(i.ziel)} l</small>` : ''}</span></div>
-      <div class="tr-u"><div class="rg tr-rg"><input type="range" min="0" max="${max}" step="0.05" value="${v}" data-trrg="${g.id}" style="--f:var(--k);--p:${p}%" aria-label="${AS.esc(g.name)} in Litern" aria-valuetext="${zahl(v)} Liter">${i.ziel ? `<i class="tr-ziel" style="left:${i.ziel / max * 100}%" title="Ziel ${zahl(i.ziel)} l"></i>` : ''}</div>
+    return `<div class="tr ${i.ziel && v >= i.ziel ? 'ziel-ok' : ''} ${i.limit && v > i.limit ? 'ueber' : ''}" style="--k:${g.farbe}" data-tr="${g.id}" data-trtag="${tag}">
+      <div class="tr-k"><span class="sy">${AS.i(g.icon || 'drop')}</span><b>${AS.esc(g.name)}</b><span class="tr-w"><b data-trw>${zahl(v)}</b> l${i.ziel ? `<small> / ${zahl(i.ziel)} l</small>` : i.limit ? `<small> / max ${zahl(i.limit)} l</small>` : ''}</span></div>
+      <div class="tr-u"><div class="rg tr-rg"><input type="range" min="0" max="${max}" step="0.05" value="${v}" data-trrg="${g.id}" style="--f:var(--k);--p:${p}%" aria-label="${AS.esc(g.name)} in Litern" aria-valuetext="${zahl(v)} Liter">${i.ziel ? `<i class="tr-ziel" style="left:${i.ziel / max * 100}%" title="Ziel ${zahl(i.ziel)} l"></i>` : ''}${i.limit ? `<i class="tr-limit" style="left:${i.limit / max * 100}%" title="Limit ${zahl(i.limit)} l"></i>` : ''}</div>
         <button class="tr-plus" data-trplus="${g.id}" aria-label="${zahl(i.portion)} Liter ${AS.esc(g.name)} dazu">+${zahl(i.portion)}</button></div>
     </div>`;
   }
@@ -37,7 +37,8 @@
     const g = S.d.getraenke.find(x => x.id === id); if (!g) return; const i = info(g);
     document.querySelectorAll(`[data-tr="${id}"][data-trtag="${tag}"]`).forEach(z => {
       const r = z.querySelector('[data-trrg]'), w = z.querySelector('[data-trw]');
-      if (v > +r.max) { r.max = Math.ceil((v + 0.25) * 2) / 2; const zm = z.querySelector('.tr-ziel'); if (zm) zm.style.left = i.ziel / r.max * 100 + '%'; }
+      if (v > +r.max) { r.max = Math.ceil((v + 0.25) * 2) / 2; const zm = z.querySelector('.tr-ziel'); if (zm) zm.style.left = i.ziel / r.max * 100 + '%'; const lm = z.querySelector('.tr-limit'); if (lm) lm.style.left = i.limit / r.max * 100 + '%'; }
+      z.classList.toggle('ueber', !!i.limit && v > i.limit);
       if (document.activeElement !== r || anim) r.value = v;
       r.style.setProperty('--p', v / r.max * 100 + '%'); r.setAttribute('aria-valuetext', zahl(v) + ' Liter');
       if (w) { if (anim && AS.rollen) AS.rollen(w, zahl(v)); else w.textContent = zahl(v); }
@@ -50,7 +51,8 @@
     const g = S.d.getraenke.find(x => x.id === id), i = g ? info(g) : {}, alt = wert(tag, id);
     v = Math.max(0, runden(v));
     S.aendern(d => { const j = d.journal[tag] = d.journal[tag] || {}; j.liter = j.liter || {}; if (v) j.liter[id] = v; else delete j.liter[id]; }, 'journal-still');
-    if (i.ziel && alt < i.ziel && v >= i.ziel) { AS.ton('erledigt'); AS.hinweis(`${g.name}-Ziel geschafft: ${zahl(v)} l`); }
+    if (i.limit && alt <= i.limit && v > i.limit) { AS.ton('fehler'); AS.hinweis(`${g.name}: Limit von ${zahl(i.limit)} l überschritten`); }
+    else if (i.ziel && alt < i.ziel && v >= i.ziel) { AS.ton('erledigt'); AS.hinweis(`${g.name}-Ziel geschafft: ${zahl(v)} l`); }
     else AS.ton('klick');
     zeigen(tag, id, v, quelle === 'plus' ? true : 'still'); summeZeigen(tag);
   }

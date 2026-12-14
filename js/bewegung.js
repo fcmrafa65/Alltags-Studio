@@ -82,15 +82,6 @@
   }
   const haupt = document.getElementById('haupt');
   if (haupt) new MutationObserver(() => requestAnimationFrame(titelPruefen)).observe(haupt, { childList: true, subtree: true });
-  let titelRahmen = 0;
-  document.addEventListener('pointermove', e => {
-    const h = e.target.closest && e.target.closest('h1.vf'); if (!h || ruhig() || e.pointerType !== 'mouse') return;
-    cancelAnimationFrame(titelRahmen);
-    titelRahmen = requestAnimationFrame(() => h.querySelectorAll('.vf-b').forEach(b => {
-      const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)), n = Math.max(0, 1 - d / 140);
-      b.style.fontStretch = (62 + n * 48).toFixed(1) + '%'; b.style.fontWeight = Math.round(850 - n * 300);
-    }));
-  }, { passive: true });
-  document.addEventListener('pointerout', e => { const h = e.target.closest && e.target.closest('h1.vf'); if (h && !h.contains(e.relatedTarget)) h.querySelectorAll('.vf-b').forEach(b => { b.style.fontStretch = ''; b.style.fontWeight = ''; }); });
+  // v0.39: Der Breiten-Effekt beim Überfahren der Titel mit der Maus ist entfernt (hat gestört). Der Auftritt beim Seitenwechsel bleibt.
   setTimeout(titelPruefen, 0);
 })();
