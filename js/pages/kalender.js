@@ -26,13 +26,13 @@
     const wt = Z.datum(iso).getDay(), werktag = wt > 0 && wt < 6;
     const man = (S.d.tagLabels || []).filter(x => x.von <= iso && (!x.bis || iso <= x.bis)).sort((a, b) => a.von.localeCompare(b.von)).pop();
     if (man) { if (!werktag && (man.art === 'schule' || man.art === 'amt')) return null; return { art: man.art, text: man.text || LABEL[man.art] || man.art }; }
-    const a = S.d.ausbildung; if (!werktag || !a || !(a.bloecke || []).length) return null;
-    if (a.bloecke.some(b => b.von && iso >= b.von && iso <= (b.bis || b.von))) return { art: 'schule', text: 'Berufsschule' };
-    if (a.start && iso < a.start) return null;
-    return { art: 'amt', text: 'Amt' };
+    // v0.40: Arbeitstag aus der Ausbildung (Amt mit Arbeitszeit, Berufsschule mit Unterrichtszeit, Urlaub, krank)
+    if (!werktag || !AS.arbeitsTag) return null;
+    const t = AS.arbeitsTag(iso); if (!t || t.art === 'frei') return null;
+    return { art: t.art, text: t.text, zeit: AS.arbeitsZeitText ? AS.arbeitsZeitText(t) : '' };
   }
   AS.tagLabel = tagLabel;
-  const labelHtml = iso => { const l = tagLabel(iso); return l ? `<small class="tl tl-${l.art}" title="${AS.esc(l.text)}">${l.art === 'schule' && l.text === 'Berufsschule' ? '<span class="tl-lang">Berufsschule</span><span class="tl-kurz">Schule</span>' : AS.esc(l.text)}</small>` : ''; };
+  const labelHtml = iso => { const l = tagLabel(iso); if (!l) return ''; const kurz = l.art === 'schule' && l.text === 'Berufsschule' ? 'Schule' : l.text; return `<small class="tl tl-${l.art}" title="${AS.esc(l.text)}${l.zeit ? ' ' + l.zeit : ''}"><span class="tl-lang">${AS.esc(kurz)}${l.zeit ? ` <i class="tl-uhr">${l.zeit}</i>` : ''}</span><span class="tl-kurz">${AS.esc(kurz)}</span></small>`; };
   const mehrtaegig = t => t.bis && t.bis > t.datum;
   function aufgabenAm(iso) { return S.d.aufgaben.filter(a => !a.erledigt && a.faellig === iso); }
   function kw(iso) { const d = Z.datum(iso); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const j = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - j) / 864e5 - 3 + (j.getDay() + 6) % 7) / 7); }

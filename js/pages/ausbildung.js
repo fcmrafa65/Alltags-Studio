@@ -8,7 +8,7 @@
   const DATEI_KEY = 'alltags-studio-dateien', MAX_DATEI = 1.5 * 1024 * 1024;
   const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
-  const st = { tab: 'amt', main: null, rad: 0, radZiel: 0, radLauf: null };
+  const st = { tab: 'ueberblick', main: null, rad: 0, radZiel: 0, radLauf: null };
   const A = () => S.d.ausbildung;
   const aendern = (fn, b = 'ausbildung-still') => S.aendern(d => fn(d.ausbildung), b);
   const f1 = v => v.toFixed(1).replace('.', ',');
@@ -31,7 +31,7 @@
   /* ---------- Kopf und Zeitstrahl ---------- */
   function kopf() {
     return `<header class="kopf"><h1 class="disp" id="kopf-titel">Ausbildung</h1><div class="datum">${AS.esc(A().beruf)}${jahr()}</div>
-      <div class="rechts"><div class="umsch glas" id="au-umsch"><button class="${st.tab === 'amt' ? 'an' : ''}" data-tab="amt">${AS.i('buildings')}&nbsp;Amt</button><button class="${st.tab === 'schule' ? 'an' : ''}" data-tab="schule">${AS.i('graduation-cap')}&nbsp;Berufsschule</button></div>
+      <div class="rechts"><div class="umsch glas" id="au-umsch"><button class="${st.tab === 'ueberblick' ? 'an' : ''}" data-tab="ueberblick">${AS.i('squares-four')}&nbsp;Überblick</button><button class="${st.tab === 'amt' ? 'an' : ''}" data-tab="amt">${AS.i('buildings')}&nbsp;Amt</button><button class="${st.tab === 'schule' ? 'an' : ''}" data-tab="schule">${AS.i('graduation-cap')}&nbsp;Berufsschule</button></div>
       <button class="btn" data-a="daten">${AS.i('pencil-simple')}Daten</button></div></header>`;
   }
   function jahr() { const a = A(); if (!a.start) return ''; const j = Math.floor(Math.max(0, Z.tageBis(a.start) * -1) / 365) + 1; return ' · ' + Math.min(j, 3) + '. Jahr'; }
@@ -59,11 +59,12 @@
   }
   function amt() {
     const liste = sortiert();
-    if (!liste.length) return `<div class="au-amt"><section class="glas rad-box leer-rad">${AS.i('buildings')}<h2 class="disp">Noch keine Stationen</h2><p class="mini">Leg deine Stationen im Amt an. Sie erscheinen hier als Rad mit Visitenkarten und im Zeitstrahl.</p><button class="btn voll" data-a="station-neu">${AS.i('plus')}Erste Station</button></section></div>`;
+    const P = AS.ausbildungPlus;
+    if (!liste.length) return `${P ? P.amtOben() : ''}<div class="au-amt"><section class="glas rad-box leer-rad">${AS.i('buildings')}<h2 class="disp">Noch keine Stationen</h2><p class="mini">Leg deine Stationen im Amt an. Sie erscheinen hier als Rad mit Visitenkarten und im Zeitstrahl.</p><button class="btn voll" data-a="station-neu">${AS.i('plus')}Erste Station</button></section></div>${P ? P.amtUnten() : ''}`;
     const s = liste[Math.round(st.radZiel)] || liste[0];
-    return `<div class="au-amt"><section class="glas rad-box"><h3>${AS.i('buildings')}Stationen<span class="mini">wischen oder Mausrad</span><button class="rund" data-a="station-neu" title="Station hinzufügen">${AS.i('plus')}</button></h3>
+    return `${P ? P.amtOben() : ''}<div class="au-amt"><section class="glas rad-box"><h3>${AS.i('buildings')}Stationen<span class="mini">wischen oder Mausrad</span><button class="rund" data-a="station-neu" title="Station hinzufügen">${AS.i('plus')}</button></h3>
       <div class="rad" id="rad">${liste.map(karteStation).join('')}</div></section>
-      <div class="au-seite" id="au-seite">${seiteStation(s)}</div></div>`;
+      <div class="au-seite" id="au-seite">${seiteStation(s)}</div></div>${P ? P.amtUnten() : ''}`;
   }
   function seiteStation(s) {
     if (!s) return '';
@@ -184,15 +185,17 @@
     const bl = [...a.bloecke].sort((x, y) => (x.von || '').localeCompare(y.von || ''));
     const naechster = bl.find(b => b.bis && b.bis >= h);
     const blHtml = bl.map((b, i) => { const vorbei = b.bis && b.bis < h, jetzt = b.von <= h && b.bis >= h; return `<button class="bw ${b === naechster ? 'an' : ''} ${vorbei ? 'vorbei' : ''}" data-block="${b.id}" style="--v:${i}"><i></i><div><b>${AS.esc(b.name)}</b><span class="mini">${fd(b.von)} bis ${fd(b.bis)}</span></div>${jetzt ? '<span class="bws jetzt">jetzt</span>' : b === naechster ? '<span class="bws">nächster</span>' : vorbei ? '<span class="bws">vorbei</span>' : ''}</button>`; }).join('');
-    return `<div class="au-schule au-schule2">
+    const X = AS.ausbildungSchule;
+    return `${X ? X.heuteKarte() : ''}<div class="au-schule au-schule2">
       <section class="glas wg-k s-ueber"><div class="ng-t"><div class="disp ng-z ${ges == null ? 'leer' : ''}" data-schnitt="${ges != null ? ges.toFixed(2) : ''}">${ges != null ? f1(ges) : '–'}</div><span class="s-ue-l">Gesamtschnitt</span><span class="mini s-ue-m">${a.faecher.length} ${a.faecher.length === 1 ? 'Fach' : 'Fächer'} · ${a.noten.length} ${a.noten.length === 1 ? 'Note' : 'Noten'}</span></div>
         <div class="s-naechst"><span class="mini">Als Nächstes</span>${nt.map(terminZeile).join('') || '<p class="mini">Keine Termine. Leg eine Klassenarbeit oder Abgabe an.</p>'}</div>
         <div class="s-knoepfe"><button class="btn" data-a="fach-neu">${AS.i('plus')}Fach</button><button class="btn" data-a="note-neu">${AS.i('graduation-cap')}Note</button><button class="btn voll" data-a="termin-neu">${AS.i('calendar-plus')}Termin</button></div></section>
       <section class="glas wg-k s-faecher"><h3>${AS.i('books')}Deine Fächer<span class="mini">antippen für Noten, Termine und „Was brauche ich?“</span></h3>
         <div class="fk2-g">${a.faecher.map(fachKarte).join('')}<button class="fk2 neu" data-a="fach-neu">${AS.i('plus')}<b>Fach anlegen</b><span class="mini">z. B. Verwaltungsrecht</span></button></div></section>
       <section class="glas wg-k s-pruef"><h3>${AS.i('calendar-dots')}Alle Termine<span class="mini">Klassenarbeiten, Tests, Abgaben · stehen im Kalender</span></h3>${schulTermine().filter(p => p.datum >= Z.plusTage(h, -14)).map(terminZeile).join('') || '<p class="mini">Noch keine Termine eingetragen.</p>'}<button class="addc2" data-a="termin-neu">${AS.i('plus')}Termin eintragen</button></section>
-      <section class="glas wg-k s-block"><h3>${AS.i('calendar-dots')}Blockwochen<span class="mini">stehen auch im Kalender</span></h3>${blHtml || '<p class="mini">Noch keine Blöcke.</p>'}<button class="addc2" data-a="block-neu">${AS.i('plus')}Block eintragen</button></section>
-      <section class="glas wg-k s-plan"><h3>${AS.i('clock')}Stundenplan<span class="mini">Fach antippen zum Ändern</span><button class="btn klein" data-a="zeiten">${AS.i('pencil-simple')}Zeiten</button></h3>${stundenplan()}</section></div>`;
+      ${X ? X.bloecke() : `<section class="glas wg-k s-block"><h3>${AS.i('calendar-dots')}Blockwochen</h3>${blHtml}<button class="addc2" data-a="block-neu">${AS.i('plus')}Block eintragen</button></section>`}
+      <section class="glas wg-k s-plan"><h3>${AS.i('clock')}Stundenplan<span class="mini">Fach antippen zum Ändern</span><button class="btn klein" data-a="zeiten">${AS.i('pencil-simple')}Zeiten</button></h3>${stundenplan()}</section>
+      ${X ? X.noten() + X.lernfelder() + X.aufgabenNachFach() + X.gesetze() : ''}</div>`;
   }
   function fach(id) { return A().faecher.find(f => f.id === id); }
   function stundenplan() {
@@ -244,13 +247,14 @@
   }
 
   /* ---------- Zeichnen und Animationen ---------- */
+  function inhaltFuer(t) { return t === 'ueberblick' ? (AS.ausbildungPlus ? `<div class="ap-ue">${AS.ausbildungPlus.ueberblick()}</div>` : zeitstrahl()) : t === 'amt' ? amt() : schule(); }
   function render(art) {
-    st.main.innerHTML = kopf() + zeitstrahl() + `<div class="au-inhalt ${art || 'auf'}" id="au-inhalt">${st.tab === 'amt' ? amt() : schule()}</div>`;
+    st.main.innerHTML = kopf() + `<div class="au-inhalt ${art || 'auf'}" id="au-inhalt">${inhaltFuer(st.tab)}</div>`;
     nachher(art);
   }
   function nachher(art) {
     if (st.tab === 'amt' && sortiert().length) {
-      if (art === 'auf') { const i = aktuelleIndex(sortiert()); st.radZiel = i; st.rad = i + (tempo() === 1 ? 2.5 : 0); radSetzen(st.rad); radAnimieren(); const s = AS.$('#au-seite', st.main); if (s) s.innerHTML = seiteStation(sortiert()[i]); }
+      if (art === 'auf') { const i = aktuelleIndex(sortiert()); st.radZiel = i; st.radInit = true; st.rad = i + (tempo() === 1 ? 2.5 : 0); radSetzen(st.rad); radAnimieren(); const s = AS.$('#au-seite', st.main); if (s) s.innerHTML = seiteStation(sortiert()[i]); }
       else radSetzen(st.rad);
       radBedienen();
     }
@@ -259,6 +263,7 @@
   function zaehlen() {
     const p = AS.$('.zst-p', st.main);
     if (p) { const ziel = +p.dataset.zahl; hoch(p, 0, ziel, v => Math.round(v) + ' %'); }
+    const p2 = AS.$('.ap-zs-p', st.main); if (p2) { const ziel = parseInt(p2.textContent) || 0; hoch(p2, 0, ziel, v => Math.round(v) + ' %'); }
     const n = AS.$('.ng-z', st.main);
     if (n && n.dataset.schnitt) hoch(n, 6, +n.dataset.schnitt, v => f1(v));
   }
@@ -270,12 +275,13 @@
   }
   function tabWechsel(t) {
     if (t === st.tab) return;
-    const r = t === 'schule' ? 1 : -1, inh = AS.$('#au-inhalt', st.main);
+    const RF = ['ueberblick', 'amt', 'schule'], r = RF.indexOf(t) > RF.indexOf(st.tab) ? 1 : -1, inh = AS.$('#au-inhalt', st.main);
     AS.ton('klick');
     AS.$$('#au-umsch button', st.main).forEach(b => b.classList.toggle('an', b.dataset.tab === t));
     inh.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-r * 50}px)` }], { duration: 160 * tempo(), easing: 'ease-in' }).onfinish = () => {
-      st.tab = t; inh.className = 'au-inhalt still'; inh.innerHTML = st.tab === 'amt' ? amt() : schule();
+      st.tab = t; inh.className = 'au-inhalt still'; inh.innerHTML = inhaltFuer(st.tab);
       inh.animate([{ opacity: 0, transform: `translateX(${r * 70}px)` }, { opacity: 1, transform: 'none' }], { duration: 420 * tempo(), easing: FEDER });
+      if (st.tab === 'amt' && sortiert().length && !st.radInit) { st.radInit = true; st.radZiel = aktuelleIndex(sortiert()); }
       if (st.tab === 'amt' && sortiert().length) { st.rad = st.radZiel; radSetzen(st.rad); radBedienen(); const s = AS.$('#au-seite', st.main); if (s) s.innerHTML = seiteStation(sortiert()[Math.round(st.radZiel)]); }
       if (st.tab === 'schule') { inh.classList.add('auf-s'); zaehlen(); }
     };
@@ -462,6 +468,8 @@
   /* ---------- Klicks ---------- */
   function klick(e) {
     if (klickSperre) return;
+    if (AS.ausbildungPlus && AS.ausbildungPlus.klick(e)) return;
+    if (AS.ausbildungSchule && AS.ausbildungSchule.klick(e)) return;
     const t = e.target;
     const tab = t.closest('[data-tab]'); if (tab) { tabWechsel(tab.dataset.tab); return; }
     const a = t.closest('[data-a]')?.dataset.a;
@@ -490,6 +498,8 @@
     if (id) { clearTimeout(notizTimer); notizTimer = setTimeout(() => { aendern(a => a.stationen.find(x => x.id === id).notiz = e.target.value); const m = AS.$('[data-gesp]', st.main); if (m) m.textContent = 'gespeichert'; }, 500); }
   }
   function aenderung(e) {
+    if (AS.ausbildungPlus && AS.ausbildungPlus.aenderung(e)) return;
+    if (AS.ausbildungSchule && AS.ausbildungSchule.aenderung(e)) return;
     const sid = e.target.dataset.upload; if (!sid || !e.target.files[0]) return;
     const f = e.target.files[0];
     if (f.size > MAX_DATEI) { AS.ton('fehler'); AS.hinweis('Die Datei ist zu groß. Bis zur Cloud-Anbindung gehen hier Dateien bis 1,5 MB.'); return; }
@@ -509,7 +519,7 @@
   AS.ausbildungTermine = function (iso) {
     const a = S.d.ausbildung, l = [];
     if (!a) return l;
-    a.bloecke.forEach(b => { const d = Z.datum(iso).getDay(); if (b.von && iso >= b.von && iso <= (b.bis || b.von) && d > 0 && d < 6) l.push({ id: 'v-b-' + b.id + iso, titel: 'Berufsschule · ' + b.name, datum: iso, start: '', ende: '', kat: 'schule', icon: 'graduation-cap', virtuell: true }); });
+    a.bloecke.forEach(b => { const d = Z.datum(iso).getDay(); if (b.von && iso >= b.von && iso <= (b.bis || b.von) && d > 0 && d < 6) { if (AS.schulFerien && AS.schulFerien(iso)) return; const z = AS.schulZeit ? AS.schulZeit(d) : {}; l.push({ id: 'v-b-' + b.id + iso, titel: 'Berufsschule · ' + b.name, datum: iso, start: z.von || '', ende: z.von && z.bis ? z.bis : '', kat: 'schule', icon: 'graduation-cap', virtuell: true }); } });
     a.pruefungen.forEach(p => { if (p.datum === iso) { const e = p.zeit ? String(Math.min(23, +p.zeit.slice(0, 2) + 1)).padStart(2, '0') + p.zeit.slice(2) : ''; l.push({ id: 'v-p-' + p.id, titel: p.titel, datum: iso, start: p.zeit || '', ende: e, kat: 'schule', icon: artIcon(p.art), virtuell: true, seite: 'ausbildung' }); } });
     if (a.zwischen === iso) l.push({ id: 'v-zw', titel: 'Zwischenprüfung', datum: iso, start: '', ende: '', kat: 'schule', icon: 'exam', virtuell: true });
     if (a.abschluss === iso) l.push({ id: 'v-ab', titel: 'Abschlussprüfung', datum: iso, start: '', ende: '', kat: 'schule', icon: 'flag', virtuell: true });
@@ -518,7 +528,7 @@
 
   /* Für Nox und die Suche */
   AS.schule = {
-    faecher: () => A().faecher, schnitt, gesamt, termine: schulTermine,
+    faecher: () => A().faecher, schnitt, gesamt, termine: schulTermine, brauche,
     fachFinden(name) { const n = String(name || '').toLowerCase().trim(); return A().faecher.find(f => f.name.toLowerCase() === n) || A().faecher.find(f => f.name.toLowerCase().includes(n) || n.includes(f.name.toLowerCase())); },
     noteEintragen({ fach: fname, note, art, gewicht, datum }) {
       const f = AS.schule.fachFinden(fname); if (!f) return null;
@@ -534,8 +544,12 @@
     oeffnen(typ, id) { st.tab = 'schule'; if (typ === 'fach') setTimeout(() => fachFenster(id), 450); if (typ === 'schultermin') setTimeout(() => schulTerminFenster(id), 450); }
   };
 
+  AS.ausbildungDaten = () => datenFenster();
+  AS.ausbildungStation = id => stationFenster(id);
+  AS.ausbildungBlock = id => blockFenster(id);
+  AS.ausbildungNeu = () => { if (AS.aktiveSeite === 'ausbildung' && st.main) neuZeichnen(); };
   AS.seiten.ausbildung = {
-    render(m) { st.main = m; render('auf'); m.onclick = klick; m.oninput = eingabe; m.onchange = aenderung; m.onkeydown = null; },
+    render(m) { st.main = m; render('auf'); m.onclick = klick; m.oninput = eingabe; m.onchange = aenderung; m.onkeydown = e => { if (AS.ausbildungSchule) AS.ausbildungSchule.taste(e); }; },
     neu: ['ausbildung', 'alles'],
     status: st
   };

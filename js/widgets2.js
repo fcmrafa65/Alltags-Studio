@@ -32,11 +32,13 @@
     // v0.38: Erinnerungen mit Uhrzeit als kleine Glocken auf der Zeitleiste
     const er = (S.d.erinnerungen || []).filter(e => !e.erledigt && e.faellig === heute && e.zeit && minuten(e.zeit) >= a && minuten(e.zeit) <= b);
     const glocken = er.map(e => `<button class="zl-er ${minuten(e.zeit) <= jm ? 'vorbei' : ''}" style="left:${x(minuten(e.zeit))}%" data-zl-er="${e.id}" title="${e.zeit} · ${AS.esc(e.titel)}" aria-label="Erinnerung ${e.zeit}: ${AS.esc(e.titel)}">${AS.i('bell')}<span>${AS.esc(e.titel)}</span></button>`).join('');
+    // v0.40: Arbeits- oder Schulzeit als ruhiges Band im Hintergrund
+    const at = AS.arbeitsTag && AS.arbeitsTag(heute), band = at && at.von && at.bis && (at.art === 'amt' || at.art === 'schule') ? `<div class="zl-band zl-band-${at.art}" style="left:${x(Math.max(a, minuten(at.von)))}%;width:${(x(Math.min(b, minuten(at.bis))) - x(Math.max(a, minuten(at.von)))).toFixed(3)}%"><span>${at.art === 'schule' ? 'Schule' : 'Amt'} ${at.von}–${at.bis}</span></div>` : '';
     const hm = Z.jetztHM();
     return `<h3>${AS.i('clock')}Tagesablauf<span class="mini" data-zl-uhr>jetzt ${hm}</span></h3>
       ${ganz.length ? `<div class="zl-ganz">${ganz.slice(0, 4).map(t => `<span class="kat-chip" style="--k:${S.kat(t.kat).farbe}">${AS.esc(t.titel)}</span>`).join('')}</div>` : ''}
       <div class="zl" data-zl data-a="${a}" data-b="${b}" data-kein-lang><div class="zl-spur">
-        <div class="zl-vorbei" style="width:${Math.max(0, Math.min(100, x(jm)))}%"></div>${stunden.join('')}
+        <div class="zl-vorbei" style="width:${Math.max(0, Math.min(100, x(jm)))}%"></div>${band}${stunden.join('')}
         <div class="zl-bahn">${tm || (glocken ? '' : `<span class="zl-leer">Heute keine Termine mit Uhrzeit</span>`)}</div>${glocken ? `<div class="zl-glocken">${glocken}</div>` : ''}
         <div class="zl-jetzt" style="left:${Math.max(0, Math.min(100, x(jm)))}%"><b>${hm}</b></div></div></div>`;
   }

@@ -4,6 +4,16 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.40 (Ausbildung)
+
+- Drei Reiter: Überblick, Amt, Berufsschule. Ohne Daten startet die Seite mit drei Einrichtungsschritten; den Blockplan kann Nox aus einem Foto oder Screenshot lesen.
+- Überblick: Heute-Karte (Amt oder Schule, Zeit, Station, nächster Block, nächste Prüfung), Zeitstrahl nach Ausbildungsjahren mit eigenen Zeilen für Stationen, Berufsschule und Prüfungen, Urlaub, Gleitzeit, Fehltage und Vergütung, wichtige Fristen (Prüfungen, Berichtsheft, Probezeit, eigene) und Kontakte zum Anrufen oder Schreiben.
+- Amt: Visitenkarte der aktuellen Station, „Station abschließen“ mit Zusammenfassung von Nox, Berichtsheft-Wochen (abgezeichnet, geschrieben, fehlt) mit Wochenbericht-Entwurf von Nox, Arbeitszeiten pro Wochentag mit „Heute anders“ fürs Gleitzeit-Konto.
+- Arbeitszeiten und Berufsschulzeit: Im Kalender stehen sie als Label („Amt 7:30–16:00“, „Schule 7:45–12:55“), im Tagesablauf als ruhiges Band. Die Berufsschule ist nicht mehr „ganztägig“, die Zeit kommt aus dem Stundenplan (erste bis letzte belegte Stunde, sonst Standardzeit).
+- Berufsschule: Stundenplan des Tages mit aktueller Stunde, Blockwochen mit Fortschritt und verbleibenden Schultagen, Schulferien Sachsen-Anhalt 2026 bis 2029 werden herausgerechnet (Pfingstferien 2029 fehlen noch), Lernfelder zum Abhaken (auch aus Foto), Noten und Ziele, Gesetze-Favoriten mit Link zum amtlichen Wortlaut, Aufgaben nach Fach.
+- Aufgaben der Kategorie Berufsschule lassen sich einem Fach zuordnen („Berufsschule › Kommunalrecht“).
+- Krankmeldung: Beim Eintragen für heute legt die App eine Erinnerung an, der Ausbildungsleitung Bescheid zu geben.
+
 ## Neu in v0.39 (Bereich anpassen)
 
 - „Bereich anpassen“ im Journal neu: Getränke als aufklappbare Zeilen mit Symbol und Farbe, Tagesziel, Limit und Glasgröße. Sortieren am Griff (Maus und Finger), Vorschläge wie Tee, Saft oder Cola zum Antippen.

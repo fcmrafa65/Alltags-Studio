@@ -10,6 +10,7 @@
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
   let main = null, ersterBesuch = true, filter = 'alle', filterOffen = false, erlOffen = false, neuSpalte = 'heute', vorschlag = { kat: null, fest: false }, katMenue = false;
   const handy = () => innerWidth <= 760;
+  const fachVon = a => a.fach && S.d.ausbildung && (S.d.ausbildung.faecher || []).find(f => f.id === a.fach);
   const katVon = a => a.kat && S.d.kategorien.find(k => k.id === a.kat);
   const passt = a => filter === 'alle' || (filter === 'ohne' ? !katVon(a) : a.kat === filter);
 
@@ -47,7 +48,7 @@
       <button class="cb" data-a="haken" aria-label="Erledigt">${AS.i('check')}</button>
       <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>${sticker ? AS.sticker(sticker, 'ak-stk') : ''}
         ${ueber ? `<div class="ak-ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</div>` : ''}
-        <div class="ak-meta">${kat ? AS.katChip(kat) : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}${a.bezug && AS.bezugChip ? AS.bezugChip(a.bezug) : ''}</div>
+        <div class="ak-meta">${kat ? AS.katChip(kat, fachVon(a) ? ` › ${AS.esc(fachVon(a).name)}` : '') : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}${a.bezug && AS.bezugChip ? AS.bezugChip(a.bezug) : ''}</div>
         ${teile.length ? `<div class="ak-teile"><div class="ak-bar ${fertig === teile.length ? 'voll' : ''}"><b style="width:${fertig / teile.length * 100}%"></b></div><span>${fertig}/${teile.length}</span></div>` : ''}
       </div></article>`;
   }
@@ -269,6 +270,8 @@
     const SCHNELL = [['Heute 18 Uhr', () => [Z.heute(), '18:00']], ['Morgen 8 Uhr', () => [Z.plusTage(Z.heute(), 1), '08:00']], ['In 1 Stunde', () => { const d = new Date(Date.now() + 36e5); return [Z.iso(d), String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')]; }], ['Am Fälligkeitstag 8 Uhr', () => [AS.$('#d-faellig').value || Z.heute(), '08:00']], ['1 Tag vorher', () => [Z.plusTage(AS.$('#d-faellig').value || Z.plusTage(Z.heute(), 1), -1), '18:00']]];
     if (!a.kat && !neu) a.kat = null;
     const katHtml = () => S.d.kategorien.map(k => `<button class="chip ${k.id === a.kat ? 'an' : ''}" data-kat="${k.id}" style="${AS.katStil(k)}">${AS.katSym(k)}${AS.esc(k.name)}</button>`).join('') + `<button class="chip" data-kat-neu>${AS.i('plus')}Neu</button>`;
+    const faecher = () => (S.d.ausbildung && S.d.ausbildung.faecher) || [];
+    const fachHtml = () => faecher().map(f => `<button class="chip ${f.id === a.fach ? 'an' : ''}" data-fach="${f.id}" style="--k:${f.farbe}">${AS.esc(f.name)}</button>`).join('');
     const balken = () => { const f = a.teile.filter(t => t.fertig).length, n = a.teile.length; return n ? `<div class="ak-teile" style="margin:0 0 10px"><div class="ak-bar gross ${f === n ? 'voll' : ''}"><b style="width:${f / n * 100}%"></b></div><span>${f} von ${n}</span></div>` : ''; };
     AS.fenster(`<h2 class="disp">${neu ? 'Neue Aufgabe' : 'Aufgabe'}</h2>
       <div class="feld"><label>Was?</label><input id="d-titel" value="${AS.esc(a.titel)}" maxlength="120"></div>
@@ -279,6 +282,7 @@
       <div class="erinn-box" id="d-erinn" ${a.erinnerung ? '' : 'hidden'}><div class="zeile"><div class="feld"><label>Tag</label><input type="date" id="d-e-datum" value="${er.datum}"></div><div class="feld"><label>Uhrzeit</label><input type="time" id="d-e-zeit" value="${er.zeit}"></div></div>
         <div class="chips">${SCHNELL.map((q, i) => `<button type="button" class="chip" data-e-schnell="${i}">${q[0]}</button>`).join('')}</div></div>
       <div class="feld"><label>Kategorie</label><div class="chips" id="d-kats">${katHtml()}</div></div>
+      <div class="feld" id="d-fach-f" ${faecher().length && a.kat === 'schule' ? '' : 'hidden'}><label>Fach</label><div class="chips" id="d-faecher">${fachHtml()}</div></div>
       <div class="feld"><label>Verknüpfter Termin</label><select id="d-termin"><option value="">keiner</option>${kommende.map(t => `<option value="${t.id}" ${a.termin === t.id ? 'selected' : ''}>${Z.kurz(t.datum)}${t.start ? ' ' + t.start : ''} · ${AS.esc(t.titel)}</option>`).join('')}</select></div>
       <div class="feld"><label>Teilaufgaben</label><div id="d-balken">${balken()}</div><div id="d-teile">${teileHtml()}</div><label class="eingabe" style="margin-top:6px">${AS.i('plus')}<input id="d-neuteil" placeholder="Teilaufgabe hinzufügen" maxlength="100"></label></div>
       <div class="feld"><label>Notiz</label><textarea id="d-notiz" rows="3">${AS.esc(a.notiz || '')}</textarea></div>
@@ -297,7 +301,8 @@
           if (glanz && nb && a.teile.every(t => t.fertig)) b.querySelector('.ak-bar').classList.add('glanz');
         };
         el.onclick = e => {
-          const kc = e.target.closest('[data-kat]'); if (kc) { a.kat = a.kat === kc.dataset.kat ? null : kc.dataset.kat; AS.$('#d-kats', el).innerHTML = katHtml(); AS.ton('klick'); }
+          const kc = e.target.closest('[data-kat]'); if (kc) { a.kat = a.kat === kc.dataset.kat ? null : kc.dataset.kat; AS.$('#d-kats', el).innerHTML = katHtml(); AS.ton('klick'); const ff = AS.$('#d-fach-f', el); if (ff) ff.hidden = !(faecher().length && a.kat === 'schule'); if (a.kat !== 'schule') a.fach = null; }
+          const fc = e.target.closest('[data-fach]'); if (fc) { a.fach = a.fach === fc.dataset.fach ? null : fc.dataset.fach; AS.$('#d-faecher', el).innerHTML = fachHtml(); AS.ton('klick'); }
           if (e.target.closest('[data-kat-neu]')) AS.kategorieFenster(null, nid => { if (nid) a.kat = nid; AS.$('#d-kats', el).innerHTML = katHtml(); });
           if (e.target.closest('#d-wichtig')) { AS.$('#d-wichtig', el).classList.toggle('an'); AS.ton('klick'); }
           if (e.target.closest('#d-erinn-an')) { const b = AS.$('#d-erinn-an', el), an = !b.classList.contains('an'); b.classList.toggle('an', an); const box = AS.$('#d-erinn', el); box.hidden = !an; if (an && tempo() === 1) box.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: WEICH }); AS.ton('klick'); }
