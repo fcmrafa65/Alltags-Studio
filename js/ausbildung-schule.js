@@ -165,7 +165,7 @@
   }
   function aenderung(e) {
     const th = e.target.dataset && e.target.dataset.asTh;
-    if (th) { const [lid, tid] = th.split('|'), ok = e.target.checked; aendern(a => { const x = a.lernfelder.find(y => y.id === lid), y = x && x.themen.find(z => z.id === tid); if (y) y.ok = ok; }, 'ausbildung-still'); e.target.closest('.as-th').classList.toggle('ok', ok); AS.ton(ok ? 'erledigt' : 'klick'); const s = e.target.closest('.as-lf'); if (s) { const kopf = s.querySelector('h3 .mini'), alle = (A().lernfelder || []).flatMap(x => x.themen || []); if (kopf) kopf.textContent = `${alle.filter(x => x.ok).length} von ${alle.length} Themen`; const b = s.querySelector('.as-bar b'); if (b) b.style.width = alle.filter(x => x.ok).length / Math.max(1, alle.length) * 100 + '%'; } return true; }
+    if (th) { const [lid, tid] = th.split('|'), ok = e.target.checked; aendern(a => { const x = a.lernfelder.find(y => y.id === lid), y = x && x.themen.find(z => z.id === tid); if (y) { y.ok = ok; y.stand = ok ? 'ja' : (y.stand === 'ja' || !y.stand ? 'unsicher' : y.stand); } }, 'ausbildung-still'); e.target.closest('.as-th').classList.toggle('ok', ok); AS.ton(ok ? 'erledigt' : 'klick'); const s = e.target.closest('.as-lf'); if (s) { const kopf = s.querySelector('h3 .mini'), alle = (A().lernfelder || []).flatMap(x => x.themen || []); if (kopf) kopf.textContent = `${alle.filter(x => x.ok).length} von ${alle.length} Themen`; const b = s.querySelector('.as-bar b'); if (b) b.style.width = alle.filter(x => x.ok).length / Math.max(1, alle.length) * 100 + '%'; } return true; }
     if (e.target.matches && e.target.matches('[data-as-lffoto]') && e.target.files[0]) { lfFoto(e.target.files[0]); return true; }
     return false;
   }

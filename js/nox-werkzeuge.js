@@ -90,7 +90,7 @@
     if (art === 'alles' && AS.schule) { AS.schule.faecher().forEach(f => { if (passt(f.name)) { const sch = AS.schule.schnitt(f.id); z.push(['', `fach ${f.name} | Schnitt ${sch != null ? sch.toFixed(2) : '–'} | Noten: ${S.d.ausbildung.noten.filter(n => n.fach === f.id).map(n => n.note + ' (' + n.art + ')').join(', ') || 'keine'}`]); } }); }
     if (art === 'alles') ((S.d.vertraege || {}).liste || []).forEach(v => { if (passt(v.name)) z.push(['', `vertrag | ${v.name} | ${v.betrag} € ${v.intervall}${v.kuendigenBis ? ' | kündigen bis ' + v.kuendigenBis : ''}${v.gekuendigt ? ' | gekündigt' : ''}`]); });
     if (art === 'alles') ((S.d.urlaub || {}).reisen || []).forEach(r => { if (passt(r.name)) z.push([r.von || '', `reise | ${r.name} | ${r.von || '?'} bis ${r.bis || '?'}${r.budget ? ' | Budget ' + r.budget + ' €' : ''}`]); });
-    if (art === 'alles') ((S.d.pruefung || {}).themen || []).forEach(x => { if (t && passt(x.name)) z.push(['', `prüfungsthema | ${x.name} | ${x.stand || 'nein'}`]); });
+    if (art === 'alles') (AS.pruefungThemen ? AS.pruefungThemen() : ((S.d.pruefung || {}).themen || [])).forEach(x => { if (t && passt(x.name)) z.push(['', `prüfungsthema | ${x.name} | ${x.stand || 'nein'}`]); });
     if (art === 'alles') (S.d.essen.liste || []).forEach(x => { if (t && !x.erledigt && passt(x.name)) z.push(['', `einkauf | ${x.name} | offen`]); });
     if (art === 'alles' || art === 'ideen') ((S.d.ideen || {}).karten || []).forEach(k => { if (t && passt((k.titel || '') + ' ' + (k.text || ''))) z.push([k.datum || '', `idee id=${k.id} | ${k.titel || ''} | ${(k.text || '').slice(0, 80)}`]); });
     z.sort((a, b) => a[0].localeCompare(b[0]));

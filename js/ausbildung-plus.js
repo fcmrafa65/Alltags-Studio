@@ -129,16 +129,27 @@
     const monate = []; for (let m = 0; m < 12; m++) { const d = new Date(j0); d.setMonth(d.getMonth() + m); monate.push(`<span style="left:${(m + .5) / 12 * 100}%">${Z.MONATE[d.getMonth()].slice(0, 3)}</span>`); }
     const st0 = stationen().filter(s => s.von && sicht(s.von, s.bis || a.ende));
     const bl = a.bloecke.filter(b => b.von && sicht(b.von, b.bis));
-    const pr = [...a.pruefungen.map(p => ({ von: p.datum, name: p.titel })), a.zwischen ? { von: a.zwischen, name: 'Zwischenprüfung' } : null, a.abschluss ? { von: a.abschluss, name: 'Abschlussprüfung' } : null].filter(p => p && p.von && sicht(p.von));
+    /* Überschneidungen rutschen in eine weitere Zeile */
+    const zeilen = (l, ende) => { const z = []; l.slice().sort((p, q) => p.von.localeCompare(q.von)).forEach(e => { const b = ende(e); let i = z.findIndex(r => r[r.length - 1].b < e.von); if (i < 0) { z.push([]); i = z.length - 1; } z[i].push({ e, b }); }); return z.map(r => r.map(x => x.e)); };
+    const stZ = zeilen(st0, s => s.bis || a.ende), blZ = zeilen(bl, b => b.bis || b.von);
+    const pr = [...a.pruefungen.map(p => ({ von: p.datum, name: p.titel })), a.zwischen ? { von: a.zwischen, name: 'Zwischenprüfung', gross: true } : null, a.abschluss ? { von: a.abschluss, name: 'Abschlussprüfung', gross: true } : null].filter(p => p && p.von && sicht(p.von)).sort((p, q) => p.von.localeCompare(q.von));
+    /* Prüfungen innerhalb von 14 Tagen werden ein Punkt mit Zahl */
+    const gruppen = []; pr.forEach(p => { const g = gruppen[gruppen.length - 1]; if (g && (Z.datum(p.von) - Z.datum(g[0].von)) / 864e5 <= 14) g.push(p); else gruppen.push([p]); });
+    if (st.prOffen != null && !gruppen[st.prOffen]) st.prOffen = null;
+    const kurz = (s, l, r) => (r - l) < 12;
+    const stSeg = s => { const l = x(s.von), r = s.bis ? x(s.bis) : x(a1); return `<button class="ap-seg st ${s.von <= h && (!s.bis || s.bis >= h) ? 'akt' : ''} ${kurz(s, l, r) ? 'kurz' : ''}" style="left:${l}%;width:calc(${Math.max(1.5, r - l)}% - 3px)" data-ap-station="${s.id}" title="${AS.esc(s.name)}" aria-label="${AS.esc(s.name)}">${AS.esc(kurz(s, l, r) ? s.name.slice(0, 3) : s.name)}</button>`; };
+    const blSeg = b => { const l = x(b.von), r = x(b.bis); return `<button class="ap-seg bl ${b.von <= h && b.bis >= h ? 'akt' : ''}" style="left:${l}%;width:calc(${Math.max(1.2, r - l)}% - 3px)" data-block="${b.id}" title="${AS.esc(b.name)}">${AS.esc(r - l < 8 ? '' : b.name)}</button>`; };
+    const offen = st.prOffen != null ? gruppen[st.prOffen] : null;
     return `<section class="glas ap-zs"><div class="ap-zs-k"><b>Deine Ausbildung</b><span class="mini">${fd(a.start)} bis ${fd(a.ende)}</span><span class="disp ap-zs-p">${proz} %</span></div>
       <div class="ap-zs-mini" title="Ganze Ausbildung"><i style="width:${proz}%"></i><b style="left:${(Z.datum(a0) - s0) / ges * 100}%;width:${span / ges * 100}%"></b></div>
       <div class="ap-zs-j" role="tablist">${[...Array(jahre)].map((_, i) => `<button class="${i === st.jahr ? 'an' : ''}" data-ap-jahr="${i}" role="tab">${i + 1}. Jahr</button>`).join('')}</div>
       <div class="ap-zs-b" data-ap-wisch><div class="ap-zs-m">${monate.join('')}</div>
-        <div class="ap-zs-s">${seg('', st0, (s, l, r) => `<button class="ap-seg st ${s.von <= h && (!s.bis || s.bis >= h) ? 'akt' : ''}" style="left:${l}%;width:calc(${Math.max(1.5, (s.bis ? r : x(a1)) - l)}% - 3px)" data-ap-station="${s.id}" title="${AS.esc(s.name)}">${AS.esc(s.name)}</button>`)}</div>
-        <div class="ap-zs-s">${seg('', bl, (b, l, r) => `<button class="ap-seg bl ${b.von <= h && b.bis >= h ? 'akt' : ''}" style="left:${l}%;width:calc(${Math.max(1.2, r - l)}% - 3px)" data-block="${b.id}" title="${AS.esc(b.name)}">${AS.esc(b.name)}</button>`)}</div>
-        <div class="ap-zs-s pr">${pr.map(p => `<span class="ap-seg pr" style="left:${x(p.von)}%" title="${AS.esc(p.name)} · ${fd(p.von)}">${AS.i('star')}<span>${AS.esc(p.name)}</span></span>`).join('')}</div>
+        ${(stZ.length ? stZ : [[]]).map(r => `<div class="ap-zs-s">${r.map(stSeg).join('')}</div>`).join('')}
+        ${(blZ.length ? blZ : [[]]).map(r => `<div class="ap-zs-s">${r.map(blSeg).join('')}</div>`).join('')}
+        <div class="ap-zs-s pr">${gruppen.map((g, i) => { const gross = g.some(p => p.gross); return `<button class="ap-pp ${gross ? 'gross' : ''} ${st.prOffen === i ? 'an' : ''}" style="left:${x(g[0].von)}%" data-ap-pr="${i}" aria-label="${g.map(p => AS.esc(p.name) + ' ' + fd(p.von)).join(', ')}">${gross ? AS.i('star') : g.length > 1 ? g.length : ''}${gross && g.length > 1 ? `<small>${g.length}</small>` : ''}</button>`; }).join('')}</div>
         ${h >= a0 && h <= a1 ? `<i class="ap-zs-du" style="left:${x(h)}%"><span>heute</span></i>` : ''}</div>
-      <div class="legende"><span><i style="background:#3B8CFF"></i>Stationen</span><span><i style="background:#9B8CFF"></i>Berufsschule</span><span><i style="background:#FFD36A"></i>Prüfungen</span></div></section>`;
+      ${offen ? `<div class="ap-pp-liste">${offen.map(p => `<div class="ap-z"><span>${p.gross ? AS.i('star') : ''}${AS.esc(p.name)}</span><span class="ap-pill ${dringend(p.von)}">${fd(p.von)}</span></div>`).join('')}</div>` : ''}
+      <div class="legende"><span><i style="background:#3B8CFF"></i>Stationen</span><span><i style="background:#9B8CFF"></i>Berufsschule</span><span><i style="background:#FFD36A"></i>Prüfungen, antippen für Details</span></div></section>`;
   }
 
   /* ---------- Konten: Urlaub, Gleitzeit, Fehltage, Vergütung ---------- */
@@ -381,7 +392,8 @@ Rechtsgrundlagen: ${AS.$('#se-3', el).value}`;
   /* ---------- Klicks aus der Seite ---------- */
   function klick(e) {
     const t = e.target, ap = t.closest('[data-ap]')?.dataset.ap;
-    const j = t.closest('[data-ap-jahr]'); if (j) { st.jahr = +j.dataset.apJahr; AS.ton('klick'); const z = AS.$('.ap-zs', document); if (z) { const n = document.createElement('div'); n.innerHTML = zeitstrahl(); z.replaceWith(n.firstElementChild); } return true; }
+    const pp = t.closest('[data-ap-pr]'); if (pp) { const i = +pp.dataset.apPr; st.prOffen = st.prOffen === i ? null : i; AS.ton('klick'); const z = AS.$('.ap-zs', document); if (z) { const n = document.createElement('div'); n.innerHTML = zeitstrahl(); z.replaceWith(n.firstElementChild); } return true; }
+    const j = t.closest('[data-ap-jahr]'); if (j) { st.jahr = +j.dataset.apJahr; st.prOffen = null; AS.ton('klick'); const z = AS.$('.ap-zs', document); if (z) { const n = document.createElement('div'); n.innerHTML = zeitstrahl(); z.replaceWith(n.firstElementChild); } return true; }
     const w = t.closest('[data-ap-woche]'); if (w) { wocheFenster(w.dataset.apWoche, w.dataset.montag); return true; }
     const fr = t.closest('[data-ap-frist]'); if (fr) { fristFenster(fr.dataset.apFrist); return true; }
     const ko = t.closest('[data-ap-kontakt]'); if (ko) { kontaktFenster(ko.dataset.apKontakt); return true; }
@@ -404,5 +416,8 @@ Rechtsgrundlagen: ${AS.$('#se-3', el).value}`;
   }
   function aenderung(e) { if (e.target.matches && e.target.matches('[data-ap-blockplan]') && e.target.files[0]) { blockplanLesen(e.target.files[0]); return true; } return false; }
 
+  /* Für „Geld“: Vergütung (brutto) im Monat JJJJ-MM und der nächste Zahltag */
+  AS.verguetungMonat = m => { const v = A().verguetung || {}; if (!A().start || !(v.jahre || []).some(Boolean)) return 0; const iso = (m || Z.heute().slice(0, 7)) + '-15'; if (iso < A().start || (A().ende && iso > A().ende)) return 0; return +(v.jahre || [])[ausbildungsJahr(iso) - 1] || 0; };
+  AS.zahltagNaechster = zahltag;
   AS.ausbildungPlus = { ueberblick, amtOben, amtUnten, klick, aenderung, zeitstrahl, st };
 })();

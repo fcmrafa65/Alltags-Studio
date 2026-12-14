@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.41 (Geld, Prüfung, Zeitstrahl)
+
+- Geld: „pro Tag noch drin“ bis zur nächsten Vergütung, Vergütung aus „Ausbildung“ verknüpfbar (brutto minus deine Abzüge, steigt mit dem Ausbildungsjahr), Kategorien mit Budget (Vorschlag lernt aus deinen Einträgen), Verlauf der letzten 6 Monate mit Vergleich zum Vormonat.
+- Sparziele mit Termin: Die App rechnet aus, wie viel pro Monat nötig ist, und legt es auf Wunsch beim Monatswechsel automatisch zurück.
+- Kassenzettel per Foto: Nox liest Laden, Endsumme, Datum und Kategorie, du prüfst und speicherst (kostet etwas Guthaben). Das Foto bleibt an der Ausgabe.
+- Geliehen: wer dir etwas schuldet und umgekehrt, mit Erinnerung. Fahrgeld aus der Fahrgemeinschaft als Einnahme eintragen.
+- Prüfung: alle Prüfungen an einem Ort, eine gemeinsame Themenliste mit den Lernfeldern aus „Ausbildung“ („kann ich“ hakt dort ab), Probeprüfung mit 10 Fragen und 15-Minuten-Timer (Fragen schreibt Nox, „Stimmt nicht“ nimmt eine Frage aus der Wertung), Fehlerheft.
+- Zeitstrahl in „Ausbildung“: Prüfungen als Punkte, Termine innerhalb von 14 Tagen als ein Punkt mit Zahl, antippen zeigt Namen und Datum. Zwischen- und Abschlussprüfung mit Stern. Überschneidende Stationen rutschen in eine eigene Zeile.
+
 ## Neu in v0.40 (Ausbildung)
 
 - Drei Reiter: Überblick, Amt, Berufsschule. Ohne Daten startet die Seite mit drei Einrichtungsschritten; den Blockplan kann Nox aus einem Foto oder Screenshot lesen.

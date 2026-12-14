@@ -546,6 +546,7 @@
 
   AS.ausbildungDaten = () => datenFenster();
   AS.ausbildungStation = id => stationFenster(id);
+  AS.ausbildungTermin = (id, danach) => schulTerminFenster(id, null, danach);
   AS.ausbildungBlock = id => blockFenster(id);
   AS.ausbildungNeu = () => { if (AS.aktiveSeite === 'ausbildung' && st.main) neuZeichnen(); };
   AS.seiten.ausbildung = {
