@@ -22,6 +22,34 @@
     { id: 'erledigt', name: 'Erledigt', icon: 'check', farbe: '#6B7280' }
   ];
 
+  /* ---------- v0.38: Schnell-Eingabe. „Müll morgen 19 Uhr“, „Trikot jeden Montag“, „dringend“ ---------- */
+  const WT = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  AS.erinnerungLesen = function (text) {
+    let t = ' ' + String(text || '') + ' ';
+    const r = {}, weg = re => { t = t.replace(re, ' '); };
+    let m;
+    if ((m = t.match(/\s(jeden|jede|immer)\s(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)s?\b/i))) { const tag = WT.indexOf(m[2].toLowerCase()); r.wdh = { art: 'woechentlich' }; const h = new Date(); h.setDate(h.getDate() + ((tag - h.getDay() + 7) % 7)); r.faellig = Z.iso(h); weg(m[0]); }
+    else if ((m = t.match(/\s(täglich|jeden tag)\b/i))) { r.wdh = { art: 'taeglich' }; weg(m[0]); }
+    else if ((m = t.match(/\s(werktags|an wochentagen)\b/i))) { r.wdh = { art: 'wochentage' }; weg(m[0]); }
+    else if ((m = t.match(/\s(jede woche|wöchentlich)\b/i))) { r.wdh = { art: 'woechentlich' }; weg(m[0]); }
+    else if ((m = t.match(/\s(jeden monat|monatlich)\b/i))) { r.wdh = { art: 'monatlich' }; weg(m[0]); }
+    else if ((m = t.match(/\s(jedes jahr|jährlich)\b/i))) { r.wdh = { art: 'jaehrlich' }; weg(m[0]); }
+    if ((m = t.match(/\sübermorgen\b/i))) { r.faellig = Z.plusTage(Z.heute(), 2); weg(m[0]); }
+    else if ((m = t.match(/\smorgen\b(?!s)/i))) { r.faellig = Z.plusTage(Z.heute(), 1); weg(m[0]); }
+    else if ((m = t.match(/\sheute\b/i))) { r.faellig = Z.heute(); weg(m[0]); }
+    else if (!r.wdh && (m = t.match(/\s(am\s)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/i))) { const tag = WT.indexOf(m[2].toLowerCase()), h = new Date(); h.setDate(h.getDate() + (((tag - h.getDay() + 7) % 7) || 7)); r.faellig = Z.iso(h); weg(m[0]); }
+    else if ((m = t.match(/\s(am\s)?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=\s)/))) { const j = m[4] ? (m[4].length === 2 ? 2000 + +m[4] : +m[4]) : new Date().getFullYear(); let iso = j + '-' + m[3].padStart(2, '0') + '-' + m[2].padStart(2, '0'); if (!m[4] && iso < Z.heute()) iso = (j + 1) + iso.slice(4); r.faellig = iso; weg(m[0]); }
+    const uhr = t.match(/\s(?:um\s)?(\d{1,2})(?::(\d{2}))?\s?uhr\b/i) || t.match(/\sum\s(\d{1,2}):(\d{2})\b/i);
+    if (uhr && +uhr[1] < 24 && +(uhr[2] || 0) < 60) { r.zeit = String(+uhr[1]).padStart(2, '0') + ':' + (uhr[2] || '00'); weg(uhr[0]); }
+    else if ((m = t.match(/\s(morgens|früh)\b/i))) { r.zeit = '08:00'; weg(m[0]); } else if ((m = t.match(/\s(mittags)\b/i))) { r.zeit = '12:00'; weg(m[0]); } else if ((m = t.match(/\s(abends)\b/i))) { r.zeit = '19:00'; weg(m[0]); }
+    if ((m = t.match(/\s(dringend)\b/i))) { r.dringend = true; weg(m[0]); }
+    if (r.wdh && r.wdh.art === 'woechentlich' && r.faellig === Z.heute() && r.zeit && r.zeit <= Z.jetztHM()) r.faellig = Z.plusTage(r.faellig, 7);
+    if (r.zeit && !r.faellig) r.faellig = r.zeit > Z.jetztHM() ? Z.heute() : Z.plusTage(Z.heute(), 1);
+    r.titel = t.replace(/\s+/g, ' ').trim();
+    r.erkannt = !!(r.faellig || r.zeit || r.wdh || r.dringend);
+    return r;
+  };
+
   /* ---------- Hilfen ---------- */
   const liste = id => L().find(l => l.id === id) || L()[0];
   const istEinkauf = id => (liste(id) || {}).verknuepft === 'essen';
@@ -101,7 +129,7 @@
       <label class="er-suche glas">${AS.i('magnifying-glass')}<input id="er-suche" placeholder="Suchen" value="${AS.esc(st.suche)}" autocomplete="off"></label>
       <div class="er-kacheln">${SMART.map(kachel).join('')}</div>
       <h3 class="er-h">Meine Listen</h3>
-      <div class="er-listen glas">${L().map(li => `<button class="er-li ${st.ansicht.art === 'liste' && st.ansicht.id === li.id ? 'an' : ''}" data-liste="${li.id}" style="--c:${li.farbe}"><span class="er-li-i">${AS.i(li.icon || 'list-bullets')}</span><span class="er-li-n">${AS.esc(li.name)}</span><span class="er-li-z">${zahl({ art: 'liste', id: li.id })}</span>${AS.i('caret-right')}</button>`).join('')}</div>
+      <div class="er-listen glas">${L().map(li => `<button class="er-li ${st.ansicht.art === 'liste' && st.ansicht.id === li.id ? 'an' : ''}" data-liste="${li.id}" style="--c:${li.farbe}"><span class="er-li-i">${AS.katSym ? AS.katSym({ icon: li.icon || 'list-bullets', stil: li.stil }) : AS.i(li.icon || 'list-bullets')}</span><span class="er-li-n">${AS.esc(li.name)}</span>${li.sticker ? AS.sticker(li.sticker, 'er-li-stk') : ''}<span class="er-li-z">${zahl({ art: 'liste', id: li.id })}</span>${AS.i('caret-right')}</button>`).join('')}</div>
       <button class="er-neuliste" data-er="liste-neu">${AS.i('plus')}Liste hinzufügen</button>
     </div>`;
   }
@@ -109,7 +137,8 @@
     const li = liste(a.liste || 'erinnerungen'), ab = st.abhaken[a.id], fertig = a.erledigt || ab;
     if (st.bearbeiten === a.id) return eingabe(a);
     const meta = [ctx.mitListe ? `<span class="er-ml" style="--c:${li.farbe}">${AS.esc(li.name)}</span>` : '', a.faellig ? `<span class="${a.faellig < heute() && !a.erledigt ? 'ueber' : ''}">${ctx.ohneDatum ? '' : datumText(a.faellig)}${a.zeit ? (ctx.ohneDatum ? '' : ', ') + a.zeit : ''}</span>` : '', a.dringend ? `<span class="er-dr">${AS.i('alarm')}</span>` : '', a.wdh && a.wdh.art ? `<span>${AS.i('arrows-clockwise')}${wdhText(a.wdh)}</span>` : ''].filter(Boolean).join('');
-    return `<div class="er-z ${fertig ? 'fertig' : ''} ${st.auswahl && st.auswahl.has(a.id) ? 'gewaehlt' : ''}" data-id="${a.id}" style="--c:${li.farbe}">
+    return `<div class="er-z ${fertig ? 'fertig' : ''} ${st.auswahl && st.auswahl.has(a.id) ? 'gewaehlt' : ''}" data-id="${a.id}" data-wz="${a.id}" style="--c:${li.farbe}">
+      <div class="er-wisch" aria-hidden="true"><span class="ew-l">${AS.i('check')}Erledigt</span><span class="ew-r"><button data-wflag="${a.id}">${AS.i('flag')}${a.wichtig ? 'Lösen' : 'Markieren'}</button><button data-wweg="${a.id}">${AS.i('trash')}Löschen</button></span></div>
       ${st.auswahl ? `<button class="er-wahl" data-wahl="${a.id}" aria-label="Auswählen">${AS.i('check')}</button>` : `<button class="er-k" data-haken="${a.id}" aria-label="${fertig ? 'Wieder offen' : 'Erledigt'}"><i></i></button>`}
       <div class="er-t" data-tippen="${a.id}"><div class="er-titel">${AS.esc(a.titel || 'Neue Erinnerung')}</div>
         ${a.notiz ? `<div class="er-notiz">${AS.esc(a.notiz)}</div>` : ''}
@@ -157,15 +186,15 @@
     }
     if (v.art === 'liste' && istEinkauf(v.id)) rumpf = einkaufListe();
     else {
-      const l = eintraege(v), ab = abschnitte(v, l), mitListe = v.art === 'smart' && !['alle', 'markiert', 'dringend'].includes(v.id), ohneDatum = v.id === 'heute' || v.id === 'geplant';
+      const l = eintraege(v), ab = abschnitte(v, l), mitListe = v.art === 'smart' && !['alle', 'markiert', 'dringend'].includes(v.id) && new Set(l.map(a => a.liste || 'erinnerungen')).size > 1, ohneDatum = v.id === 'heute' || v.id === 'geplant';
       const neuZeile = ziel => st.neu && st.neu._ab === ziel ? eingabe(st.neu) : '';
-      rumpf = ab.map(([name, x, mitNeu, li]) => `<div class="er-ab">${name ? `<h4 class="er-abh" ${li ? `style="color:${li.farbe}"` : ''}>${AS.esc(name)}</h4>` : ''}${x.map(a => zeile(a, { mitListe, ohneDatum: ohneDatum && name !== 'Überfällig' })).join('')}${neuZeile(name)}${mitNeu || (!name && v.id !== 'erledigt') ? `<button class="er-z er-neu-z" data-neu-ab="${AS.esc(name)}"><span class="er-k leer"><i></i></span><span class="er-neu-t"></span></button>` : ''}</div>`).join('')
+      rumpf = ab.map(([name, x, mitNeu, li], idx) => `<div class="er-ab">${name ? `<h4 class="er-abh ${mitNeu ? 'tippbar' : ''}" ${mitNeu ? `data-neu-ab="${AS.esc(name)}" title="Hier eine Erinnerung hinzufügen"` : ''} ${li ? `style="color:${li.farbe}"` : ''}>${AS.esc(name)}${mitNeu ? `<i class="er-abh-p">${AS.i('plus')}</i>` : ''}</h4>` : ''}${x.map(a => zeile(a, { mitListe, ohneDatum: ohneDatum && name !== 'Überfällig' })).join('')}${neuZeile(name)}${(mitNeu && idx === ab.length - 1) || (!name && v.id !== 'erledigt') ? `<button class="er-z er-neu-z" data-neu-ab="${AS.esc(name)}"><span class="er-k leer"><i></i></span><span class="er-neu-t"></span></button>` : ''}</div>`).join('')
         || `${st.neu ? `<div class="er-ab">${eingabe(st.neu)}</div>` : ''}<div class="er-leer">${v.id === 'erledigt' ? 'Noch nichts erledigt.' : 'Keine Erinnerungen'}${v.id !== 'erledigt' && !st.neu ? `<button class="btn" data-er="neu">${AS.i('plus')}Neue Erinnerung</button>` : ''}</div>`;
     }
     const n = v.art === 'liste' && istEinkauf(v.id) ? einkauf().filter(x => !x.erledigt).length : eintraege(v).filter(offen).length;
     return `<div class="er-ansicht" style="--c:${kopf.farbe}">
       <div class="er-vkopf"><button class="rund er-zurueck" data-er="zurueck" aria-label="Zurück">${AS.i('caret-left')}</button>
-        <h2 class="disp er-vt">${AS.esc(kopf.name)}</h2><span class="mini er-vz">${v.id === 'erledigt' ? '' : n + ' offen'}</span>
+        <h2 class="disp er-vt">${AS.esc(kopf.name)}</h2>${kopf.sticker ? AS.sticker(kopf.sticker, 'er-stk') : ''}<span class="mini er-vz">${v.id === 'erledigt' ? '' : n + ' offen'}</span>
         <div class="er-vk">${st.auswahl ? `<button class="btn" data-er="auswahl-aus">Fertig</button>` : `<button class="rund" data-er="menue" aria-label="Mehr">${AS.i('dots-three')}</button>${st.neu || st.bearbeiten ? `<button class="rund voll er-ok" data-er="fertig" aria-label="Fertig">${AS.i('check')}</button>` : (v.id === 'erledigt' ? '' : `<button class="btn voll er-plus" data-er="neu">${AS.i('plus')}<span>Erinnerung</span></button>`)}`}</div></div>
       ${st.auswahl ? `<div class="er-aktionen glas"><span class="mini">${st.auswahl.size} ausgewählt</span><button class="btn klein" data-er="sel-fertig">${AS.i('check')}Erledigt</button><button class="btn klein" data-er="sel-liste">${AS.i('list-bullets')}Verschieben</button><button class="btn klein" data-er="sel-weg">${AS.i('trash')}Löschen</button></div>` : ''}
       ${rumpf}</div>`;
@@ -200,6 +229,7 @@
     const d = eingabenLesen(); if (!d) return false;
     if (st.neu) {
       st.neu = null;
+      if (d._gelesen) { const r = AS.erinnerungLesen(d.titel); if (r.titel) d.titel = r.titel; }
       if (!d.titel) return false;
       const a = sync({ id: S.id(), titel: d.titel, notiz: d.notiz, liste: d.liste, faellig: d.faellig, zeit: d.zeit, dringend: d.dringend, wichtig: d.wichtig, wdh: d.wdh, tags: d.tags, foto: d.foto || null, erledigt: false, erstellt: new Date().toISOString(), teile: [] });
       S.aendern(x => x.erinnerungen.push(a), 'erinnerungen'); AS.ton('erledigt'); return true;
@@ -317,16 +347,16 @@
     const li = id ? liste(id) : { name: '', farbe: '#3B8CFF', icon: 'list-bullets' };
     const FARBEN = ['#3B8CFF', '#FF6B6B', '#FFA94D', '#FFD166', '#43C463', '#2EC4B6', '#9B8CFF', '#FF6FB0', '#8A93A3'], ICONS = ['list-bullets', 'check-square', 'shopping-cart', 'briefcase', 'student', 'house', 'heart', 'star', 'soccer-ball', 'gift', 'airplane', 'book-open'];
     let farbe = li.farbe, icon = li.icon || 'list-bullets';
-    const st2 = { farbe, icon };
+    const st2 = { farbe, icon, sticker: li.sticker || null, stil: li.stil || 'duo' };
     AS.fenster(`<h2 class="disp">${id ? 'Liste bearbeiten' : 'Neue Liste'}</h2>
       <div class="feld"><label>Name</label><input id="li-n" value="${AS.esc(li.name)}" placeholder="z. B. Fußball"></div>
-      <div class="wa-box" id="li-wahl">${AS.wahl.html(st2, { symbol: true, farbe: true })}</div>
+      <div class="wa-box" id="li-wahl">${AS.wahl.html(st2, { symbol: true, farbe: true, stil: true, sticker: true })}</div>
       <div class="fuss">${id && !li.fest ? `<button class="btn gefahr" data-weg>${AS.i('trash')}Liste löschen</button>` : ''}<span class="platz"></span><button class="btn voll" data-ok>${id ? 'Speichern' : 'Anlegen'}</button></div>`, (el, zu) => {
-      AS.wahl.binden(AS.$('#li-wahl', el), st2, { symbol: true, farbe: true }, x => { farbe = x.farbe; icon = x.icon; });
+      AS.wahl.binden(AS.$('#li-wahl', el), st2, { symbol: true, farbe: true, stil: true, sticker: true }, x => { farbe = x.farbe; icon = x.icon; });
       const weg = AS.$('[data-weg]', el);
       if (weg) weg.onclick = () => { zu(); AS.mitUndo(`Liste „${li.name}“ gelöscht`, () => S.aendern(x => { x.erinnerungsListen = x.erinnerungsListen.filter(l => l.id !== id); x.erinnerungen = x.erinnerungen.filter(a => a.liste !== id); }, 'erinnerungen')); st.ansicht = { art: 'start' }; };
       AS.$('[data-ok]', el).onclick = () => { const n = AS.$('#li-n', el).value.trim(); if (!n) return; zu(); AS.symbolMerken(icon);
-        S.aendern(x => { if (id) { const l = x.erinnerungsListen.find(y => y.id === id); Object.assign(l, { name: n, farbe, icon }); } else { const nid = S.id(); x.erinnerungsListen.push({ id: nid, name: n, farbe, icon }); st.ansicht = { art: 'liste', id: nid }; } }, 'erinnerungen'); };
+        S.aendern(x => { if (id) { const l = x.erinnerungsListen.find(y => y.id === id); Object.assign(l, { name: n, farbe, icon, sticker: st2.sticker || null, stil: st2.stil }); } else { const nid = S.id(); x.erinnerungsListen.push({ id: nid, name: n, farbe, icon, sticker: st2.sticker || null, stil: st2.stil }); st.ansicht = { art: 'liste', id: nid }; } }, 'erinnerungen'); };
     });
   }
   function ansichtMenue(k) {
@@ -358,6 +388,9 @@
     const smart = t.closest('[data-smart]'); if (smart) { speichernOffen(); st.ansicht = { art: 'smart', id: smart.dataset.smart }; st.auswahl = null; AS.ton('klick'); neuZeichnen(); scrollTo(0, 0); return; }
     const li = t.closest('[data-liste]'); if (li) { speichernOffen(); st.ansicht = { art: 'liste', id: li.dataset.liste }; st.auswahl = null; AS.ton('klick'); neuZeichnen(); scrollTo(0, 0); return; }
     const h = t.closest('[data-haken]'); if (h) { abhaken(h.dataset.haken); return; }
+    const wf = t.closest('[data-wflag]'); if (wf) { const id = wf.dataset.wflag; S.aendern(x => { const a = x.erinnerungen.find(y => y.id === id); if (a) a.wichtig = !a.wichtig; }, 'erinnerungen'); AS.ton('klick'); return; }
+    const ww = t.closest('[data-wweg]'); if (ww) { const id = ww.dataset.wweg, a = A().find(y => y.id === id); AS.mitUndo(`„${AS.esc(a ? a.titel : '')}“ gelöscht`, () => S.aendern(x => { x.erinnerungen = x.erinnerungen.filter(y => y.id !== id); }, 'erinnerungen')); AS.ton('zu'); return; }
+    if (st._wischOffen && !t.closest('.er-wisch')) { wischZu(); return; }
     const ek = t.closest('[data-einkauf]'); if (ek) { if (AS.einkauf) AS.einkauf.umschalten(ek.dataset.einkauf); AS.ton('erledigt'); neuZeichnen(); return; }
     const w = t.closest('[data-wahl]'); if (w) { const id = w.dataset.wahl; st.auswahl.has(id) ? st.auswahl.delete(id) : st.auswahl.add(id); neuZeichnen(); return; }
     const inf = t.closest('[data-info]'); if (inf) { details(inf.dataset.info); return; }
@@ -390,18 +423,74 @@
     if (e.target.id === 'er-einkauf-neu' && e.key === 'Enter' && e.target.value.trim()) { AS.einkauf && AS.einkauf.hinzu(e.target.value.trim()); AS.ton('erledigt'); neuZeichnen(); AS.$('#er-einkauf-neu', st.main)?.focus(); return; }
   }
   function eingabeAenderung(e) {
+    if (e.target.id === 'er-in-t' && st.neu) {
+      clearTimeout(st._lt); const wert = e.target.value;
+      st._lt = setTimeout(() => {
+        const r = AS.erinnerungLesen(wert), d = st.neu; if (!d) return;
+        const vorher = JSON.stringify([d.faellig, d.zeit, d.wdh, d.dringend]);
+        if (r.erkannt) { d._gelesen = true; if (r.faellig) d.faellig = r.faellig; if (r.zeit) d.zeit = r.zeit; if (r.wdh) d.wdh = r.wdh; if (r.dringend) d.dringend = true; }
+        if (JSON.stringify([d.faellig, d.zeit, d.wdh, d.dringend]) !== vorher) { d.titel = wert; const pos = e.target.selectionStart; neuZeichnen(); const f = AS.$('#er-in-t', st.main); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (x) { } } const c = AS.$$('.er-chip.an', st.main); if (tempo() === 1) c.forEach(x => x.animate([{ transform: 'scale(.8)' }, { transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 300 })); }
+      }, 350);
+    }
     if (e.target.id === 'er-suche') { st.suche = e.target.value; const q = st.suche.trim(); st.ansicht = q ? { art: 'suche' } : (st.ansicht.art === 'suche' ? { art: 'start' } : st.ansicht); clearTimeout(st._t); st._t = setTimeout(() => { neuZeichnen(); const f = AS.$('#er-suche', st.main); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }, 160); }
   }
   function aenderung(e) {
     if (e.target.id === 'er-foto' && e.target.files[0] && AS.bildSpeichernGross) AS.bildSpeichernGross(e.target.files[0], 1200).then(id => setzen(a => a.foto = id)).catch(() => AS.hinweis('Das Bild konnte nicht gelesen werden.'));
   }
 
+  /* ---------- v0.38: Wischen (nur Finger): rechts erledigt, links Markieren und Löschen ---------- */
+  function wischZu() { const z = st._wischOffen; st._wischOffen = null; if (z && z.isConnected) { z.style.setProperty('--dx', '0px'); z.classList.remove('wo'); } }
+  function wischen(m) {
+    let w = null;
+    m.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || st.neu || st.bearbeiten || st.auswahl) return;
+      const z = e.target.closest('[data-wz]'); if (!z || e.target.closest('.er-wisch button')) return;
+      if (st._wischOffen && st._wischOffen !== z) wischZu();
+      w = { z, x: e.clientX, y: e.clientY, an: false, start: z.classList.contains('wo') ? -150 : 0 };
+    });
+    m.addEventListener('pointermove', e => {
+      if (!w) return; const dx = e.clientX - w.x, dy = e.clientY - w.y;
+      if (!w.an) { if (Math.abs(dx) < 10) return; if (Math.abs(dy) > Math.abs(dx)) { w = null; return; } w.an = true; w.z.classList.add('zieht'); try { w.z.setPointerCapture(e.pointerId); } catch (x) { } }
+      const d = Math.max(-170, Math.min(140, w.start + dx)); w.d = d; w.z.style.setProperty('--dx', d + 'px');
+      w.z.classList.toggle('rechts', d > 0); w.z.classList.toggle('bereit', d > 90);
+    });
+    const ende = () => {
+      if (!w) return; const { z, d = 0, an } = w; w = null; if (!an) return;
+      z.classList.remove('zieht', 'bereit'); st._klickSperre = true; setTimeout(() => st._klickSperre = false, 50);
+      if (d > 90) { z.style.setProperty('--dx', '0px'); abhaken(z.dataset.wz); if (navigator.vibrate) navigator.vibrate(8); return; }
+      if (d < -70) { z.style.setProperty('--dx', '-150px'); z.classList.add('wo'); st._wischOffen = z; return; }
+      z.style.setProperty('--dx', '0px'); z.classList.remove('wo'); if (st._wischOffen === z) st._wischOffen = null;
+    };
+    m.addEventListener('pointerup', ende); m.addEventListener('pointercancel', ende);
+  }
+  /* ---------- v0.38: Später erinnern ---------- */
+  function verschieben(id, minuten) {
+    const ziel = minuten === 'morgen' ? new Date(Z.plusTage(Z.heute(), 1) + 'T08:00') : new Date(Date.now() + minuten * 60000);
+    S.aendern(x => { const a = x.erinnerungen.find(y => y.id === id); if (!a) return; a.faellig = Z.iso(ziel); a.zeit = String(ziel.getHours()).padStart(2, '0') + ':' + String(ziel.getMinutes()).padStart(2, '0'); a.erledigt = false; sync(a); }, 'erinnerungen');
+    const a = A().find(y => y.id === id); if (a) AS.hinweis(`Meldet sich wieder: ${datumText(a.faellig)}, ${a.zeit}`);
+  }
+  AS.erinnerungAktion = function (id, aktion) {
+    const a = A().find(y => y.id === id); if (!a) return;
+    if (aktion === 'spaeter') { verschieben(id, 10); return; }
+    if (aktion === 'erledigt') { S.aendern(x => { const y = x.erinnerungen.find(z => z.id === id); if (!y) return; if (y.wdh && y.wdh.art) { y.faellig = naechster(y.faellig, y.wdh); sync(y); } else { y.erledigt = true; y.erledigtAm = new Date().toISOString(); } }, 'erinnerungen'); AS.hinweis('Erledigt: ' + AS.esc(a.titel)); return; }
+    AS.fenster(`<div class="er-sp"><span class="er-sp-i">${AS.i('bell-ringing')}</span><h2 class="disp">${AS.esc(a.titel)}</h2>${a.notiz ? `<p class="mini">${AS.esc(a.notiz)}</p>` : ''}
+      <div class="er-sp-k"><button class="btn" data-sp="10">In 10 Min</button><button class="btn" data-sp="60">In 1 Std</button><button class="btn" data-sp="morgen">Morgen 8 Uhr</button><button class="btn voll" data-sp="erledigt">${AS.i('check')}Erledigt</button></div></div>`, (el, zu) => {
+      el.classList.add('er-sp-f');
+      el.onclick = e => { const b = e.target.closest('[data-sp]'); if (!b) return; const v = b.dataset.sp; zu(); if (v === 'erledigt') AS.erinnerungAktion(id, 'erledigt'); else verschieben(id, v === 'morgen' ? 'morgen' : +v); AS.ton('erledigt'); };
+    });
+  };
+  // Aus einer Mitteilung geöffnet (Adresse ?er=id&a=aktion oder Nachricht vom Service Worker)
+  function vonMitteilung(id, aktion) { if (!id) return; const los = () => AS.erinnerungAktion(id, aktion || 'frage'); if (S.d && A()) setTimeout(los, 600); }
+  try { const q = new URLSearchParams(location.search); if (q.get('er')) { vonMitteilung(q.get('er'), q.get('a')); history.replaceState(null, '', location.pathname + location.hash); } } catch (x) { }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.typ === 'oeffnen' && d.eid) vonMitteilung(d.eid, d.aktion); });
+
   AS.seiten.erinnerungen = {
     render(m) {
       st.main = m; st.abhaken = {};
       if (st.ziel) { st.ansicht = st.ziel; st.ziel = null; } else if (AS.geraet() !== 'handy' && st.ansicht.art === 'start') st.ansicht = { art: 'smart', id: 'heute' };
       render('auf');
-      m.onclick = klick; m.onkeydown = taste; m.oninput = eingabeAenderung; m.onchange = aenderung;
+      m.onclick = e => { if (st._klickSperre) return; klick(e); }; m.onkeydown = taste; m.oninput = eingabeAenderung; m.onchange = aenderung;
+      if (!m._erWisch) { m._erWisch = true; wischen(m); }
     },
     neu: ['erinnerungen', 'alles']
   };

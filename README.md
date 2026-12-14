@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.38 (Erinnerungen, Journal, Galerie)
+
+- Erinnerungen: Schnell-Eingabe erkennt beim Tippen Datum, Uhrzeit, Wiederholung und „dringend“ („Müll morgen 19 Uhr“, „Trikot jeden Freitag 18 Uhr“). Wischen am Handy: rechts erledigt, links Markieren und Löschen. Nur noch ein leerer Kreis pro Ansicht, Abschnitte lassen sich antippen. Der Listenname steht nur, wenn mehrere Listen gemischt sind. Listen können Stil und Sticker haben. Die Insel verdeckt den Titel nicht mehr.
+- Später erinnern: Mitteilungen haben „In 10 Min“ und „Erledigt“ (am PC und auf Android). Ein Tipp öffnet die App mit In 10 Min, In 1 Std, Morgen 8 Uhr und Erledigt (auch auf dem iPhone).
+- Erinnerungen tauchen auf Heute auf (mit Uhrzeit als Glocke im Tagesablauf, ohne Uhrzeit bei den Aufgaben) und als kleine Glocke im Kalender.
+- Journal: drei Gruppen (Wie geht's dir, Was war los, Gedanken), Fortschritts-Ring, Dezember als Pixel, Energie und Stress mit 10 Punkten, Nox füllt Wetter und Training vor (gestrichelt, bis du bestätigst), Schnell-Modus mit einer Frage pro Bildschirm, Foto des Tages, neue Erkenntnisse (Trainingstage, Schlaf und Energie). „Tag abschließen“ schwebt am Handy unten. Eigene Bereiche wählen ihre Gruppe.
+- Tagesabschluss auf Heute: Knopf „Journal in 30 Sek.“.
+- Galerie: 60 Sticker (vorher 28) und 469 Symbole in 21 Themen (vorher 363 in 14).
+
 ## Neu in v0.37 (Aufgaben, Kategorien, Auswähler)
 
 - Aufgaben: ein Eingabefeld oben, die Spalte wählst du per Chip (Heute, Woche, Später). Leere Spalten sind am Handy nur noch eine schmale Zeile. Die Kategorien stecken am Handy hinter dem Filter-Knopf oben rechts. „Erledigt“ ist am Handy eingeklappt, abgehakte Aufgaben gleiten gläsern nach unten.

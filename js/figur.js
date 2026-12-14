@@ -92,9 +92,9 @@
 
   /* ---------- Mitteilungen (solange die App offen ist; Push kommt mit Supabase) ---------- */
   const timer = [];
-  AS.mitteilungSenden = async function (titel, text) {
+  AS.mitteilungSenden = async function (titel, text, ziel) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
-    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.showNotification(titel, { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' }); else new Notification(titel, { body: text, icon: 'icons/icon-192.png' }); return true; } catch (e) { return false; }
+    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.showNotification(titel, { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { ziel: (ziel && ziel.seite) || 'heute', eid: (ziel && ziel.eid) || null }, actions: ziel && ziel.eid ? [{ action: 'spaeter', title: 'In 10 Min' }, { action: 'erledigt', title: 'Erledigt' }] : undefined }); else new Notification(titel, { body: text, icon: 'icons/icon-192.png' }); return true; } catch (e) { return false; }
   };
   const inRuhe = d => { const m = E().mitteilungen.ruhe; if (!m.an) return false; const h = d.getHours() * 60 + d.getMinutes(), [a, b] = [m.von, m.bis].map(x => +x.slice(0, 2) * 60 + +x.slice(3)); return a > b ? (h >= a || h < b) : (h >= a && h < b); };
   /* Wann soll an eine Aufgabe erinnert werden? Neu: { datum, zeit }, alt: Text wie "morgens" */
@@ -116,13 +116,13 @@
     timer.splice(0).forEach(clearTimeout);
     const m = E().mitteilungen, system = m.an && 'Notification' in window && Notification.permission === 'granted', nox = E().figur.an && AS.nox;
     if (!system && !nox) return;
-    const jetzt = new Date(), heute = AS.zeit.heute(), plan = (wann, titel, text, ziel = {}, ruheEgal) => { const ms = wann - jetzt; if (ms > 0 && ms < 864e5 && (ruheEgal || !inRuhe(wann))) timer.push(setTimeout(() => { if (!document.hidden && nox) AS.nox.erinnern(Object.assign({ text: titel + '. ' + text }, ziel)); else if (system && !(AS.push && AS.push.aktiv)) AS.mitteilungSenden(titel, text); }, ms)); };
+    const jetzt = new Date(), heute = AS.zeit.heute(), plan = (wann, titel, text, ziel = {}, ruheEgal) => { const ms = wann - jetzt; if (ms > 0 && ms < 864e5 && (ruheEgal || !inRuhe(wann))) timer.push(setTimeout(() => { if (!document.hidden && nox) AS.nox.erinnern(Object.assign({ text: titel + '. ' + text }, ziel)); else if (system && !(AS.push && AS.push.aktiv)) AS.mitteilungSenden(titel, text, ziel); }, ms)); };
     if (m.termine) S.d.termine.concat(AS.wiederholTermine ? AS.wiederholTermine(heute) : []).filter(t => t.datum === heute && t.start).forEach(t => { const d = new Date(heute + 'T' + t.start); d.setMinutes(d.getMinutes() - m.vorlauf); plan(d, t.titel, `Um ${t.start} Uhr${m.vorlauf ? `, in ${m.vorlauf} Minuten` : ''}`, { seite: 'kalender' }); });
     if (m.aufgaben) { const offen = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === 'heute').length; if (offen) plan(new Date(heute + 'T' + m.aufgabenZeit), 'Aufgaben für heute', `${offen} Aufgabe${offen > 1 ? 'n' : ''} warten auf dich.`, { seite: 'aufgaben', sel: '[data-spalte="heute"]' }); }
     // Eigene Erinnerungen an Aufgaben: genau zur gewählten Zeit, auch in der Ruhezeit
     S.d.aufgaben.filter(a => !a.erledigt && a.erinnerung).forEach(a => { const w = AS.erinnerungZeit(a); if (w) plan(w, a.titel, 'Deine Erinnerung zur Aufgabe.', { seite: 'aufgaben', sel: `[data-aid="${a.id}"]`, wichtig: true }, true); });
     // Erinnerungen (eigene Seite): zur gewählten Zeit, die Notiz als Text
-    (S.d.erinnerungen || []).filter(a => !a.erledigt && a.erinnerung).forEach(a => { const w = AS.erinnerungZeit(a); if (w) plan(w, a.titel, a.notiz || (a.dringend ? 'Dringend' : 'Erinnerung'), { seite: 'erinnerungen', wichtig: true }, true); });
+    (S.d.erinnerungen || []).filter(a => !a.erledigt && a.erinnerung).forEach(a => { const w = AS.erinnerungZeit(a); if (w) plan(w, a.titel, a.notiz || (a.dringend ? 'Dringend' : 'Erinnerung'), { seite: 'erinnerungen', wichtig: true, eid: a.id }, true); });
     if (m.geburtstage) S.d.geburtstage.forEach(g => { const n = AS.naechsterGeburtstag(g); if (n.tage === 0 && g.beziehung !== 'Ich') plan(new Date(heute + 'T' + m.aufgabenZeit), `${g.name} hat Geburtstag`, n.alter ? `${g.name} wird heute ${n.alter}.` : 'Vergiss den Glückwunsch nicht.', { seite: 'geburtstage', sel: '.gb-hero', wichtig: true }); });
   };
   let planTimer; AS.mitteilungenBald = () => { clearTimeout(planTimer); planTimer = setTimeout(() => AS.mitteilungenPlanen(), 800); };

@@ -29,14 +29,18 @@
     const nSp = Math.max(1, Math.min(3, spuren.length));
     const stunden = []; for (let h = a / 60; h <= b / 60; h++) stunden.push(`<i class="zl-h" style="left:${x(h * 60)}%"><span>${String(h % 24).padStart(2, '0')}</span></i>`);
     const tm = bloecke.map(({ t, s, e, sp }) => { const k = S.kat(t.kat); return `<button class="zl-t ${e <= jm ? 'vorbei' : ''} ${s <= jm && jm < e ? 'laeuft' : ''} ${t.wichtig ? 'wichtig' : ''}" style="left:${x(s)}%;width:${(x(e) - x(s)).toFixed(3)}%;--k:${k.farbe};--sp:${Math.min(sp, nSp - 1)};--nsp:${nSp}" data-zl-tag="${heute}" title="${AS.esc(t.titel)} · ${t.start}${t.ende ? ' bis ' + t.ende : ''}"><b>${AS.esc(t.titel)}</b><small>${t.start}</small></button>`; }).join('');
+    // v0.38: Erinnerungen mit Uhrzeit als kleine Glocken auf der Zeitleiste
+    const er = (S.d.erinnerungen || []).filter(e => !e.erledigt && e.faellig === heute && e.zeit && minuten(e.zeit) >= a && minuten(e.zeit) <= b);
+    const glocken = er.map(e => `<button class="zl-er ${minuten(e.zeit) <= jm ? 'vorbei' : ''}" style="left:${x(minuten(e.zeit))}%" data-zl-er="${e.id}" title="${e.zeit} · ${AS.esc(e.titel)}" aria-label="Erinnerung ${e.zeit}: ${AS.esc(e.titel)}">${AS.i('bell')}<span>${AS.esc(e.titel)}</span></button>`).join('');
     const hm = Z.jetztHM();
     return `<h3>${AS.i('clock')}Tagesablauf<span class="mini" data-zl-uhr>jetzt ${hm}</span></h3>
       ${ganz.length ? `<div class="zl-ganz">${ganz.slice(0, 4).map(t => `<span class="kat-chip" style="--k:${S.kat(t.kat).farbe}">${AS.esc(t.titel)}</span>`).join('')}</div>` : ''}
       <div class="zl" data-zl data-a="${a}" data-b="${b}" data-kein-lang><div class="zl-spur">
         <div class="zl-vorbei" style="width:${Math.max(0, Math.min(100, x(jm)))}%"></div>${stunden.join('')}
-        <div class="zl-bahn">${tm || `<span class="zl-leer">Heute keine Termine mit Uhrzeit</span>`}</div>
+        <div class="zl-bahn">${tm || (glocken ? '' : `<span class="zl-leer">Heute keine Termine mit Uhrzeit</span>`)}</div>${glocken ? `<div class="zl-glocken">${glocken}</div>` : ''}
         <div class="zl-jetzt" style="left:${Math.max(0, Math.min(100, x(jm)))}%"><b>${hm}</b></div></div></div>`;
   }
+  document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-zl-er]'); if (!g) return; e.stopPropagation(); AS.ton && AS.ton('klick'); if (AS.erinnerungAktion) AS.erinnerungAktion(g.dataset.zlEr, 'frage'); }, true);
   // Jetzt-Linie wandert jede halbe Minute, und der Ablauf scrollt beim Öffnen zur aktuellen Zeit
   function zlAktualisieren(erst) {
     document.querySelectorAll('[data-zl]').forEach(z => {

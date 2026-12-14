@@ -1,7 +1,7 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-v0.37.0';
-const SPAETER = ['js/seiten/studio.js?v=74e7e7ed', 'js/seiten/journal.js?v=5b666201', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=a7d7e161', 'js/seiten/urlaub.js?v=f494c3c4', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/symbole.js?v=a17b7bd4'];
-const BUNDLE = 'js/app.bundle.js?v=551e5ae5';
+const VERSION = 'alltags-studio-v0.38.0';
+const SPAETER = ['js/seiten/studio.js?v=74e7e7ed', 'js/seiten/journal.js?v=2fc7f2e4', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=a7d7e161', 'js/seiten/urlaub.js?v=f494c3c4', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/symbole.js?v=5392316f'];
+const BUNDLE = 'js/app.bundle.js?v=1e01cab1';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -29,15 +29,18 @@ self.addEventListener('push', e => {
     const sichtbar = fenster.find(f => f.visibilityState === 'visible');
     if (sichtbar && d.tag !== 'test') { sichtbar.postMessage({ typ: 'push', ...d }); return; }
     // Dringende Erinnerungen bleiben stehen, bis man sie wegtippt, und melden sich bei Wiederholung erneut
-    return self.registration.showNotification(d.titel || 'Alltags-Studio', { body: d.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.dringend ? undefined : (d.tag || undefined), requireInteraction: !!d.dringend, renotify: false, vibrate: d.dringend ? [200, 100, 200, 100, 400] : undefined, data: { ziel: d.ziel || 'heute' } });
+    return self.registration.showNotification(d.titel || 'Alltags-Studio', { body: d.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.dringend ? undefined : (d.tag || undefined), requireInteraction: !!d.dringend, renotify: false, vibrate: d.dringend ? [200, 100, 200, 100, 400] : undefined, data: { ziel: d.ziel || 'heute', eid: d.eid || null },
+      // v0.38: Erinnerungen mit „Später“ und „Erledigt“ direkt in der Mitteilung (wo das Gerät Knöpfe erlaubt)
+      actions: d.eid ? [{ action: 'spaeter', title: 'In 10 Min' }, { action: 'erledigt', title: 'Erledigt' }] : undefined });
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const ziel = (e.notification.data && e.notification.data.ziel) || 'heute', url = new URL('./#/' + ziel, self.registration.scope).href;
+  const daten = e.notification.data || {}, ziel = daten.ziel || 'heute', eid = daten.eid || null, aktion = e.action || (eid ? 'frage' : '');
+  const url = new URL((eid ? '?er=' + encodeURIComponent(eid) + '&a=' + aktion : '') + '#/' + ziel, self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(fenster => {
     const f = fenster[0];
-    if (f) { f.focus(); f.postMessage({ typ: 'oeffnen', ziel }); return; }
+    if (f) { f.focus(); f.postMessage({ typ: 'oeffnen', ziel, eid, aktion }); return; }
     return self.clients.openWindow(url);
   }));
 });

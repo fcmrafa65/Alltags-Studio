@@ -135,6 +135,8 @@
     const chip = (ic, t) => `<span class="k2-chip">${AS.i(ic)}${t}</span>`;
     return chip('calendar-blank', `${termine} Termin${termine === 1 ? '' : 'e'}`) + (geb ? chip('cake', `${geb} Geburtstag${geb === 1 ? '' : 'e'}`) : '') + (feier ? chip('star', `${feier} Feiertag${feier === 1 ? '' : 'e'}`) : '') + (naechstes ? chip('sparkle', AS.esc(naechstes)) : '');
   }
+  // v0.38: kleine Glocke an Tagen mit offenen Erinnerungen
+  function glocke(iso) { const n = (S.d.erinnerungen || []).filter(e => !e.erledigt && e.faellig === iso).length; return n ? `<i class="mz-er" title="${n} Erinnerung${n > 1 ? 'en' : ''}">${AS.i('bell')}</i>` : ''; }
   function wetterHtml(iso) { const w = AS.wetterTag && AS.wetterTag(iso); return w ? `<small class="mz-w" title="${w.text}, bis ${w.max}°">${AS.i(w.icon)}${w.max}°</small>` : ''; }
   // Sticker für einen Tag: Feiertag zuerst, sonst der passende Sticker des ersten besonderen Termins
   function tagStickerName(iso, liste) {
@@ -188,7 +190,7 @@
       for (let b = 0; b < plaetze; b++) { const t = md.find(x => bahnen[x.id] === b); zeilen += t ? mdBalken(t, iso, sp, r) : '<div class="eb-platz"></div>'; }
       const versteckt = md.filter(t => bahnen[t.id] >= 3).length + Math.max(0, rest.length - frei);
       h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${r}">
-        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}${ueberschneidungen(liste).length ? `<i class="mz-warn" title="Termine überschneiden sich"></i>` : ''}${wetterHtml(iso)}</div>${stk}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
+        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}${ueberschneidungen(liste).length ? `<i class="mz-warn" title="Termine überschneiden sich"></i>` : ''}${glocke(iso)}${wetterHtml(iso)}</div>${stk}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
     }
     return h + '</div>';
   }
@@ -253,7 +255,7 @@
   function wocheListe(tage, heute) {
     return `<div class="wl">${tage.map(t => {
       const d = Z.datum(t), l = termineAm(t), f = AS.feiertag && AS.feiertag(t);
-      return `<section class="glas wl-tag ${t === heute ? 'heute' : ''} ${l.length ? '' : 'frei'}"><button class="wl-kopf" data-wl="${t}"><b>${Z.TAGE[d.getDay()]} ${d.getDate()}.</b>${f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : ''}<span class="mini">${l.length ? l.length + ' Termin' + (l.length === 1 ? '' : 'e') : 'frei'}</span>${wetterHtml(t)}${tagSticker(t, l)}</button>
+      return `<section class="glas wl-tag ${t === heute ? 'heute' : ''} ${l.length ? '' : 'frei'}"><button class="wl-kopf" data-wl="${t}"><b>${Z.TAGE[d.getDay()]} ${d.getDate()}.</b>${glocke(t)}${f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : ''}<span class="mini">${l.length ? l.length + ' Termin' + (l.length === 1 ? '' : 'e') : 'frei'}</span>${wetterHtml(t)}${tagSticker(t, l)}</button>
         ${l.map(x => { const k = S.kat(x.kat); return `<button class="wl-t" data-tid="${x.id}" style="--k:${k.farbe}"><i></i><span class="wl-z">${x.start || 'ganztägig'}</span><span class="wl-n">${AS.esc(x.titel)}</span></button>`; }).join('')}</section>`;
     }).join('')}</div>`;
   }
@@ -758,7 +760,7 @@
       wischen(main);
       if (!main._langerDruck) { main._langerDruck = true; langerDruck(main); }
     },
-    neu: ['termine', 'aufgaben', 'alles'],
+    neu: ['erinnerungen', 'termine', 'aufgaben', 'alles'],
     status: st
   };
 })();

@@ -41,7 +41,7 @@
         <div class="ta-sp"><h3>Morgen</h3>${mt.length ? `<ul class="ta-termine">${mt.map(x => `<li><time>${x.start || 'ganztags'}</time><span>${AS.esc(x.titel)}</span></li>`).join('')}</ul>` : '<p class="ta-leer">Noch keine Termine.</p>'}</div>
       </div>
       <label class="ta-journal"><span>Ein Satz zum Tag</span><input data-ta-satz maxlength="280" value="${AS.esc(t.satz)}" placeholder="Wie war dein Tag?" enterkeyhint="done"></label>
-      <div class="ta-fuss">${E().figur && E().figur.an && AS.nox ? `<button class="btn" data-ta="vorlesen">${AS.i('speaker-high')}Nox liest vor</button>` : ''}<button class="btn voll" data-ta="fertig">${AS.i('check')}Tag abschließen</button></div>
+      <div class="ta-fuss"><button class="btn" data-ta="journal-schnell">${AS.i('lightning')}Journal in 30 Sek.</button>${E().figur && E().figur.an && AS.nox ? `<button class="btn" data-ta="vorlesen">${AS.i('speaker-high')}Nox liest vor</button>` : ''}<button class="btn voll" data-ta="fertig">${AS.i('check')}Tag abschließen</button></div>
     </section>`;
   }
   function einsetzen(main) {
@@ -81,6 +81,7 @@
       ev.stopPropagation(); const a = b.dataset.ta;
       if (a === 'alle-morgen') aufMorgen(tag().offen.map(x => x.id));
       if (a === 'vorlesen' && AS.nox) { AS.nox.zeigen && AS.nox.zeigen(); AS.nox.sagen(vorlesetext(tag()), { mitText: true }); }
+      if (a === 'journal-schnell') { AS.journalSchnell = true; location.hash = '#/journal'; if (AS.aktiveSeite === 'journal' && AS.journalSchnellStart) AS.journalSchnellStart(); return; }
       if (a === 'fertig' || a === 'spaeter') { setzen(e => e.fertig = Z.heute()); weg(true); AS.ton && AS.ton(a === 'fertig' ? 'erledigt' : 'zu'); if (a === 'fertig') AS.hinweis && AS.hinweis('Gute Nacht. Der Tag ist abgeschlossen.'); }
       return;
     }

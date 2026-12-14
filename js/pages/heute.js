@@ -69,8 +69,11 @@
       return `<div class="af ${a.wichtig ? 'wichtig' : ''}" data-id="${a.id}"><button class="cb" data-aktion="abhaken" data-id="${a.id}" aria-label="Erledigt">${AS.i('check')}</button>
         <div class="t">${AS.esc(a.titel)}${ueber ? `<span class="ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</span>` : ''}</div></div>`;
     }).join('');
-    return `<h3>${AS.i('check-square')}Aufgaben<span class="mini">${liste.length} offen</span></h3>
-      <div style="flex:1">${zeilen || `<div class="leer" style="min-height:120px">${AS.i('sparkle')}Alles erledigt für heute.</div>`}</div>
+    // v0.38: Erinnerungen ohne Uhrzeit, die heute fällig sind, mit kleiner Glocke (die mit Uhrzeit stehen im Tagesablauf)
+    const er = (S.d.erinnerungen || []).filter(e => !e.erledigt && e.faellig && e.faellig <= heute && !e.zeit);
+    const erZeilen = er.slice(0, 4).map(e => `<div class="af af-er" data-id="${e.id}"><button class="cb" data-aktion="er-haken" data-id="${e.id}" aria-label="Erledigt">${AS.i('check')}</button><div class="t">${AS.esc(e.titel)}<span class="af-glocke" title="Erinnerung">${AS.i('bell')}</span></div></div>`).join('');
+    return `<h3>${AS.i('check-square')}Aufgaben<span class="mini">${liste.length} offen${er.length ? ' · ' + er.length + ' Erinnerung' + (er.length > 1 ? 'en' : '') : ''}</span></h3>
+      <div style="flex:1">${zeilen + erZeilen || `<div class="leer" style="min-height:120px">${AS.i('sparkle')}Alles erledigt für heute.</div>`}</div>
       <label class="eingabe">${AS.i('plus')}<input data-eingabe="aufgabe" placeholder="Neue Aufgabe für heute" maxlength="120"></label>`;
   }
   function abhaken(id, el) {
@@ -315,6 +318,7 @@
     else if (a === 'termin-neu') terminFenster();
     else if (a === 'termin-weg') { const id = b.dataset.id; const t = S.d.termine.find(x => x.id === id); AS.ton('zu'); S.aendern(d => { d.termine = d.termine.filter(x => x.id !== id); S.ins_archiv('Termine', t.titel, AS.zeit.kurz(t.datum), t); }, 'termine'); AS.hinweis('Termin gelöscht', 'Rückgängig', () => S.aendern(d => { d.termine.push(t); d.archiv = d.archiv.filter(x => x.daten !== t); }, 'termine')); }
     else if (a === 'abhaken') abhaken(b.dataset.id, b);
+    else if (a === 'er-haken') { b.closest('.af').classList.add('weg'); AS.ton('erledigt'); setTimeout(() => AS.erinnerungAktion && AS.erinnerungAktion(b.dataset.id, 'erledigt'), 350); }
     else if (a === 'standort') standort();
     else if (a === 'geburtstag-neu') (AS.geburtstagNeu || geburtstagFenster)();
     else if (a === 'widget-weg') { const id = b.dataset.id; AS.ton('zu'); S.aendern(d => d.widgets[AS.geraet()] = d.widgets[AS.geraet()].filter(x => x !== id), 'widgets'); }
@@ -379,7 +383,7 @@
       main.onkeydown = taste;
       begruessung();
     },
-    neu: ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'alles'],
+    neu: ['termine', 'aufgaben', 'erinnerungen', 'widgets', 'geburtstage', 'wetter', 'alles'],
     begruessungZeigen() { S.aendern(d => d.einstellungen.begruessungAm = '', 'still'); begruessung(); }
   };
 })();
