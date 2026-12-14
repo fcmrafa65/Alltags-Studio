@@ -4,6 +4,13 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.36 (Aufgaben und Erinnerungen getrennt)
+
+- „Aufgaben“ ist wieder die bekannte Seite mit Heute, Diese Woche, Später und Kategorien, auch in der Tab-Leiste.
+- „Erinnerungen“ ist eine eigene Seite (Seitenleiste bzw. „Mehr“) mit eigenen Daten, aufgebaut wie die Apple-App.
+- Einträge, die in v0.35 in Listen außer „Aufgaben“ standen, sind automatisch nach „Erinnerungen“ umgezogen. Die Liste „Aufgaben“ gibt es dort nicht mehr.
+- Push-Mitteilungen laufen für beide getrennt; ein Tipp auf die Mitteilung öffnet die richtige Seite. Dringende Erinnerungen melden sich weiter nach 10, 20 und 30 Minuten.
+
 ## Neu in v0.35 (Erinnerungen)
 
 - Neue Seite „Erinnerungen“ ersetzt „Aufgaben“ (Adresse #/aufgaben bleibt). Übersicht mit Heute, Geplant, Alle, Markiert, Dringend, Erledigt und eigenen Listen.

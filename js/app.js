@@ -91,7 +91,7 @@
 
   /* Neu zeichnen, wenn sich Daten ändern */
   S.an('alles', () => {});
-  ['termine', 'aufgaben', 'widgets', 'geburtstage', 'wetter', 'profil', 'alles'].forEach(b => S.an(b, () => {
+  ['termine', 'aufgaben', 'erinnerungen', 'widgets', 'geburtstage', 'wetter', 'profil', 'alles'].forEach(b => S.an(b, () => {
     if (b !== 'alles') { rahmen(); const p = seite(aktiv); if ((p.neu || []).includes(b)) stillNeu(b); }
   }));
   S.an('alles', () => { /* nach Import oder Zurücksetzen */ });
@@ -113,7 +113,7 @@
   document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt);
   document.body.classList.toggle('wenig-bewegung', S.d.einstellungen.wenigBewegung);
   if (AS.aussehenAnwenden) AS.aussehenAnwenden();
-  if (AS.mitteilungenPlanen) { AS.mitteilungenPlanen(); S.an('alles', AS.mitteilungenBald); }
+  if (AS.mitteilungenPlanen) { AS.mitteilungenPlanen(); ['alles', 'termine', 'aufgaben', 'erinnerungen'].forEach(b => S.an(b, AS.mitteilungenBald)); }
   S.archiv_aufraeumen();
   addEventListener('hashchange', () => route(true));
   route();

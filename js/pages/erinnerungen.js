@@ -1,13 +1,13 @@
-/* Seite: Erinnerungen (ersetzt die frühere Aufgaben-Seite, Route bleibt #/aufgaben, #/erinnerungen geht auch)
+/* Seite: Erinnerungen (eigene Seite neben Aufgaben, Route #/erinnerungen)
    Aufbau wie eine Erinnerungs-App: Übersicht mit intelligenten Listen (Heute, Geplant, Alle, Markiert, Dringend, Erledigt)
    und eigenen Listen. Einträge direkt in der Liste schreiben, darunter Knöpfe für Datum, Uhrzeit, Dringend, Wiederholen,
    Tags, Markieren und Foto. Die Liste „Einkäufe“ ist mit der Einkaufsliste in „Essen“ verbunden.
-   Gespeichert wird weiter in S.d.aufgaben (alte Felder bleiben, damit Heute, Nox, Suche und Push-Mitteilungen weiterlaufen):
+   Gespeichert in S.d.erinnerungen (getrennt von den Aufgaben). Das Feld erinnerung:{datum,zeit} nutzen die Mitteilungen auf dem Gerät und vom Server:
    { id, titel, notiz, liste, faellig, zeit, erinnerung:{datum,zeit}, dringend, wichtig(=markiert), wdh:{art,alle,einheit}, tags[], foto, erledigt, erledigtAm, erstellt, spalte } */
 (function () {
   const S = AS.store, Z = AS.zeit;
   const st = { main: null, ansicht: { art: 'start' }, neu: null, bearbeiten: null, auswahl: null, suche: '', abhaken: {} };
-  const A = () => S.d.aufgaben;
+  const A = () => S.d.erinnerungen;
   const L = () => S.d.erinnerungsListen;
   const E = () => S.d.einstellungen.erinnerungen = S.d.einstellungen.erinnerungen || { gruppieren: true, sortierung: 'faellig', erledigteZeigen: false };
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
@@ -57,7 +57,7 @@
     const zeigeErl = E().erledigteZeigen, alle = A();
     if (v.art === 'liste') {
       if (istEinkauf(v.id)) return [];
-      return alle.filter(a => (a.liste || 'aufgaben') === v.id && (zeigeErl || offen(a)));
+      return alle.filter(a => (a.liste || 'erinnerungen') === v.id && (zeigeErl || offen(a)));
     }
     switch (v.id) {
       case 'heute': return alle.filter(a => offen(a) && a.faellig && a.faellig <= heute());
@@ -87,7 +87,7 @@
       const aus = {}; sortieren(l).forEach(a => { const n = a.faellig < heute() ? 'Überfällig' : datumText(a.faellig); (aus[n] = aus[n] || []).push(a); });
       return Object.entries(aus).map(([n, x]) => [n, x]);
     }
-    if (v.art === 'smart' && (v.id === 'alle' || v.id === 'markiert' || v.id === 'dringend')) return L().filter(x => !x.verknuepft).map(li => [li.name, sortieren(l.filter(a => (a.liste || 'aufgaben') === li.id)), false, li]).filter(([, x]) => x.length);
+    if (v.art === 'smart' && (v.id === 'alle' || v.id === 'markiert' || v.id === 'dringend')) return L().filter(x => !x.verknuepft).map(li => [li.name, sortieren(l.filter(a => (a.liste || 'erinnerungen') === li.id)), false, li]).filter(([, x]) => x.length);
     return [['', v.id === 'erledigt' ? l : sortieren(l)]];
   }
 
@@ -106,7 +106,7 @@
     </div>`;
   }
   function zeile(a, ctx) {
-    const li = liste(a.liste || 'aufgaben'), ab = st.abhaken[a.id], fertig = a.erledigt || ab;
+    const li = liste(a.liste || 'erinnerungen'), ab = st.abhaken[a.id], fertig = a.erledigt || ab;
     if (st.bearbeiten === a.id) return eingabe(a);
     const meta = [ctx.mitListe ? `<span class="er-ml" style="--c:${li.farbe}">${AS.esc(li.name)}</span>` : '', a.faellig ? `<span class="${a.faellig < heute() && !a.erledigt ? 'ueber' : ''}">${ctx.ohneDatum ? '' : datumText(a.faellig)}${a.zeit ? (ctx.ohneDatum ? '' : ', ') + a.zeit : ''}</span>` : '', a.dringend ? `<span class="er-dr">${AS.i('alarm')}</span>` : '', a.wdh && a.wdh.art ? `<span>${AS.i('arrows-clockwise')}${wdhText(a.wdh)}</span>` : ''].filter(Boolean).join('');
     return `<div class="er-z ${fertig ? 'fertig' : ''} ${st.auswahl && st.auswahl.has(a.id) ? 'gewaehlt' : ''}" data-id="${a.id}" style="--c:${li.farbe}">
@@ -202,32 +202,32 @@
       st.neu = null;
       if (!d.titel) return false;
       const a = sync({ id: S.id(), titel: d.titel, notiz: d.notiz, liste: d.liste, faellig: d.faellig, zeit: d.zeit, dringend: d.dringend, wichtig: d.wichtig, wdh: d.wdh, tags: d.tags, foto: d.foto || null, erledigt: false, erstellt: new Date().toISOString(), teile: [] });
-      S.aendern(x => x.aufgaben.push(a), 'aufgaben'); AS.ton('erledigt'); return true;
+      S.aendern(x => x.erinnerungen.push(a), 'erinnerungen'); AS.ton('erledigt'); return true;
     }
     const id = st.bearbeiten; st.bearbeiten = null;
     const t = AS.$('#er-in-t', st.main), n = AS.$('#er-in-n', st.main);
-    S.aendern(x => { const a = x.aufgaben.find(y => y.id === id); if (!a) return; if (t) a.titel = t.value.trim() || a.titel; if (n) a.notiz = n.value.trim(); sync(a); }, 'aufgaben');
+    S.aendern(x => { const a = x.erinnerungen.find(y => y.id === id); if (!a) return; if (t) a.titel = t.value.trim() || a.titel; if (n) a.notiz = n.value.trim(); sync(a); }, 'erinnerungen');
     return true;
   }
   // Änderung am Entwurf (neu) oder direkt am gespeicherten Eintrag (bearbeiten)
   function setzen(fn) {
     eingabenLesen();
     if (st.neu) fn(st.neu);
-    else if (st.bearbeiten) S.aendern(x => { const a = x.aufgaben.find(y => y.id === st.bearbeiten); if (a) { fn(a); sync(a); } }, 'aufgaben-still');
+    else if (st.bearbeiten) S.aendern(x => { const a = x.erinnerungen.find(y => y.id === st.bearbeiten); if (a) { fn(a); sync(a); } }, 'erinnerungen-still');
     neuZeichnen();
   }
   function abhaken(id) {
     const a = A().find(x => x.id === id); if (!a) return;
-    if (a.erledigt) { S.aendern(x => { const y = x.aufgaben.find(z => z.id === id); y.erledigt = false; y.erledigtAm = null; sync(y); }, 'aufgaben'); AS.ton('klick'); return; }
+    if (a.erledigt) { S.aendern(x => { const y = x.erinnerungen.find(z => z.id === id); y.erledigt = false; y.erledigtAm = null; sync(y); }, 'erinnerungen'); AS.ton('klick'); return; }
     st.abhaken[id] = true; AS.ton('erledigt'); neuZeichnen();
     setTimeout(() => {
       delete st.abhaken[id];
       S.aendern(x => {
-        const y = x.aufgaben.find(z => z.id === id); if (!y) return;
+        const y = x.erinnerungen.find(z => z.id === id); if (!y) return;
         // Wiederholung: auf den nächsten Termin rücken statt erledigt
         if (y.wdh && y.wdh.art) { y.faellig = naechster(y.faellig, y.wdh); sync(y); }
         else { y.erledigt = true; y.erledigtAm = new Date().toISOString(); }
-      }, 'aufgaben');
+      }, 'erinnerungen');
       const y = A().find(z => z.id === id); if (y && y.wdh && y.wdh.art && !y.erledigt) AS.hinweis(`Nächste: ${datumText(y.faellig)}${y.zeit ? ', ' + y.zeit : ''}`);
     }, 1100 * tempo());
   }
@@ -297,18 +297,18 @@
       <div class="feld"><label>Notiz</label><textarea id="dt-n" rows="3">${AS.esc(a.notiz || '')}</textarea></div>
       <div class="zeile"><div class="feld"><label>Datum</label><input type="date" id="dt-d" value="${a.faellig || ''}"></div><div class="feld"><label>Uhrzeit</label><input type="time" id="dt-z" value="${a.zeit || ''}"></div></div>
       <div class="zeile"><div class="feld"><label>Wiederholen</label><select id="dt-w">${WDH.filter(w => w[0] !== 'eigene' || (a.wdh && a.wdh.art === 'eigene')).map(([w, t]) => `<option value="${w}" ${(a.wdh && a.wdh.art || '') === w ? 'selected' : ''}>${w === 'eigene' ? wdhText(a.wdh) : t}</option>`).join('')}</select></div>
-        <div class="feld"><label>Liste</label><select id="dt-l">${L().filter(l => !l.verknuepft).map(l => `<option value="${l.id}" ${(a.liste || 'aufgaben') === l.id ? 'selected' : ''}>${AS.esc(l.name)}</option>`).join('')}</select></div></div>
+        <div class="feld"><label>Liste</label><select id="dt-l">${L().filter(l => !l.verknuepft).map(l => `<option value="${l.id}" ${(a.liste || 'erinnerungen') === l.id ? 'selected' : ''}>${AS.esc(l.name)}</option>`).join('')}</select></div></div>
       <div class="st-zeile"><span class="l">${AS.i('alarm')}Dringend</span><span class="mini">bleibt stehen und meldet sich alle 10 Minuten erneut</span><button class="schalter ${a.dringend ? 'an' : ''}" id="dt-dr" aria-label="Dringend"></button></div>
       <div class="st-zeile"><span class="l">${AS.i('flag')}Markiert</span><button class="schalter ${a.wichtig ? 'an' : ''}" id="dt-fl" aria-label="Markiert"></button></div>
       <div class="fuss"><button class="btn gefahr" data-weg>${AS.i('trash')}Löschen</button><span class="platz"></span><button class="btn voll" data-ok>Fertig</button></div>`, (el, zu) => {
       el.addEventListener('click', e => { const s = e.target.closest('.schalter'); if (s) s.classList.toggle('an'); });
-      AS.$('[data-weg]', el).onclick = () => { zu(); AS.mitUndo('Erinnerung gelöscht', () => S.aendern(x => { x.aufgaben = x.aufgaben.filter(y => y.id !== id); }, 'aufgaben')); };
+      AS.$('[data-weg]', el).onclick = () => { zu(); AS.mitUndo('Erinnerung gelöscht', () => S.aendern(x => { x.erinnerungen = x.erinnerungen.filter(y => y.id !== id); }, 'erinnerungen')); };
       AS.$('[data-ok]', el).onclick = () => {
         const w = AS.$('#dt-w', el).value;
-        S.aendern(x => { const y = x.aufgaben.find(z => z.id === id); if (!y) return;
+        S.aendern(x => { const y = x.erinnerungen.find(z => z.id === id); if (!y) return;
           y.titel = AS.$('#dt-t', el).value.trim() || y.titel; y.notiz = AS.$('#dt-n', el).value.trim(); y.faellig = AS.$('#dt-d', el).value || null; y.zeit = AS.$('#dt-z', el).value || null;
           if (y.zeit && !y.faellig) y.faellig = heute();
-          y.wdh = w ? (w === 'eigene' ? y.wdh : { art: w }) : null; y.liste = AS.$('#dt-l', el).value; y.dringend = AS.$('#dt-dr', el).classList.contains('an'); y.wichtig = AS.$('#dt-fl', el).classList.contains('an'); sync(y); }, 'aufgaben');
+          y.wdh = w ? (w === 'eigene' ? y.wdh : { art: w }) : null; y.liste = AS.$('#dt-l', el).value; y.dringend = AS.$('#dt-dr', el).classList.contains('an'); y.wichtig = AS.$('#dt-fl', el).classList.contains('an'); sync(y); }, 'erinnerungen');
         zu();
       };
     });
@@ -327,9 +327,9 @@
         if (ic) { icon = ic.dataset.ic; AS.$$('.li-i', el).forEach(x => x.classList.toggle('an', x === ic)); } });
       AS.$('#li-fe', el).oninput = e => { farbe = e.target.value; e.target.parentNode.style.setProperty('--c', farbe); AS.$$('.li-f', el).forEach(x => x.classList.remove('an')); };
       const weg = AS.$('[data-weg]', el);
-      if (weg) weg.onclick = () => { zu(); AS.mitUndo(`Liste „${li.name}“ gelöscht`, () => S.aendern(x => { x.erinnerungsListen = x.erinnerungsListen.filter(l => l.id !== id); x.aufgaben = x.aufgaben.filter(a => a.liste !== id); }, 'aufgaben')); st.ansicht = { art: 'start' }; };
+      if (weg) weg.onclick = () => { zu(); AS.mitUndo(`Liste „${li.name}“ gelöscht`, () => S.aendern(x => { x.erinnerungsListen = x.erinnerungsListen.filter(l => l.id !== id); x.erinnerungen = x.erinnerungen.filter(a => a.liste !== id); }, 'erinnerungen')); st.ansicht = { art: 'start' }; };
       AS.$('[data-ok]', el).onclick = () => { const n = AS.$('#li-n', el).value.trim(); if (!n) return; zu();
-        S.aendern(x => { if (id) { const l = x.erinnerungsListen.find(y => y.id === id); Object.assign(l, { name: n, farbe, icon }); } else { const nid = S.id(); x.erinnerungsListen.push({ id: nid, name: n, farbe, icon }); st.ansicht = { art: 'liste', id: nid }; } }, 'aufgaben'); };
+        S.aendern(x => { if (id) { const l = x.erinnerungsListen.find(y => y.id === id); Object.assign(l, { name: n, farbe, icon }); } else { const nid = S.id(); x.erinnerungsListen.push({ id: nid, name: n, farbe, icon }); st.ansicht = { art: 'liste', id: nid }; } }, 'erinnerungen'); };
     });
   }
   function ansichtMenue(k) {
@@ -349,7 +349,7 @@
       if (x.w === 'gruppieren') { S.aendern(() => { e.gruppieren = !e.gruppieren; }, 'still'); neuZeichnen(); }
       if (x.w === 'erledigte') { S.aendern(() => { e.erledigteZeigen = !e.erledigteZeigen; }, 'still'); neuZeichnen(); }
       if (x.w === 'sortieren') menue(k, [['faellig', 'Fälligkeitsdatum'], ['erstellt', 'Erstellungsdatum'], ['titel', 'Titel'], ['manuell', 'Manuell']].map(([w, t]) => ({ text: t, w, an: e.sortierung === w })), y => { S.aendern(() => { e.sortierung = y.w; }, 'still'); neuZeichnen(); });
-      if (x.w === 'erl-weg') AS.mitUndo('Erledigte gelöscht', () => S.aendern(d => { d.aufgaben = d.aufgaben.filter(a => !a.erledigt); }, 'aufgaben'));
+      if (x.w === 'erl-weg') AS.mitUndo('Erledigte gelöscht', () => S.aendern(d => { d.erinnerungen = d.erinnerungen.filter(a => !a.erledigt); }, 'erinnerungen'));
       if (x.w === 'essen') location.hash = '#/essen';
       if (x.w === 'drucken') { document.body.classList.add('er-druck'); setTimeout(() => { print(); document.body.classList.remove('er-druck'); }, 50); }
     });
@@ -383,9 +383,9 @@
     if (a === 'menue') { ansichtMenue(b); return; }
     if (a === 'liste-neu') { listeFenster(null); return; }
     if (a === 'auswahl-aus') { st.auswahl = null; neuZeichnen(); return; }
-    if (a === 'sel-fertig' && st.auswahl.size) { const ids = [...st.auswahl]; st.auswahl = null; S.aendern(d => d.aufgaben.forEach(x => { if (ids.includes(x.id)) { x.erledigt = true; x.erledigtAm = new Date().toISOString(); } }), 'aufgaben'); AS.ton('erledigt'); return; }
-    if (a === 'sel-weg' && st.auswahl.size) { const ids = [...st.auswahl]; st.auswahl = null; AS.mitUndo(`${ids.length} gelöscht`, () => S.aendern(d => { d.aufgaben = d.aufgaben.filter(x => !ids.includes(x.id)); }, 'aufgaben')); return; }
-    if (a === 'sel-liste' && st.auswahl.size) { menue(b, L().filter(l => !l.verknuepft).map(l => ({ text: l.name, w: l.id })), p => { const ids = [...st.auswahl]; st.auswahl = null; S.aendern(d => d.aufgaben.forEach(x => { if (ids.includes(x.id)) x.liste = p.w; }), 'aufgaben'); }); return; }
+    if (a === 'sel-fertig' && st.auswahl.size) { const ids = [...st.auswahl]; st.auswahl = null; S.aendern(d => d.erinnerungen.forEach(x => { if (ids.includes(x.id)) { x.erledigt = true; x.erledigtAm = new Date().toISOString(); } }), 'erinnerungen'); AS.ton('erledigt'); return; }
+    if (a === 'sel-weg' && st.auswahl.size) { const ids = [...st.auswahl]; st.auswahl = null; AS.mitUndo(`${ids.length} gelöscht`, () => S.aendern(d => { d.erinnerungen = d.erinnerungen.filter(x => !ids.includes(x.id)); }, 'erinnerungen')); return; }
+    if (a === 'sel-liste' && st.auswahl.size) { menue(b, L().filter(l => !l.verknuepft).map(l => ({ text: l.name, w: l.id })), p => { const ids = [...st.auswahl]; st.auswahl = null; S.aendern(d => d.erinnerungen.forEach(x => { if (ids.includes(x.id)) x.liste = p.w; }), 'erinnerungen'); }); return; }
   }
   function taste(e) {
     if (e.target.id === 'er-in-t' && e.key === 'Enter') { e.preventDefault(); const war = !!st.neu, ab = st.neu && st.neu._ab; const ok = speichernOffen(); if (war && ok) neuStart(ab); else neuZeichnen(); return; }
@@ -399,15 +399,15 @@
     if (e.target.id === 'er-foto' && e.target.files[0] && AS.bildSpeichernGross) AS.bildSpeichernGross(e.target.files[0], 1200).then(id => setzen(a => a.foto = id)).catch(() => AS.hinweis('Das Bild konnte nicht gelesen werden.'));
   }
 
-  AS.seiten.aufgaben = AS.seiten.erinnerungen = {
+  AS.seiten.erinnerungen = {
     render(m) {
       st.main = m; st.abhaken = {};
       if (st.ziel) { st.ansicht = st.ziel; st.ziel = null; } else if (AS.geraet() !== 'handy' && st.ansicht.art === 'start') st.ansicht = { art: 'smart', id: 'heute' };
       render('auf');
       m.onclick = klick; m.onkeydown = taste; m.oninput = eingabeAenderung; m.onchange = aenderung;
     },
-    neu: ['aufgaben', 'essen', 'alles']
+    neu: ['erinnerungen', 'alles']
   };
   // Von außen eine Liste öffnen, z. B. aus Heute oder einer Mitteilung
-  AS.erinnerungenOeffnen = (art, id) => { st.ziel = { art, id }; location.hash = '#/aufgaben'; };
+  AS.erinnerungenOeffnen = (art, id) => { st.ziel = { art, id }; location.hash = '#/erinnerungen'; };
 })();

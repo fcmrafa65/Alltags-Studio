@@ -43,10 +43,10 @@ window.AS = window.AS || {};
     termine: [],    // { id, titel, datum:'JJJJ-MM-TT', bis:'JJJJ-MM-TT' (mehrtägig), start:'HH:MM', ende:'HH:MM', kat }
     tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
     aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
-    // Listen der Seite Erinnerungen (seit v0.35). „Einkäufe“ zeigt die Einkaufsliste aus Essen.
+    // Seite Erinnerungen (seit v0.35, ab v0.36 getrennt von den Aufgaben). „Einkäufe“ zeigt die Einkaufsliste aus Essen.
+    erinnerungen: [],  // { id, titel, notiz, liste, faellig, zeit, erinnerung:{datum,zeit}, dringend, wichtig, wdh, tags, foto, erledigt, erledigtAm, erstellt }
     erinnerungsListen: [
       { id: 'erinnerungen', name: 'Erinnerungen', farbe: '#3B8CFF', icon: 'list-bullets', fest: true },
-      { id: 'aufgaben', name: 'Aufgaben', farbe: '#FFA94D', icon: 'check-square', fest: true },
       { id: 'einkaeufe', name: 'Einkäufe', farbe: '#43C463', icon: 'shopping-cart', fest: true, verknuepft: 'essen' }
     ],
     geburtstage: [],// { id, name, tag:'MM-TT', jahr:null|JJJJ, gruppe }
@@ -179,6 +179,16 @@ window.AS = window.AS || {};
       if (!a.erstellt) a.erstellt = new Date().toISOString();
     });
     daten.erinnerungenV35 = true;
+  }
+  // v0.36: Erinnerungen und Aufgaben wieder getrennt. Was in v0.35 in einer anderen Liste als „Aufgaben“ angelegt wurde,
+  // zieht in die eigenen Erinnerungen um; die Liste „Aufgaben“ verschwindet aus den Erinnerungen.
+  if (!daten.erinnerungenV36) {
+    daten.erinnerungen = daten.erinnerungen || [];
+    const weg = (daten.aufgaben || []).filter(a => a.liste && a.liste !== 'aufgaben');
+    weg.forEach(a => daten.erinnerungen.push(a));
+    daten.aufgaben = (daten.aufgaben || []).filter(a => !(a.liste && a.liste !== 'aufgaben'));
+    daten.erinnerungsListen = (daten.erinnerungsListen || []).filter(l => l.id !== 'aufgaben');
+    daten.erinnerungenV36 = true;
   }
   // v0.32: Heute neu geordnet. Tagesablauf zuerst, dann Termine, Aufgaben, Notiz, danach der Rest; Adventskalender ans Ende.
   // Getränke und Woche in 3D kommen von der Seite (lassen sich unter „Bearbeiten“ wieder hinzufügen).

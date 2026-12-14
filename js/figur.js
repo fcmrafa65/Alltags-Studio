@@ -121,6 +121,8 @@
     if (m.aufgaben) { const offen = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === 'heute').length; if (offen) plan(new Date(heute + 'T' + m.aufgabenZeit), 'Aufgaben für heute', `${offen} Aufgabe${offen > 1 ? 'n' : ''} warten auf dich.`, { seite: 'aufgaben', sel: '[data-spalte="heute"]' }); }
     // Eigene Erinnerungen an Aufgaben: genau zur gewählten Zeit, auch in der Ruhezeit
     S.d.aufgaben.filter(a => !a.erledigt && a.erinnerung).forEach(a => { const w = AS.erinnerungZeit(a); if (w) plan(w, a.titel, 'Deine Erinnerung zur Aufgabe.', { seite: 'aufgaben', sel: `[data-aid="${a.id}"]`, wichtig: true }, true); });
+    // Erinnerungen (eigene Seite): zur gewählten Zeit, die Notiz als Text
+    (S.d.erinnerungen || []).filter(a => !a.erledigt && a.erinnerung).forEach(a => { const w = AS.erinnerungZeit(a); if (w) plan(w, a.titel, a.notiz || (a.dringend ? 'Dringend' : 'Erinnerung'), { seite: 'erinnerungen', wichtig: true }, true); });
     if (m.geburtstage) S.d.geburtstage.forEach(g => { const n = AS.naechsterGeburtstag(g); if (n.tage === 0 && g.beziehung !== 'Ich') plan(new Date(heute + 'T' + m.aufgabenZeit), `${g.name} hat Geburtstag`, n.alter ? `${g.name} wird heute ${n.alter}.` : 'Vergiss den Glückwunsch nicht.', { seite: 'geburtstage', sel: '.gb-hero', wichtig: true }); });
   };
   let planTimer; AS.mitteilungenBald = () => { clearTimeout(planTimer); planTimer = setTimeout(() => AS.mitteilungenPlanen(), 800); };

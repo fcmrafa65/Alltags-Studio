@@ -3,6 +3,7 @@
 // POST {test:true} mit Anmeldung schickt eine Test-Mitteilung an die eigenen Geräte.
 // Seit v0.26: auch wiederkehrende Termine (Feld wdh) werden erinnert.
 // Seit v0.31: Kündigungsfristen, Klassenarbeiten, Reisen und offene Gewohnheiten am Abend.
+// Seit v0.36: Erinnerungen (Pfad erinnerungen/…) getrennt von Aufgaben.
 // Seit v0.35: Erinnerungen mit Notiz als Text; dringende melden sich nach 10, 20 und 30 Minuten erneut und bleiben stehen.
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -74,7 +75,7 @@ async function pruefen() {
   let gesendet = 0;
   for (const uid of ids) {
     const { data: zeilen } = await db.from('sync').select('pfad, wert').eq('user_id', uid).eq('geloescht', false)
-      .or('pfad.like.termine/%,pfad.like.aufgaben/%,pfad.like.geburtstage/%,pfad.eq.einstellungen.mitteilungen,pfad.like.vertraege.liste/%,pfad.like.ausbildung.pruefungen/%,pfad.like.urlaub.reisen/%,pfad.like.gewohnheiten.liste/%,pfad.eq.gewohnheiten.log');
+      .or('pfad.like.termine/%,pfad.like.aufgaben/%,pfad.like.erinnerungen/%,pfad.like.geburtstage/%,pfad.eq.einstellungen.mitteilungen,pfad.like.vertraege.liste/%,pfad.like.ausbildung.pruefungen/%,pfad.like.urlaub.reisen/%,pfad.like.gewohnheiten.liste/%,pfad.eq.gewohnheiten.log');
     const m = (zeilen || []).find(z => z.pfad === 'einstellungen.mitteilungen')?.wert || {};
     const vorlauf = +(m.vorlauf ?? 15), morgens = m.aufgabenZeit || '08:00';
     const faellig: { k: string; titel: string; text: string; ziel: string; dringend?: boolean }[] = [];
@@ -88,13 +89,14 @@ async function pruefen() {
           if (fenster.includes(wann) && !inRuhe(wann.slice(11), m.ruhe)) faellig.push({ k: 't:' + w.id + ':' + wann, titel: w.titel, text: `Um ${w.start} Uhr${vorlauf ? `, in ${vorlauf} Minuten` : ''}`, ziel: 'kalender' });
         }
       }
-      if (z.pfad.startsWith('aufgaben/') && !w.erledigt && w.erinnerung) {
+      if ((z.pfad.startsWith('aufgaben/') || z.pfad.startsWith('erinnerungen/')) && !w.erledigt && w.erinnerung) {
+        const ziel = z.pfad.startsWith('erinnerungen/') ? 'erinnerungen' : 'aufgaben';
         let wann = '';
         if (typeof w.erinnerung === 'object' && w.erinnerung.datum && w.erinnerung.zeit) wann = w.erinnerung.datum + 'T' + w.erinnerung.zeit;
         else if (w.faellig) { const alt: any = { morgens: '08:00', mittags: '12:00', abends: '18:00' }; if (alt[w.erinnerung]) wann = w.faellig + 'T' + alt[w.erinnerung]; if (w.erinnerung === '1 Tag vorher') wann = plusTage(w.faellig, -1) + 'T' + morgens; }
-        if (wann && fenster.includes(wann)) faellig.push({ k: 'a:' + w.id + ':' + wann, titel: w.titel, text: w.notiz || (w.dringend ? 'Dringend' : 'Erinnerung'), ziel: 'aufgaben', dringend: !!w.dringend });
+        if (wann && fenster.includes(wann)) faellig.push({ k: 'a:' + w.id + ':' + wann, titel: w.titel, text: w.notiz || (w.dringend ? 'Dringend' : 'Erinnerung'), ziel, dringend: !!w.dringend });
         // Dringend: nach 10, 20 und 30 Minuten noch einmal, solange nicht erledigt
-        if (wann && w.dringend) for (const n of [10, 20, 30]) { const spaeter = wann.slice(0, 11) + minus(wann.slice(11), -n); if (spaeter.slice(11) > wann.slice(11) && fenster.includes(spaeter)) faellig.push({ k: 'a:' + w.id + ':' + wann + ':' + n, titel: w.titel, text: `Noch offen, seit ${n} Minuten fällig.`, ziel: 'aufgaben', dringend: true }); }
+        if (wann && w.dringend) for (const n of [10, 20, 30]) { const spaeter = wann.slice(0, 11) + minus(wann.slice(11), -n); if (spaeter.slice(11) > wann.slice(11) && fenster.includes(spaeter)) faellig.push({ k: 'a:' + w.id + ':' + wann + ':' + n, titel: w.titel, text: `Noch offen, seit ${n} Minuten fällig.`, ziel, dringend: true }); }
       }
       if (z.pfad.startsWith('geburtstage/') && m.geburtstage !== false && w.tag === heute.slice(5) && w.beziehung !== 'Ich') {
         const wann = heute + 'T' + morgens;
