@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.37 (Aufgaben, Kategorien, Auswähler)
+
+- Aufgaben: ein Eingabefeld oben, die Spalte wählst du per Chip (Heute, Woche, Später). Leere Spalten sind am Handy nur noch eine schmale Zeile. Die Kategorien stecken am Handy hinter dem Filter-Knopf oben rechts. „Erledigt“ ist am Handy eingeklappt, abgehakte Aufgaben gleiten gläsern nach unten.
+- Beim Tippen schlägt Nox eine Kategorie vor (Kürzel `#`, typische Wörter und was du früher so eingeordnet hast). Ein Tipp auf den Vorschlag ändert ihn.
+- Kategorien zeigen einen Fortschritts-Ring: erledigt diese Woche im Verhältnis zu allem.
+- Jede Kategorie kann einen kleinen Sticker haben, höchstens einer pro Spalte. Amt, Berufsschule und Sport haben schon einen.
+- Neuer Auswähler für Symbole und Farben, überall gleich (Kategorien, Gewohnheiten, Journal, Erinnerungslisten, Kalenderfarben): rund 360 Symbole in 14 Themen mit deutscher Suche, Stil Duoton, Gefüllt oder Linie, Farbgruppen (Kräftig, Sanft, Tief, Neon, Erde, Saison), eigene Farben mit Farbrad, Helligkeit und Hex-Code, zweifarbige Kategorien. Das Symbolpaket lädt erst beim Öffnen.
+- Lange Fenster scrollen jetzt in sich, statt über den Bildschirm hinauszuragen.
+
 ## Neu in v0.36 (Aufgaben und Erinnerungen getrennt)
 
 - „Aufgaben“ ist wieder die bekannte Seite mit Heute, Diese Woche, Später und Kategorien, auch in der Tab-Leiste.

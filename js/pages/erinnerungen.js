@@ -317,18 +317,15 @@
     const li = id ? liste(id) : { name: '', farbe: '#3B8CFF', icon: 'list-bullets' };
     const FARBEN = ['#3B8CFF', '#FF6B6B', '#FFA94D', '#FFD166', '#43C463', '#2EC4B6', '#9B8CFF', '#FF6FB0', '#8A93A3'], ICONS = ['list-bullets', 'check-square', 'shopping-cart', 'briefcase', 'student', 'house', 'heart', 'star', 'soccer-ball', 'gift', 'airplane', 'book-open'];
     let farbe = li.farbe, icon = li.icon || 'list-bullets';
+    const st2 = { farbe, icon };
     AS.fenster(`<h2 class="disp">${id ? 'Liste bearbeiten' : 'Neue Liste'}</h2>
       <div class="feld"><label>Name</label><input id="li-n" value="${AS.esc(li.name)}" placeholder="z. B. Fußball"></div>
-      <div class="feld"><label>Farbe</label><div class="li-farben">${FARBEN.map(f => `<button class="li-f ${f === farbe ? 'an' : ''}" data-f="${f}" style="--c:${f}"></button>`).join('')}<label class="kf-wahl" style="--c:${farbe}"><input type="color" id="li-fe" value="${farbe}"></label></div></div>
-      <div class="feld"><label>Symbol</label><div class="li-icons">${ICONS.map(i => `<button class="li-i ${i === icon ? 'an' : ''}" data-ic="${i}">${AS.i(i)}</button>`).join('')}</div></div>
+      <div class="wa-box" id="li-wahl">${AS.wahl.html(st2, { symbol: true, farbe: true })}</div>
       <div class="fuss">${id && !li.fest ? `<button class="btn gefahr" data-weg>${AS.i('trash')}Liste löschen</button>` : ''}<span class="platz"></span><button class="btn voll" data-ok>${id ? 'Speichern' : 'Anlegen'}</button></div>`, (el, zu) => {
-      el.addEventListener('click', e => { const f = e.target.closest('[data-f]'), ic = e.target.closest('[data-ic]');
-        if (f) { farbe = f.dataset.f; AS.$$('.li-f', el).forEach(x => x.classList.toggle('an', x === f)); }
-        if (ic) { icon = ic.dataset.ic; AS.$$('.li-i', el).forEach(x => x.classList.toggle('an', x === ic)); } });
-      AS.$('#li-fe', el).oninput = e => { farbe = e.target.value; e.target.parentNode.style.setProperty('--c', farbe); AS.$$('.li-f', el).forEach(x => x.classList.remove('an')); };
+      AS.wahl.binden(AS.$('#li-wahl', el), st2, { symbol: true, farbe: true }, x => { farbe = x.farbe; icon = x.icon; });
       const weg = AS.$('[data-weg]', el);
       if (weg) weg.onclick = () => { zu(); AS.mitUndo(`Liste „${li.name}“ gelöscht`, () => S.aendern(x => { x.erinnerungsListen = x.erinnerungsListen.filter(l => l.id !== id); x.erinnerungen = x.erinnerungen.filter(a => a.liste !== id); }, 'erinnerungen')); st.ansicht = { art: 'start' }; };
-      AS.$('[data-ok]', el).onclick = () => { const n = AS.$('#li-n', el).value.trim(); if (!n) return; zu();
+      AS.$('[data-ok]', el).onclick = () => { const n = AS.$('#li-n', el).value.trim(); if (!n) return; zu(); AS.symbolMerken(icon);
         S.aendern(x => { if (id) { const l = x.erinnerungsListen.find(y => y.id === id); Object.assign(l, { name: n, farbe, icon }); } else { const nid = S.id(); x.erinnerungsListen.push({ id: nid, name: n, farbe, icon }); st.ansicht = { art: 'liste', id: nid }; } }, 'erinnerungen'); };
     });
   }

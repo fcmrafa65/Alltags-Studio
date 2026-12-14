@@ -1,12 +1,15 @@
 /* Seite: Aufgaben
    Board mit Heute, Diese Woche, Später · Erledigt darunter als Liste · Detailfenster ·
-   Teilaufgaben, Erinnerung, verknüpfter Termin · wöchentliche Leerung ins Archiv */
+   Teilaufgaben, Erinnerung, verknüpfter Termin · wöchentliche Leerung ins Archiv
+   v0.37: ein Eingabefeld oben mit Spalten-Chips und Kategorie-Vorschlag, leere Spalten schmal,
+   Kategorien mit Fortschritts-Ring und Sticker, am Handy Filter hinter einem Knopf, Erledigt gleitet nach unten */
 (function () {
   const S = AS.store, Z = AS.zeit;
   const SPALTEN = [['heute', 'Heute', 'sun'], ['woche', 'Diese Woche', 'calendar-blank'], ['spaeter', 'Später', 'clock']];
   const WEICH = 'cubic-bezier(.22,1,.36,1)', FEDER = 'cubic-bezier(.34,1.32,.64,1)';
   const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
-  let main = null, ersterBesuch = true, filter = 'alle';
+  let main = null, ersterBesuch = true, filter = 'alle', filterOffen = false, erlOffen = false, neuSpalte = 'heute', vorschlag = { kat: null, fest: false }, katMenue = false;
+  const handy = () => innerWidth <= 760;
   const katVon = a => a.kat && S.d.kategorien.find(k => k.id === a.kat);
   const passt = a => filter === 'alle' || (filter === 'ohne' ? !katVon(a) : a.kat === filter);
 
@@ -33,7 +36,7 @@
   }
 
   /* ---------- Karten ---------- */
-  function karte(a, i) {
+  function karte(a, i, sticker) {
     const heute = Z.heute();
     const ueber = a.faellig && a.faellig < heute ? -Z.tageBis(a.faellig) : 0;
     const t = a.termin ? S.d.termine.find(x => x.id === a.termin) : null;
@@ -42,7 +45,7 @@
     const kat = katVon(a);
     return `<article class="ak glas ${ueber ? 'ueberf' : ''} ${kat ? 'mit-kat' : ''} ${a.wichtig ? 'wichtig leuchtrand' : ''}" data-aid="${a.id}" style="--v:${i}${kat ? ';--k:' + kat.farbe : ''}">
       <button class="cb" data-a="haken" aria-label="Erledigt">${AS.i('check')}</button>
-      <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>
+      <div class="ak-in"><div class="ak-t">${AS.esc(a.titel)}</div>${sticker ? AS.sticker(sticker, 'ak-stk') : ''}
         ${ueber ? `<div class="ak-ueber">seit ${ueber} Tag${ueber > 1 ? 'en' : ''} überfällig</div>` : ''}
         <div class="ak-meta">${kat ? AS.katChip(kat) : ''}${faellig ? `<span>${AS.i('calendar-blank')}${faellig}</span>` : ''}${a.erinnerung ? `<span class="ak-erinn">${AS.i('bell')}${AS.esc(AS.erinnerungText ? AS.erinnerungText(a) : a.erinnerung)}</span>` : ''}${t ? `<span class="ak-ter" style="--k:${S.kat(t.kat).farbe}">${AS.i(t.icon || S.kat(t.kat).icon)}${AS.esc(t.titel)}</span>` : ''}${a.notiz ? `<span>${AS.i('note')}</span>` : ''}${a.bezug && AS.bezugChip ? AS.bezugChip(a.bezug) : ''}</div>
         ${teile.length ? `<div class="ak-teile"><div class="ak-bar ${fertig === teile.length ? 'voll' : ''}"><b style="width:${fertig / teile.length * 100}%"></b></div><span>${fertig}/${teile.length}</span></div>` : ''}
@@ -50,25 +53,56 @@
   }
   function spalte([id, name, icon]) {
     const liste = S.d.aufgaben.filter(a => !a.erledigt && a.spalte === id && passt(a));
-    return `<section class="sp glas" data-spalte="${id}"><h3>${AS.i(icon)}${name}<span class="zahl">${liste.length}</span></h3>
-      <div class="sp-liste">${liste.map(karte).join('') || `<div class="sp-leer">${id === 'heute' ? 'Nichts für heute. Stark.' : 'Leer'}</div>`}</div>
-      <label class="eingabe sp-neu">${AS.i('plus')}<input data-neu="${id}" placeholder="Neue Aufgabe, z. B. Berichtsheft #schule" maxlength="120"></label></section>`;
+    // höchstens ein Sticker pro Spalte: die erste Karte, deren Kategorie einen hat
+    const mitSt = liste.find(a => { const k = katVon(a); return k && k.sticker; }), stId = mitSt && mitSt.id, stName = mitSt && katVon(mitSt).sticker;
+    const leer = !liste.length;
+    return `<section class="sp glas ${leer ? 'sp-leer-z' : ''}" data-spalte="${id}"><h3>${AS.i(icon)}${name}<span class="zahl ${leer && handy() ? 'zahl-leer' : ''}">${leer && handy() ? 'leer' : liste.length}</span></h3>
+      <div class="sp-liste">${liste.map((a, i) => karte(a, i, a.id === stId ? stName : null)).join('') || `<div class="sp-leer">${id === 'heute' ? 'Nichts für heute. Stark.' : handy() ? '' : 'Hierher ziehen'}</div>`}</div></section>`;
   }
   function erledigtListe() {
     const liste = S.d.aufgaben.filter(a => a.erledigt).sort((a, b) => (b.erledigtAm || '').localeCompare(a.erledigtAm || ''));
-    return `<section class="erl glas" id="erl"><h3>${AS.i('check-square')}Erledigt<span class="zahl" id="erl-zahl">${liste.length}</span><span class="mini">wird jeden Montag ins Archiv geschoben</span></h3>
-      <div class="erl-liste">${liste.map(a => `<div class="erl-z" data-aid="${a.id}"><button class="cb an" data-a="zurueck" aria-label="Wieder offen">${AS.i('check')}</button><span>${AS.esc(a.titel)}</span><span class="mini">${a.erledigtAm === Z.heute() ? 'heute' : Z.kurz(a.erledigtAm)}</span></div>`).join('') || '<p class="mini" style="margin:4px 0">Diese Woche noch nichts abgehakt.</p>'}</div></section>`;
+    const zu = handy() && !erlOffen;
+    return `<section class="erl glas ${zu ? 'zu' : ''}" id="erl"><h3><button class="erl-auf" data-a="erl-auf" aria-expanded="${!zu}">${AS.i('check-square')}Erledigt<span class="zahl" id="erl-zahl">${liste.length}</span>${handy() ? AS.i(zu ? 'caret-down' : 'caret-up') : ''}</button><span class="mini">wird jeden Montag ins Archiv geschoben</span></h3>
+      <div class="erl-liste" ${zu ? 'hidden' : ''}>${liste.map(a => `<div class="erl-z" data-aid="${a.id}"><button class="cb an" data-a="zurueck" aria-label="Wieder offen">${AS.i('check')}</button><span>${AS.esc(a.titel)}</span><span class="mini">${a.erledigtAm === Z.heute() ? 'heute' : Z.kurz(a.erledigtAm)}</span></div>`).join('') || '<p class="mini" style="margin:4px 0">Diese Woche noch nichts abgehakt.</p>'}</div></section>`;
+  }
+  /* Fortschritt pro Kategorie in dieser Woche: erledigt / (erledigt + offen) */
+  function fortschritt(id) {
+    const mo = montag(Z.heute()), l = S.d.aufgaben.filter(a => a.kat === id), fertig = l.filter(a => a.erledigt && (a.erledigtAm || '') >= mo).length, offen = l.filter(a => !a.erledigt).length;
+    return fertig + offen ? { f: fertig, n: fertig + offen } : null;
+  }
+  function ring(p) {
+    if (!p) return '';
+    const U = 2 * Math.PI * 11, anteil = p.f / p.n;
+    return `<svg class="kring" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><circle cx="13" cy="13" r="11" class="kr-v" stroke-dasharray="${(U * anteil).toFixed(1)} ${U.toFixed(1)}"/></svg>`;
   }
   function filterLeiste() {
     const offen = S.d.aufgaben.filter(a => !a.erledigt), n = id => offen.filter(a => id === 'ohne' ? !katVon(a) : a.kat === id).length;
-    const kats = S.d.kategorien.filter(k => n(k.id) || k.id === filter || !['geb', 'fcm'].includes(k.id));
-    return `<div class="af-leiste" role="toolbar" aria-label="Nach Kategorie filtern"><button class="fchip ${filter === 'alle' ? 'an' : ''}" data-filter="alle">${AS.i('squares-four')}Alle<span>${offen.length}</span></button>${kats.map(k => `<button class="fchip ${filter === k.id ? 'an' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon || 'tag')}${AS.esc(k.name)}${n(k.id) ? `<span>${n(k.id)}</span>` : ''}</button>`).join('')}${n('ohne') && filter !== 'ohne' ? '' : ''}<button class="fchip neu" data-a="neue-kat" title="Kategorie anlegen">${AS.i('plus')}Kategorie</button></div>`;
+    const kats = S.d.kategorien.filter(k => n(k.id) || fortschritt(k.id) || k.id === filter || !['geb', 'fcm'].includes(k.id));
+    return `<div class="af-leiste ${filterOffen ? 'offen' : ''}" role="toolbar" aria-label="Nach Kategorie filtern"><button class="fchip ${filter === 'alle' ? 'an' : ''}" dataf-knopf="alle">${AS.i('squares-four')}Alle<span>${offen.length}</span></button>${kats.map(k => { const p = fortschritt(k.id); return `<button class="fchip ${filter === k.id ? 'an' : ''} ${k.farbe2 ? 'zwei' : ''}" dataf-knopf="${k.id}" style="${AS.katStil(k)}" ${p ? `title="${p.f} von ${p.n} diese Woche erledigt"` : ''}><span class="fc-ic">${ring(p)}${AS.katSym(k)}</span>${AS.esc(k.name)}${n(k.id) ? `<span>${n(k.id)}</span>` : ''}</button>`; }).join('')}<button class="fchip neu" data-a="neue-kat" title="Kategorie anlegen">${AS.i('plus')}Kategorie</button></div>`;
   }
+  /* Ein Eingabefeld oben: Spalte per Chip, Kategorie schlägt Nox beim Tippen vor */
+  function eingabe() {
+    const k = vorschlag.kat && S.d.kategorien.find(x => x.id === vorschlag.kat);
+    return `<div class="a-neu glas" id="a-neu"><label class="a-neu-z">${AS.i('plus')}<input id="a-neu-in" placeholder="Neue Aufgabe, z. B. Berichtsheft schreiben" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
+      <div class="a-neu-u"><div class="a-sp" role="radiogroup" aria-label="Spalte">${SPALTEN.map(([id, n]) => `<button class="${neuSpalte === id ? 'an' : ''}" data-neu-sp="${id}" role="radio" aria-checked="${neuSpalte === id}">${id === 'woche' ? 'Woche' : n}</button>`).join('')}</div>
+        <span class="platz"></span>
+        <button class="a-vk ${k ? 'hat' : ''} ${vorschlag.fest ? 'fest' : ''}" data-a="kat-menue" ${k ? `style="${AS.katStil(k)}"` : ''}>${k ? `${AS.katSym(k)}${AS.esc(k.name)}${vorschlag.fest ? '' : '<i class="a-vk-f">?</i>'}` : `${AS.i('tag')}<span>Kategorie</span>`}</button>
+        <button class="rund" data-a="neu-detail" aria-label="Mit Details anlegen" title="Mit Details anlegen">${AS.i('sliders')}</button></div>
+      ${katMenue ? `<div class="a-km">${S.d.kategorien.map(x => `<button class="chip ${x.id === vorschlag.kat ? 'an' : ''}" data-vk="${x.id}" style="${AS.katStil(x)}">${AS.katSym(x)}${AS.esc(x.name)}</button>`).join('')}<button class="chip" data-vk="">Keine</button></div>` : ''}</div>`;
+  }
+  function vorschlagNeu() {
+    const el = AS.$('#a-neu', main); if (!el) return;
+    const inp = AS.$('#a-neu-in', el), wert = inp.value, pos = inp.selectionStart;
+    const tmp = document.createElement('div'); tmp.innerHTML = eingabe(); const neu = tmp.firstElementChild;
+    el.replaceWith(neu); const i2 = AS.$('#a-neu-in', neu); i2.value = wert; if (wasFokus) { i2.focus(); try { i2.setSelectionRange(pos, pos); } catch (x) { } }
+  }
+  let wasFokus = false;
   function render(art) {
     const offen = S.d.aufgaben.filter(a => !a.erledigt).length;
+    const fk = filter !== 'alle' && S.d.kategorien.find(k => k.id === filter);
     main.innerHTML = `<header class="kopf"><h1 class="disp" id="kopf-titel">Aufgaben</h1><div class="datum">${offen} offen</div>
-      <div class="rechts"><button class="btn" data-a="neu-detail">${AS.i('plus')}Aufgabe</button></div></header>
-      ${filterLeiste()}
+      <div class="rechts"><button class="btn af-knopf ${filterOffen || fk ? 'an' : ''}" data-a="filter" aria-expanded="${filterOffen}" aria-label="Kategorien filtern" ${fk ? `style="${AS.katStil(fk)}"` : ''}>${fk ? AS.katSym(fk) + '<span>' + AS.esc(fk.name) + '</span>' : AS.i('sliders')}</button></div></header>
+      ${eingabe()}${filterLeiste()}
       <div class="board ${art || ''}">${SPALTEN.map(spalte).join('')}</div>${erledigtListe()}`;
     if (art === 'auf' && ersterBesuch) {
       AS.$$('.ak.ueberf', main).forEach(k => k.classList.add('blitz'));
@@ -102,31 +136,32 @@
     };
     if (tempo() < 1) { speichern(); return; }
     setTimeout(() => {
-      const geist = karteEl.cloneNode(true); geist.classList.add('ohne-glas');
+      // Glas-Gleiten: die Karte löst sich, gleitet gläsern nach unten zu „Erledigt“ und blendet dort aus
+      const geist = karteEl.cloneNode(true); geist.classList.add('gleitet');
       geist.style.cssText = `position:fixed;left:${von.left}px;top:${von.top}px;width:${von.width}px;margin:0;z-index:90;pointer-events:none`;
       document.body.appendChild(geist);
-      karteEl.animate([{ opacity: 1, maxHeight: von.height + 'px' }, { opacity: 0, maxHeight: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 320, easing: WEICH, fill: 'forwards' });
-      const dx = zr.left - von.left - von.width / 2 + 10, dy = zr.top - von.top - 6;
-      geist.style.transformOrigin = '50% 100%';
+      karteEl.animate([{ opacity: 1, maxHeight: von.height + 'px' }, { opacity: 0, maxHeight: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 360, easing: WEICH, fill: 'forwards' });
+      const ziel = Math.min(zr.top, innerHeight - 40) - von.top - 8;
       geist.animate([
-        { transform: 'perspective(900px) none', opacity: 1 },
-        { transform: 'perspective(900px) translate3d(0,-14px,40px) rotateX(-14deg) scale(1.03)', opacity: 1, offset: .2 },
-        { transform: `perspective(900px) translate3d(${dx * .4}px,${dy * .25 - 30}px,-120px) rotateX(62deg) scale(.7)`, opacity: .95, offset: .55 },
-        { transform: `perspective(900px) translate3d(${dx}px,${dy}px,-260px) rotateX(82deg) scale(.14)`, opacity: 0 }
-      ], { duration: 820, easing: 'cubic-bezier(.45,0,.25,1)' }).onfinish = () => { geist.remove(); speichern(); };
-    }, 380);
+        { transform: 'none', opacity: 1, filter: 'none' },
+        { transform: 'translateY(-6px) scale(1.02)', opacity: 1, offset: .15 },
+        { transform: `translateY(${ziel * .7}px) scale(.97)`, opacity: .85, filter: 'saturate(.7)', offset: .7 },
+        { transform: `translateY(${ziel}px) scale(.94)`, opacity: 0, filter: 'saturate(.4) blur(2px)' }
+      ], { duration: 720, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { geist.remove(); speichern(); };
+    }, 300);
   }
 
   /* ---------- Neue Aufgabe rutscht von oben rein ---------- */
   function neueAufgabe(spalteId, titel) {
     const h = AS.katAusHashtag(titel); titel = h.text || titel;
-    const kat = h.kat || (filter !== 'alle' && filter !== 'ohne' ? filter : AS.aufgabeKat(titel));
-    const neu = { id: S.id(), titel, spalte: spalteId, faellig: spalteId === 'heute' ? Z.heute() : null, erledigt: false, teile: [], kat };
+    const kat = h.kat || (vorschlag.fest ? vorschlag.kat : vorschlag.kat || (filter !== 'alle' && filter !== 'ohne' ? filter : AS.aufgabeKat(titel)));
+    const neu = { id: S.id(), titel, spalte: spalteId, faellig: spalteId === 'heute' ? Z.heute() : null, erledigt: false, teile: [], kat: kat || null };
     S.aendern(d => d.aufgaben.unshift(neu), 'aufgaben-still');
+    vorschlag = { kat: null, fest: false }; katMenue = false;
     render('still');
     const el = AS.$(`.ak[data-aid="${neu.id}"]`, main); if (el) el.classList.add('neu');
     AS.ton('klick');
-    const inp = AS.$(`[data-neu="${spalteId}"]`, main); if (inp) inp.focus();
+    const inp = AS.$('#a-neu-in', main); if (inp) inp.focus();
   }
 
   /* ---------- Ziehen zwischen Spalten und Sortieren ---------- */
@@ -222,9 +257,9 @@
     };
   }
   /* ---------- Detailfenster: öffnet sich aus der Karte ---------- */
-  function detail(id, quelle) {
+  function detail(id, quelle, vorTitel) {
     const neu = !id;
-    const a = neu ? { titel: '', spalte: 'heute', faellig: Z.heute(), notiz: '', erinnerung: '', termin: null, teile: [] } : JSON.parse(JSON.stringify(S.d.aufgaben.find(x => x.id === id)));
+    const a = neu ? { titel: vorTitel || '', kat: vorschlag.kat || null, spalte: neuSpalte, faellig: neuSpalte === 'heute' ? Z.heute() : null, notiz: '', erinnerung: '', termin: null, teile: [] } : JSON.parse(JSON.stringify(S.d.aufgaben.find(x => x.id === id)));
     a.teile = a.teile || [];
     const kommende = S.d.termine.filter(t => t.datum >= Z.plusTage(Z.heute(), -1)).sort((x, y) => (x.datum + (x.start || '')).localeCompare(y.datum + (y.start || ''))).slice(0, 40);
     const teileHtml = () => a.teile.map((t, i) => `<div class="teil ${t.fertig ? 'fertig' : ''}"><button class="cb ${t.fertig ? 'an' : ''}" data-teil="${i}">${AS.i('check')}</button><span>${AS.esc(t.titel)}</span><button class="rund" data-teil-weg="${i}" aria-label="Entfernen">${AS.i('x')}</button></div>`).join('');
@@ -233,7 +268,7 @@
     const er = w ? { datum: Z.iso(w), zeit: String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0') } : { datum: a.faellig || Z.heute(), zeit: new Date().getHours() < 17 ? '18:00' : '08:00' };
     const SCHNELL = [['Heute 18 Uhr', () => [Z.heute(), '18:00']], ['Morgen 8 Uhr', () => [Z.plusTage(Z.heute(), 1), '08:00']], ['In 1 Stunde', () => { const d = new Date(Date.now() + 36e5); return [Z.iso(d), String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')]; }], ['Am Fälligkeitstag 8 Uhr', () => [AS.$('#d-faellig').value || Z.heute(), '08:00']], ['1 Tag vorher', () => [Z.plusTage(AS.$('#d-faellig').value || Z.plusTage(Z.heute(), 1), -1), '18:00']]];
     if (!a.kat && !neu) a.kat = null;
-    const katHtml = () => S.d.kategorien.map(k => `<button class="chip ${k.id === a.kat ? 'an' : ''}" data-kat="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon || 'tag')}${AS.esc(k.name)}</button>`).join('') + `<button class="chip" data-kat-neu>${AS.i('plus')}Neu</button>`;
+    const katHtml = () => S.d.kategorien.map(k => `<button class="chip ${k.id === a.kat ? 'an' : ''}" data-kat="${k.id}" style="${AS.katStil(k)}">${AS.katSym(k)}${AS.esc(k.name)}</button>`).join('') + `<button class="chip" data-kat-neu>${AS.i('plus')}Neu</button>`;
     const balken = () => { const f = a.teile.filter(t => t.fertig).length, n = a.teile.length; return n ? `<div class="ak-teile" style="margin:0 0 10px"><div class="ak-bar gross ${f === n ? 'voll' : ''}"><b style="width:${f / n * 100}%"></b></div><span>${f} von ${n}</span></div>` : ''; };
     AS.fenster(`<h2 class="disp">${neu ? 'Neue Aufgabe' : 'Aufgabe'}</h2>
       <div class="feld"><label>Was?</label><input id="d-titel" value="${AS.esc(a.titel)}" maxlength="120"></div>
@@ -279,6 +314,7 @@
           a.faellig = AS.$('#d-faellig', el).value || null; a.erinnerung = AS.$('#d-erinn-an', el).classList.contains('an') && AS.$('#d-e-datum', el).value && AS.$('#d-e-zeit', el).value ? { datum: AS.$('#d-e-datum', el).value, zeit: AS.$('#d-e-zeit', el).value } : ''; a.termin = AS.$('#d-termin', el).value || null; a.notiz = AS.$('#d-notiz', el).value.trim();
           let nid = a.id;
           S.aendern(d => { if (neu) { nid = S.id(); d.aufgaben.unshift({ ...a, id: nid, erledigt: false }); } else Object.assign(d.aufgaben.find(x => x.id === a.id), a); }, 'aufgaben-still');
+          if (neu) { vorschlag = { kat: null, fest: false }; katMenue = false; }
           AS.ton('erledigt'); zu(); aufraeumen(); render('still');
           const k = AS.$(`.ak[data-aid="${nid}"]`, main); if (k) k.classList.add(neu ? 'neu' : 'rastet');
         };
@@ -304,14 +340,29 @@
       S.aendern(d => { const x = d.aufgaben.find(y => y.id === id); x.erledigt = false; x.erledigtAm = null; }, 'aufgaben-still');
       render('still'); const k = AS.$(`.ak[data-aid="${id}"]`, main); if (k) k.classList.add('neu'); return;
     }
-    if (a === 'neu-detail') { detail(null); return; }
+    if (a === 'neu-detail') { const inp = AS.$('#a-neu-in', main); detail(null, null, inp && inp.value.trim()); return; }
+    if (a === 'filter') { filterOffen = !filterOffen; AS.ton('klick'); const l = AS.$('.af-leiste', main); l.classList.toggle('offen', filterOffen); e.target.closest('[data-a]').setAttribute('aria-expanded', filterOffen); e.target.closest('[data-a]').classList.toggle('an', filterOffen || filter !== 'alle'); return; }
+    if (a === 'erl-auf') { erlOffen = !erlOffen; AS.ton('klick'); const sec = AS.$('#erl', main); sec.outerHTML = erledigtListe(); return; }
+    if (a === 'kat-menue') { katMenue = !katMenue; wasFokus = false; vorschlagNeu(); AS.ton('klick'); return; }
+    const vk = e.target.closest('[data-vk]'); if (vk) { vorschlag = { kat: vk.dataset.vk || null, fest: true }; katMenue = false; wasFokus = true; vorschlagNeu(); AS.ton('klick'); return; }
+    const ns = e.target.closest('[data-neu-sp]'); if (ns) { neuSpalte = ns.dataset.neuSp; AS.$$('[data-neu-sp]', main).forEach(x => { x.classList.toggle('an', x === ns); x.setAttribute('aria-checked', x === ns); }); AS.ton('klick'); AS.$('#a-neu-in', main).focus(); return; }
     if (a === 'neue-kat') { AS.kategorieFenster(null, () => render('still')); return; }
-    const f = e.target.closest('[data-filter]'); if (f) { const neuF = f.dataset.filter; if (neuF === filter && neuF !== 'alle') { AS.kategorieFenster(neuF, () => render('still')); return; } filter = neuF; AS.ton('klick'); filterWechsel(); return; }
+    const f = e.target.closest('[dataf-knopf]'); if (f) { const neuF = f.dataset.filter; if (neuF === filter && neuF !== 'alle') { AS.kategorieFenster(neuF, () => render('still')); return; } filter = neuF; AS.ton('klick'); filterWechsel(); return; }
     const k = e.target.closest('.ak'); if (k) detail(k.dataset.aid, k);
   }
   function taste(e) {
-    const s = e.target.dataset.neu;
-    if (s && e.key === 'Enter' && e.target.value.trim()) neueAufgabe(s, e.target.value.trim());
+    if (e.target.id === 'a-neu-in' && e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); neueAufgabe(neuSpalte, e.target.value.trim()); }
+  }
+  /* Beim Tippen schlägt Nox eine Kategorie vor (Kürzel #, bekannte Wörter, Gelerntes) */
+  let tippZeit = null;
+  function tippen(e) {
+    if (e.target.id !== 'a-neu-in' || vorschlag.fest) return;
+    clearTimeout(tippZeit);
+    tippZeit = setTimeout(() => {
+      const t = e.target.value, h = AS.katAusHashtag(t);
+      const kat = h.kat || (t.trim().length > 3 ? AS.aufgabeKat(t) : null) || (filter !== 'alle' && filter !== 'ohne' ? filter : null);
+      if (kat !== vorschlag.kat) { vorschlag.kat = kat; wasFokus = true; vorschlagNeu(); const b = AS.$('.a-vk', main); if (b && kat && S.d.einstellungen.wenigBewegung !== true) b.animate([{ opacity: 0, transform: 'translateX(8px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+    }, 220);
   }
 
   AS.seiten.aufgaben = {
@@ -319,7 +370,7 @@
       main = m;
       const geleert = aufraeumen();
       render('auf'); ersterBesuch = false;
-      main.onclick = klick; main.onkeydown = taste; main.oninput = null; main.onchange = null; main.ondblclick = null;
+      main.onclick = klick; main.onkeydown = taste; main.oninput = tippen; main.onchange = null; main.ondblclick = null;
       if (geleert) setTimeout(() => AS.hinweis(`${geleert} erledigte Aufgabe${geleert > 1 ? 'n' : ''} der letzten Woche ins Archiv geschoben`), 600);
     },
     neu: ['aufgaben', 'alles']

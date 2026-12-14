@@ -67,7 +67,7 @@
   function leiste() {
     return `<div class="k-leiste k-pop ${st.pop || ''}">
       <div class="kp-neu"><label class="schnell glas">${AS.i('sparkle')}<input id="schnell" placeholder="Schnelleingabe: z. B. „Fr 18 Uhr Training“" autocomplete="off"><kbd>Enter</kbd></label><button class="btn" data-k="neu">${AS.i('list')}Ausführlich</button></div>
-      <div class="kp-filter"><div class="k-filter">${S.d.kategorien.map(k => `<button class="fchip ${st.aus.has(k.id) ? 'aus' : ''}" data-filter="${k.id}" style="--k:${k.farbe}">${AS.i(k.icon)}${AS.esc(k.name)}</button>`).join('')}</div>
+      <div class="kp-filter"><div class="k-filter">${S.d.kategorien.map(k => `<button class="fchip ${st.aus.has(k.id) ? 'aus' : ''} ${k.farbe2 ? 'zwei' : ''}" data-filter="${k.id}" style="${AS.katStil(k)}">${AS.katSym(k)}${AS.esc(k.name)}</button>`).join('')}</div>
         <button class="btn klein ${stickerAn() ? 'an' : ''}" data-k="sticker">${AS.i('sparkle')}Sticker ${stickerAn() ? 'an' : 'aus'}</button><button class="btn klein" data-k="farben">${AS.i('palette')}Farben</button></div></div>`;
   }
   /* ---------- Persönlicher Monatskopf ---------- */
@@ -103,6 +103,9 @@
         S.aendern(d => { if (k.startsWith('kat:')) { const x = d.kategorien.find(y => y.id === k.slice(4)); if (x) x.farbe = v; } else { d.einstellungen.kalFarben = d.einstellungen.kalFarben || {}; if (k.startsWith('mon:')) { d.einstellungen.kalFarben.monate = d.einstellungen.kalFarben.monate || {}; d.einstellungen.kalFarben.monate[k.slice(4)] = v; } else d.einstellungen.kalFarben[k] = v; } }, 'still');
         farbenSetzen(); clearTimeout(box._t); box._t = setTimeout(() => nurInhalt('still'), 120); };
       box.onchange = () => neu();
+      // v0.37: Farbfelder öffnen den gemeinsamen Farbauswähler (Farbgruppen, eigene Farben, Farbrad)
+      box.addEventListener('click', e => { const l = e.target.closest('.kf-wahl,.kf-mon'); if (!l) return; const inp = l.querySelector('input[type=color]'); if (!inp) return; e.preventDefault();
+        AS.wahl.fenster({ farbe: inp.value.toUpperCase() }, { symbol: false, titel: 'Farbe', name: (l.closest('.kfz') ? l.closest('.kfz').firstElementChild.textContent : l.textContent).trim() }, st => { inp.value = st.farbe.toLowerCase(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }); }, true);
       box.onclick = e => { const r = e.target.closest('[data-kfr]'); if (r) { const k = r.dataset.kfr; S.aendern(d => { if (k === 'alles') d.einstellungen.kalFarben = {}; else if (d.einstellungen.kalFarben) delete d.einstellungen.kalFarben[k]; }, 'still'); AS.ton('klick'); farbenSetzen(); nurInhalt('still'); neu(); }
         if (e.target.closest('[data-zu]')) zu(); };
     });

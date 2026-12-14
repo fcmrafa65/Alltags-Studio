@@ -55,11 +55,11 @@
   /* ---------- Verwalten ---------- */
   function verwalten() {
     let liste = JSON.parse(JSON.stringify(G().liste));
-    const zeile = (g, i) => `<div class="gwv" data-i="${i}"><button class="gwv-ic" data-ic="${i}" style="--c:${g.farbe}" title="Symbol wechseln">${AS.i(g.icon || 'target')}</button>
+    const zeile = (g, i) => `<div class="gwv" data-i="${i}"><button class="gwv-ic" data-ic="${i}" style="--c:${g.farbe}" title="Symbol und Farbe ändern">${AS.i(g.icon || 'target')}</button>
       <input value="${AS.esc(g.name)}" data-name="${i}" maxlength="30" aria-label="Name">
       <span class="gwv-t">${REIHE.map(t => `<button class="${!(g.tage && g.tage.length) || g.tage.includes(t) ? 'an' : ''}" data-tag="${i}-${t}" title="${TAGE[t]}">${TAGE[t][0]}</button>`).join('')}</span>
       <button class="rund" data-weg="${i}" aria-label="Entfernen">${AS.i('trash')}</button></div>`;
-    AS.fenster(`<h2 class="disp">Gewohnheiten</h2><p class="mini" style="margin-top:-4px">Symbol antippen zum Wechseln, Wochentage an- und abschalten. Alle Tage an heißt: jeden Tag.</p>
+    AS.fenster(`<h2 class="disp">Gewohnheiten</h2><p class="mini" style="margin-top:-4px">Symbol antippen für Symbol und Farbe, Wochentage an- und abschalten. Alle Tage an heißt: jeden Tag.</p>
       <div id="gwv-l">${liste.map(zeile).join('')}</div>
       <label class="eingabe" style="margin-top:8px">${AS.i('plus')}<input id="gwv-neu" placeholder="Neue Gewohnheit, z. B. 20 Minuten lernen" maxlength="30"></label>
       <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="gwv-ok">${AS.i('check')}Speichern</button></div>`,
@@ -69,7 +69,7 @@
         el.oninput = e => { const i = e.target.dataset.name; if (i != null) liste[+i].name = e.target.value; };
         el.onclick = e => {
           const t = e.target.closest('button'); if (!t) return;
-          if (t.dataset.ic != null) { const g = liste[+t.dataset.ic]; g.icon = ICONS[(ICONS.indexOf(g.icon) + 1) % ICONS.length]; g.farbe = FARBEN[(FARBEN.indexOf(g.farbe) + 1) % FARBEN.length]; neu(); AS.ton('klick'); }
+          if (t.dataset.ic != null) { const g = liste[+t.dataset.ic]; AS.ton('auf'); AS.wahl.fenster({ icon: g.icon || 'target', farbe: g.farbe || FARBEN[0] }, { titel: 'Gewohnheit', name: g.name || 'Gewohnheit' }, st => { g.icon = st.icon; g.farbe = st.farbe; neu(); }); }
           if (t.dataset.tag) { const [i, tag] = t.dataset.tag.split('-').map(Number), g = liste[i]; let s = g.tage && g.tage.length ? [...g.tage] : [0, 1, 2, 3, 4, 5, 6]; s = s.includes(tag) ? s.filter(x => x !== tag) : [...s, tag]; g.tage = s.length === 7 ? [] : s; if (!s.length) g.tage = [tag]; neu(); AS.ton('klick'); }
           if (t.dataset.weg != null) { liste.splice(+t.dataset.weg, 1); neu(); AS.ton('zu'); }
         };

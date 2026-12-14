@@ -44,6 +44,7 @@ window.AS = window.AS || {};
     tagLabels: [],  // { id, von, bis, art:'schule'|'amt'|'frei', text } manuelle Tagesbeschriftung im Kalender
     aufgaben: [],   // { id, titel, faellig:'JJJJ-MM-TT'|null, spalte:'heute'|'woche'|'spaeter', erledigt, erledigtAm }
     // Seite Erinnerungen (seit v0.35, ab v0.36 getrennt von den Aufgaben). „Einkäufe“ zeigt die Einkaufsliste aus Essen.
+    symbole: {},       // v0.37: aus dem Symbol-Paket gewählte Symbole (Name → SVG)
     erinnerungen: [],  // { id, titel, notiz, liste, faellig, zeit, erinnerung:{datum,zeit}, dringend, wichtig, wdh, tags, foto, erledigt, erledigtAm, erstellt }
     erinnerungsListen: [
       { id: 'erinnerungen', name: 'Erinnerungen', farbe: '#3B8CFF', icon: 'list-bullets', fest: true },
@@ -189,6 +190,14 @@ window.AS = window.AS || {};
     daten.aufgaben = (daten.aufgaben || []).filter(a => !(a.liste && a.liste !== 'aufgaben'));
     daten.erinnerungsListen = (daten.erinnerungsListen || []).filter(l => l.id !== 'aufgaben');
     daten.erinnerungenV36 = true;
+  }
+  // v0.37: Eigene Farben, zuletzt benutzte Symbole, Sticker für Amt, Schule und Sport
+  if (!daten.kategorienV37) {
+    daten.symbole = daten.symbole || {};
+    if (daten.einstellungen) { daten.einstellungen.eigeneFarben = daten.einstellungen.eigeneFarben || []; daten.einstellungen.symbolZuletzt = daten.einstellungen.symbolZuletzt || []; }
+    const st = { schule: 'stift', amt: 'karton', sport: 'ball' };
+    (daten.kategorien || []).forEach(k => { if (st[k.id] && k.sticker === undefined) k.sticker = st[k.id]; });
+    daten.kategorienV37 = true;
   }
   // v0.32: Heute neu geordnet. Tagesablauf zuerst, dann Termine, Aufgaben, Notiz, danach der Rest; Adventskalender ans Ende.
   // Getränke und Woche in 3D kommen von der Seite (lassen sich unter „Bearbeiten“ wieder hinzufügen).

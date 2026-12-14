@@ -22,6 +22,11 @@ for sid in SPAETER:
     if esb: subprocess.run([esb, str(w / q), '--minify', '--target=es2020', '--log-level=warning', '--outfile=' + str(ziel)], check=True)
     else: ziel.write_text((w / q).read_text(encoding='utf-8'), encoding='utf-8')
     spaeter[sid] = f'js/seiten/{sid}.js?v=' + hashlib.sha1(ziel.read_bytes()).hexdigest()[:8]
+# Symbol-Paket für den Auswähler (werkzeuge/symbole_paket.py), lädt erst beim Öffnen
+paket = w / 'js/symbole-paket.js'
+if paket.exists():
+    ziel = w / 'js/seiten/symbole.js'; ziel.write_bytes(paket.read_bytes())
+    spaeter['symbole'] = 'js/seiten/symbole.js?v=' + hashlib.sha1(ziel.read_bytes()).hexdigest()[:8]
 import json
 teile = [f'window.AS = window.AS || {{}}; AS.SPAETER = {json.dumps(spaeter)};']
 for q in quellen:

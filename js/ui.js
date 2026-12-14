@@ -27,7 +27,7 @@ window.AS = window.AS || {};
   };
 
   /* ---------- Helfer ---------- */
-  AS.i = name => AS.ICONS[name] || AS.ICONS['dots-three'];
+  AS.i = name => AS.ICONS[name] || (AS.store && AS.store.d && AS.store.d.symbole || {})[name] || AS.ICONS['dots-three'];
   /* Glas-Icons: Symbol in einem glänzenden Glaskörper in der Farbe der Seite */
   AS.SEITEN_FARBE = { heute: '#FFB547', kalender: '#4D8DFF', aufgaben: '#38C98A', journal: '#B57BFF', ausbildung: '#2EC5D3', pruefung: '#FFD36A', geld: '#5FD39A', vertraege: '#4FD1E8', urlaub: '#FF9B6A', kreativ: '#FF6FB0', website: '#7B8CFF', essen: '#F2C14E', ideen: '#FFD45C', projekte: '#7B8CFF', geburtstage: '#FF6FA8', geschenkideen: '#FF9B6A', studio: '#8C9BB5', archiv: '#8C9BB5', mehr: '#8C9BB5' };
   AS.glasIcon = (icon, farbe, groesse = '') => `<span class="gi ${groesse}" style="--c:${farbe || 'var(--akzent)'}">${AS.i(icon)}</span>`;

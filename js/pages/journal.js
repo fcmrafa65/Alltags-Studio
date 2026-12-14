@@ -189,7 +189,7 @@
           if (t.dataset.hoch != null) { const i = +t.dataset.hoch; [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; AS.ton('klick'); neu(); }
           if (t.dataset.weg != null) { liste.splice(+t.dataset.weg, 1); AS.ton('zu'); neu(); }
           if (t.dataset.aus != null) { const o = liste[+t.dataset.aus]; o.aus = !o.aus; AS.ton('klick'); neu(); }
-          if (t.dataset.farbe != null) { const o = liste[+t.dataset.farbe]; o.farbe = FARBEN[(FARBEN.indexOf(o.farbe) + 1) % FARBEN.length]; AS.ton('klick'); neu(); }
+          if (t.dataset.farbe != null) { const o = liste[+t.dataset.farbe]; AS.ton('auf'); AS.wahl.fenster({ farbe: o.farbe || FARBEN[0] }, { symbol: false, titel: 'Farbe', name: o.name }, st => { o.farbe = st.farbe; neu(); }); }
           if (t.dataset.breit != null) { b.breit = +t.dataset.breit; AS.$$('[data-breit]', el).forEach(x => x.classList.toggle('an', x === t)); AS.ton('klick'); }
         };
         const nf = AS.$('#b-neu', el);
