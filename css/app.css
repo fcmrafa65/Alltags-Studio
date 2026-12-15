@@ -3357,3 +3357,14 @@ html.insel-da .er.handy .er-vkopf{margin-top:34px}
 .vt-sum .vt-gs b{display:inline;font-size:12px;margin:0}
 @media (max-width:600px){.vt-ckb .btn{white-space:nowrap;font-size:13px}}
 @media (max-width:600px){.vt-bf{flex-wrap:wrap}.vt-bf .platz{display:none}.vt-bf .btn{flex:1 1 40%;white-space:nowrap}}
+/* v0.42.1 Fahrgemeinschaft, Vergütung, Reisekasse */
+.gd-fgw{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;border-radius:14px;background:rgba(59,140,255,.1);border:1px solid rgba(59,140,255,.25);margin-bottom:10px}
+.gd-fgw .mini{width:100%}.gd-fgw b{font-size:16px;font-weight:700}
+.gd-fgk{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}.gd-fgk .btn{flex:1 1 auto}
+.gd-abz{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.gd-abz label{display:flex;flex-direction:column;gap:2px}.gd-abz input{min-width:0}
+.gd-vg{grid-template-columns:minmax(0,1fr) auto!important}
+b.gd-kasse{color:var(--text3);text-decoration:line-through;text-decoration-thickness:1px}
+.ur-kasse .mini{display:block;margin-top:6px}
+.gd-fgz b{white-space:nowrap}
+@media (max-width:600px){.gd-fgz{grid-template-columns:minmax(0,1fr) auto}}

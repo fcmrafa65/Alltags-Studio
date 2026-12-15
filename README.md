@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.42.1 (Fahrgemeinschaft, Korrekturen)
+
+- Geld liest die Fahrgemeinschaft: Ausgleich der laufenden Woche, gefahrene km im Monat. Bezahlte Wochen zählen automatisch als Einnahme oder Ausgabe (dem Monat des Montags zugeordnet).
+- Tanken eintragen (Betrag, Liter, Trip-Anzeige, Datum): bleibt privat, zählt als Ausgabe „Tanken & Fahrt“, zeigt Preis pro Liter und Verbrauch (vollgetankt vorausgesetzt).
+- Trip-Reset: im Studio oder in der Fahrgemeinschafts-App eintragen. Er wird geteilt gespeichert (neue Tabelle `resets`), die App warnt dann nicht mehr, wenn die nächste Fahrt kleiner ist. In der App ist „Löschen“ bei neuen Einträgen jetzt wirklich ausgeblendet.
+- Reisen haben bei Geld eine eigene Kategorie ohne Budget. Läuft eine Reise über eine Reisekasse, zählen ihre Ausgaben nicht noch einmal vom Monat ab.
+- Vergütung: Abzüge pro Ausbildungsjahr statt eines festen Betrags.
+- Lernfeld löschen nimmt seine Lernkarten und Fehlerheft-Fragen mit. Probeprüfung mit höherem Antwortlimit.
+
 ## Neu in v0.42 (Verträge, Urlaub)
 
 - Verträge: Fristen-Zeitleiste für 90 Tage, Gruppen (Handy, Abos, Versicherungen, Mitgliedschaften, Wohnen) mit Summen, Abbuchungstag (Geld zeigt, was im Monat noch abgeht), Kundennummer, Kontakt und Fotos der Unterlagen.

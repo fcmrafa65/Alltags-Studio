@@ -202,13 +202,17 @@ tfoot td{font-weight:700}
 .reasons button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:20;transition:opacity 200ms var(--ease),transform 200ms var(--ease);pointer-events:none;max-width:calc(100% - 32px);font-size:15px}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+[hidden]{display:none!important}
+#mode{grid-template-columns:1fr 1fr 1fr}
+.rst{display:block;width:100%;text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:4px 0 6px;background:none;border:0}
+.rst::before{content:'↺ ';}
 .toast button{color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px}
 </style>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="grab"></div>
   <div class="sh"><h2 id="shT">Fahrt eintragen</h2><button id="shX">Abbrechen</button></div>
-  <div class="seg" style="margin-top:16px" id="mode"><button data-m="trip" aria-pressed="true">Fahrt</button><button data-m="off" aria-pressed="false">Freier Tag</button></div>
+  <div class="seg" style="margin-top:16px" id="mode"><button data-m="trip" aria-pressed="true">Fahrt</button><button data-m="off" aria-pressed="false">Freier Tag</button><button data-m="reset" aria-pressed="false">Trip-Reset</button></div>
   <span class="lbl">Tag</span>
   <div class="chips" id="chips"></div>
   <input type="date" class="date" id="date" aria-label="Anderes Datum">
@@ -224,6 +228,13 @@ tfoot td{font-weight:700}
     <label class="lbl" for="nt">Notiz (optional)</label>
     <input class="txt" id="nt" maxlength="80" placeholder="z. B. Umweg Apotheke">
     <div class="out"><span>Ergibt</span><strong class="num" id="res">0,0 km</strong></div>
+  </div>
+  <div id="resetF" hidden>
+    <span class="lbl">Wessen Auto?</span>
+    <div class="seg" id="rdrv"><button data-d="a" aria-pressed="true" id="rA">Rafa</button><button data-d="b" aria-pressed="false" id="rB">Mary</button></div>
+    <label class="lbl" for="rk">Trip-Stand vor dem Zurücksetzen (optional)</label>
+    <div class="fld"><input id="rk" inputmode="decimal" autocomplete="off" placeholder="0,0"><span>km</span></div>
+    <p class="hint">Danach beginnt die Trip-Anzeige wieder bei 0. Die nächste Fahrt darf dann kleiner sein als die letzte.</p>
   </div>
   <div id="offF" hidden>
     <span class="lbl">Grund</span>
@@ -270,7 +281,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const ls={get(k,f){try{return localStorage.getItem(k)??f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const dev=ls.get('fg-dev','')||(()=>{const v=Math.random().toString(36).slice(2,10);ls.set('fg-dev',v);return v})();
 
-const S={trips:new Map(),weeks:new Map(),off:new Map(),plan:new Map(),set:{a:'Rafa',b:'Mary',rate:.2,half:false},me:ls.get('fg-me','a'),sel:monday(new Date()),year:new Date().getFullYear(),db:null,loaded:false};
+const S={resets:new Map(),trips:new Map(),weeks:new Map(),off:new Map(),plan:new Map(),set:{a:'Rafa',b:'Mary',rate:.2,half:false},me:ls.get('fg-me','a'),sel:monday(new Date()),year:new Date().getFullYear(),db:null,loaded:false};
 const name=k=>S.set[k]||(k==='a'?'Rafa':'Mary');
 const isOpen=t=>t.end==null;
 const tkm=t=>isOpen(t)?0:Math.round((t.end-t.start)*10)/10;
@@ -321,13 +332,16 @@ function renderDays(){
   let h='';
   for(let i=0;i<7;i++){const d=addD(S.sel,i),key=ds(d);
     const ts=[...S.trips.entries()].filter(([,t])=>t.date===key).sort((x,y)=>x[1].start-y[1].start);
-    if(i>4&&!ts.length)continue;
+    if(i>4&&!ts.length&&![...S.resets.values()].some(r=>r.date===key))continue;
     const off=S.off.get(key),a=ts.some(([,t])=>t.driver==='a')&&!ts.some(([,t])=>t.driver==='b');
+    const rsT=[...S.resets.entries()].filter(([,r])=>r.date===key);
+    const rsH=rsT.map(([id,r])=>`<button class="rst press" data-reset="${esc(id)}">Trip zurückgesetzt, ${esc(name(r.who))}${r.km!=null?' (vorher '+n1(r.km)+' km)':''}</button>`).join('');
     let body='';
     if(ts.length)body=ts.map(([id,t])=>`<button class="tr press" data-id="${esc(id)}"><span class="n ${t.driver==='a'?'a':''}">${esc(name(t.driver))}</span><span class="v num ${isOpen(t)?'op':''}">${isOpen(t)?'offen':n1(tkm(t))+' km'}</span><span class="m num">${isOpen(t)?'Abholen '+n1(t.start)+', Absetzen fehlt':n1(t.start)+' bis '+n1(t.end)}${t.note?', '+esc(t.note):''}</span></button>`).join('');
     else if(off)body=`<button class="none press" data-off="${key}"><span class="off">${esc(off.reason)}</span></button>`;
     else body=planFor(key)?`<span class="none">Geplant: ${esc(name(planFor(key)))} fährt</span>`:`<span class="none">Keine Fahrt</span>`;
-    h+=`<div class="day"><div class="dt ${a?'a':''}"><b>${WD[d.getDay()]}</b><small>${ddmm(d)}</small></div><div class="dbody ${ts.length||off?'w':''}">${body}</div>${ts.length||off?'':`<button class="plus press" data-add="${key}" aria-label="Fahrt am ${ddmm(d)} eintragen">+</button>`}</div>`}
+    if(i>4&&!ts.length&&rsT.length)body='';
+    h+=`<div class="day"><div class="dt ${a?'a':''}"><b>${WD[d.getDay()]}</b><small>${ddmm(d)}</small></div><div class="dbody ${ts.length||off?'w':''}">${rsH}${body}</div>${ts.length||off?'':`<button class="plus press" data-add="${key}" aria-label="Fahrt am ${ddmm(d)} eintragen">+</button>`}</div>`}
   $('days').innerHTML=h;
 }
 
@@ -389,27 +403,29 @@ function hideT(){$('toast').classList.remove('on')}
 /* data */
 const SB_URL='https://krovotxiqshtvggjnalm.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtyb3ZvdHhpcXNodHZnZ2puYWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5Mzc3MTEsImV4cCI6MjExMjUxMzcxMX0.H_T18omnuv4QC1AY9R8ypbI20D4v5vCmByyTBK4WQ9E';
-const T={trips:'trips',weeks:'weeks',off:'off_days',settings:'settings',plan:'plan'};
+const T={trips:'trips',weeks:'weeks',off:'off_days',settings:'settings',plan:'plan',resets:'resets'};
 const toRow={
   trips:(id,d)=>({id,date:d.date,driver:d.driver,start_km:d.start,end_km:d.end??null,note:d.note||'',rate:d.rate,dev:d.by||dev}),
   weeks:(id,d)=>({id,paid:!!d.paid,amount:d.amount??null,payer:d.payer??null,dev:d.by||dev,updated_at:new Date().toISOString()}),
   off:(id,d)=>({date:id,reason:d.reason,dev:d.by||dev,updated_at:new Date().toISOString()}),
   settings:(id,d)=>({id,a:d.a,b:d.b,rate:d.rate,half:!!d.half}),
-  plan:(id,d)=>({id,days:d.days||{},dev:d.by||dev,updated_at:new Date().toISOString()})};
+  plan:(id,d)=>({id,days:d.days||{},dev:d.by||dev,updated_at:new Date().toISOString()}),
+  resets:(id,d)=>({id,date:d.date,who:d.who,km:d.km??null,note:d.note||'',dev:d.by||dev})};
 const fromRow={
   trips:r=>[r.id,{date:r.date,driver:r.driver,start:+r.start_km,end:r.end_km==null?null:+r.end_km,note:r.note||'',rate:+r.rate,by:r.dev}],
   weeks:r=>[r.id,{paid:r.paid,amount:r.amount==null?null:+r.amount,payer:r.payer,by:r.dev}],
   off:r=>[r.date,{reason:r.reason,by:r.dev}],
   settings:r=>[r.id,{a:r.a,b:r.b,rate:+r.rate,half:!!r.half}],
-  plan:r=>[r.id,{days:r.days||{},by:r.dev}]};
-const keyOf={trips:'id',weeks:'id',off:'date',settings:'id',plan:'id'};
+  plan:r=>[r.id,{days:r.days||{},by:r.dev}],
+  resets:r=>[r.id,{date:r.date,who:r.who,km:r.km==null?null:+r.km,note:r.note||'',by:r.dev}]};
+const keyOf={trips:'id',weeks:'id',off:'date',settings:'id',plan:'id',resets:'id'};
 async function put(c,id,data){if(!S.db){toast('Keine Verbindung. Bitte später nochmal.');return false}
   const {error}=c==='settings'?await S.db.from(T[c]).update(toRow[c](id,data)).eq('id',id):await S.db.from(T[c]).upsert(toRow[c](id,data));
   if(error){toast('Speichern fehlgeschlagen. Internet da?');return false}
   apply(c,toRow[c](id,data),false);return true}
 async function del(c,id){if(!S.db)return false;const {error}=await S.db.from(T[c]).delete().eq(keyOf[c],id);if(error){toast('Löschen fehlgeschlagen');return false}
   mapOf(c).delete(id);render();return true}
-const mapOf=c=>c==='trips'?S.trips:c==='weeks'?S.weeks:c==='plan'?S.plan:S.off;
+const mapOf=c=>c==='trips'?S.trips:c==='weeks'?S.weeks:c==='plan'?S.plan:c==='resets'?S.resets:S.off;
 function apply(c,row,remove){
   if(c==='settings'){const [,v]=fromRow.settings(row);S.set={...S.set,...v};render();return}
   const [id,v]=fromRow[c](row);const m=mapOf(c);if(remove)m.delete(id);else m.set(id,v);render()}
@@ -419,10 +435,12 @@ async function loadAll(){
   S.plan=new Map(e.data.map(fromRow.plan));
   S.trips=new Map(a.data.map(fromRow.trips));S.weeks=new Map(b.data.map(fromRow.weeks));S.off=new Map(c.data.map(fromRow.off));
   for(const r of d.data)if(r.id==='main')S.set={...S.set,...fromRow.settings(r)[1]};
+  const rs=await S.db.from('resets').select('*');if(!rs.error)S.resets=new Map(rs.data.map(fromRow.resets));
   S.loaded=true;render()}
 
 /* sheet */
-const sh={id:null,date:null,drv:'a',mode:'trip',reason:'Urlaub',offEdit:false};
+const sh={id:null,date:null,drv:'a',mode:'trip',reason:'Urlaub',offEdit:false,rid:null};
+const resetZwischen=(drv,von,bis)=>[...S.resets.values()].filter(r=>r.who===drv&&r.date>=von&&r.date<=bis).sort((x,y)=>x.date<y.date?1:-1)[0]||null;
 const REASONS=['Urlaub','Krank','Homeoffice','Feiertag','Andere Fahrt'];
 let lastFocus;
 function openS(el){lastFocus=document.activeElement;$('scrim').classList.add('on');el.classList.add('on');setTimeout(()=>el.querySelector('input,button:not(#shX):not(#setX)')?.focus({preventScroll:true}),60)}
@@ -431,20 +449,23 @@ function chips(){let h='';for(let i=0;i<5;i++){const d=addD(S.sel,i),k=ds(d);h+=
 function seg(el,val,attr){for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset[attr]===val)}
 function lastEnd(drv,date,skip){let best=null;for(const [id,t] of S.trips){if(id===skip||t.driver!==drv||t.date>date||isOpen(t))continue;if(!best||t.date>best.date||(t.date===best.date&&t.end>best.end))best=t}return best}
 function check(){
-  if(sh.mode==='off'){$('save').disabled=false;return}
+  if(sh.mode==='off'||sh.mode==='reset'){$('save').disabled=false;return}
   const s=num($('st').value),e=num($('en').value),le=lastEnd(sh.drv,sh.date,sh.id);
   const noEnd=$('en').value.trim()==='';
   let sH=le?`Zuletzt abgesetzt bei ${n1(le.end)}`:'',sC='',eH=noEnd?'Kannst du nachmittags nachtragen':'',eC='',ok=isFinite(s)&&(noEnd||isFinite(e));
-  if(isFinite(s)&&le&&s<le.end){sH=`Kleiner als der letzte Wert (${n1(le.end)}). Trip zurückgesetzt?`;sC='w'}
+  const rz=le?resetZwischen(sh.drv,le.date,sh.date):null;
+  if(isFinite(s)&&le&&s<le.end){if(rz){sH=`Trip am ${ddmm(pd(rz.date))} zurückgesetzt`;sC=''}else{sH=`Kleiner als der letzte Wert (${n1(le.end)}). Trip zurückgesetzt? Dann oben „Trip-Reset“ eintragen.`;sC='w'}}
   if(ok&&!noEnd&&e<=s){eH='Absetzen muss größer sein als Abholen';eC='e';ok=false}
   else if(ok&&!noEnd&&e-s>150){eH='Ungewöhnlich lang. Stimmt das?';eC='w'}
   $('stH').textContent=sH;$('stH').className='hint '+sC;$('enH').textContent=eH;$('enH').className='hint '+eC;
   $('res').textContent=ok&&!noEnd?n1(Math.round((e-s)*10)/10)+' km':noEnd&&isFinite(s)?'Absetzen fehlt':'0,0 km';$('save').disabled=!ok;$('save').textContent=noEnd?'Abholen speichern':'Speichern';
 }
-function setMode(m){sh.mode=m;seg($('mode'),m,'m');$('tripF').hidden=m!=='trip';$('offF').hidden=m!=='off';$('shT').textContent=m==='off'?'Freien Tag markieren':sh.id?'Fahrt bearbeiten':'Fahrt eintragen';
+function setMode(m){sh.mode=m;seg($('mode'),m,'m');$('tripF').hidden=m!=='trip';$('offF').hidden=m!=='off';$('resetF').hidden=m!=='reset';$('shT').textContent=m==='reset'?'Trip zurückgesetzt':m==='off'?'Freien Tag markieren':sh.id?'Fahrt bearbeiten':'Fahrt eintragen';
+  if(m==='reset'){seg($('rdrv'),sh.drv,'d');$('rA').textContent=name('a');$('rB').textContent=name('b');$('save').disabled=false;$('save').textContent='Speichern';$('del').hidden=!sh.rid;return}
   $('reasons').innerHTML=REASONS.map(r=>`<button class="press" data-r="${r}" aria-pressed="${r===sh.reason}">${r}</button>`).join('');$('del').hidden=!(sh.id||(m==='off'&&sh.offEdit));check()}
+function openReset(rid){const r=S.resets.get(rid);if(!r)return;sh.id=null;sh.rid=rid;sh.offEdit=false;sh.date=r.date;sh.drv=r.who;$('rk').value=r.km!=null?n1(r.km):'';chips();setMode('reset');openS($('sheet'))}
 function openTrip(id,date,focusEnd){
-  const t=id?S.trips.get(id):null;sh.id=id||null;sh.offEdit=false;
+  const t=id?S.trips.get(id):null;sh.id=id||null;sh.offEdit=false;sh.rid=null;$('rk').value='';
   sh.date=t?t.date:date||(()=>{const today=ds(new Date());const inWeek=today>=ds(S.sel)&&today<=ds(addD(S.sel,6));return inWeek?today:ds(S.sel)})();
   sh.drv=t?t.driver:(planFor(sh.date)||S.me);seg($('drv'),sh.drv,'d');
   $('st').value=t?n1(t.start):'';$('en').value=t&&!isOpen(t)?n1(t.end):'';$('nt').value=t?.note||'';
@@ -454,9 +475,10 @@ function openTrip(id,date,focusEnd){
 }
 $('addBtn').onclick=()=>{const o=openTrips()[0];if(o)openTrip(o[0],null,true);else openTrip()};
 $('openBox').onclick=e=>{const b=e.target.closest('button');if(b)openTrip(b.dataset.id,null,true)};
-$('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id)openTrip(b.dataset.id);else if(b.dataset.add)openTrip(null,b.dataset.add);else if(b.dataset.off)openTrip(null,b.dataset.off)};
+$('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.reset)return openReset(b.dataset.reset);if(b.dataset.id)openTrip(b.dataset.id);else if(b.dataset.add)openTrip(null,b.dataset.add);else if(b.dataset.off)openTrip(null,b.dataset.off)};
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;sh.date=b.dataset.d;chips();check()};
 $('date').onchange=e=>{if(e.target.value){sh.date=e.target.value;chips();check()}};
+$('rdrv').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.drv=b.dataset.d;seg($('rdrv'),sh.drv,'d')};
 $('drv').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.drv=b.dataset.d;seg($('drv'),sh.drv,'d');check()};
 $('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 $('reasons').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.reason=b.dataset.r;seg($('reasons'),sh.reason,'r')};
@@ -464,6 +486,8 @@ $('st').oninput=$('en').oninput=check;
 $('shX').onclick=$('setX').onclick=$('scrim').onclick=closeS;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
 $('save').onclick=async()=>{
+  if(sh.mode==='reset'){const k=num($('rk').value),id=sh.rid||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    if(await put('resets',id,{date:sh.date,who:sh.drv,km:isFinite(k)?Math.round(k*10)/10:null,by:dev})){closeS();toast(`Trip-Reset am ${ddmm(pd(sh.date))} gespeichert`)}return}
   if(sh.mode==='off'){if(await put('off',sh.date,{reason:sh.reason,by:dev,at:Date.now()})){closeS();toast(`${ddmm(pd(sh.date))} als ${sh.reason} markiert`)}return}
   const s=num($('st').value),noEnd=$('en').value.trim()==='',e=num($('en').value);if(!isFinite(s)||(!noEnd&&!(e>s)))return;
   const old=sh.id?S.trips.get(sh.id):null,id=sh.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -471,6 +495,7 @@ $('save').onclick=async()=>{
   if(await put('trips',id,data)){closeS();toast(noEnd?'Abholen gespeichert. Absetzen trägst du später nach.':old&&isOpen(old)?'Fahrt abgeschlossen':old?'Fahrt geändert':'Fahrt gespeichert');if(S.off.has(sh.date))del('off',sh.date)}
 };
 $('del').onclick=async()=>{
+  if(sh.mode==='reset'&&sh.rid){const id=sh.rid,r=S.resets.get(id);if(await del('resets',id)){closeS();toast('Trip-Reset gelöscht',()=>put('resets',id,r))}return}
   if(sh.mode==='off'){const o=S.off.get(sh.date),d=sh.date;if(await del('off',d)){closeS();toast('Freier Tag entfernt',()=>put('off',d,o))}return}
   const id=sh.id,t=S.trips.get(id);if(await del('trips',id)){closeS();toast('Fahrt gelöscht',()=>put('trips',id,t))}
 };

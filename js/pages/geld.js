@@ -2,7 +2,8 @@
    Was im Monat übrig bleibt: Einnahmen (eigene, Vergütung aus „Ausbildung“, Fahrgeld und Einzelnes) minus Fixkosten
    (aus „Verträge“) minus Ausgaben (inklusive Geschenke und Reisen) minus Zurückgelegtes ·
    pro Tag noch drin bis zum Zahltag · Kategorien mit Budget, Vorschlag lernt mit · Verlauf über 6 Monate ·
-   Sparziele mit Termin und automatischem Zurücklegen · Kassenzettel per Foto · Geliehen · Fahrgeld. */
+   Sparziele mit Termin und automatischem Zurücklegen · Kassenzettel per Foto · Geliehen ·
+   Fahrgemeinschaft (bezahlte Wochen automatisch) und Tanken mit Verbrauch · Reisen eigene Kategorie, Reisekasse zählt nicht doppelt. */
 (function () {
   const S = AS.store, Z = AS.zeit;
   const G = () => S.d.geld;
@@ -17,30 +18,38 @@
     { id: 'sonst', name: 'Sonstiges', icon: 'tag', farbe: '#8C9BB5', budget: 0 }
   ];
   const WOERTER = { essen: /(essen|döner|doener|pizza|burger|mensa|kantine|bäcker|baecker|café|cafe|kaffee|restaurant|imbiss|mcdonald|lieferando|trinken)/i, einkauf: /(rewe|edeka|lidl|aldi|penny|netto|kaufland|einkauf|supermarkt|drogerie|dm\b|rossmann|amazon)/i, fahrt: /(tank|benzin|diesel|sprit|parken|bahn|bus|ticket|fahrkarte|werkstatt|auto|waschanlage)/i, freizeit: /(kino|spiel|konzert|fußball|fussball|verein|training|netflix|spotify|steam|playstation|xbox|bowling|party|club|freizeit)/i, kleidung: /(kleidung|schuhe|hose|jacke|shirt|trikot|pullover|hoodie|zalando|h&m|primark)/i };
+  const REISE = { id: 'reise', name: 'Reisen', icon: 'airplane', farbe: '#FF9B6A', budget: 0 };
   const kats = () => (G().kategorien && G().kategorien.length ? G().kategorien : KAT_START);
-  const katVon = id => kats().find(k => k.id === id) || kats()[kats().length - 1];
+  const katVon = id => id === 'reise' ? REISE : kats().find(k => k.id === id) || kats()[kats().length - 1];
   const monatName = m => Z.MONATE[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
   const kurzMonat = m => Z.MONATE[+m.slice(5) - 1].slice(0, 3);
   const plusMonat = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const monateBis = (iso, von = Z.heute()) => { const a = Z.datum(von), b = Z.datum(iso); return Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()); };
 
   /* ---------- Rechnen ---------- */
-  const verguetungNetto = m => { const e = G().einnahmen.find(x => x.link === 'verguetung'); if (!e || !AS.verguetungMonat) return 0; const b = AS.verguetungMonat(m); return b ? Math.max(0, b - (+e.abzug || 0)) : 0; };
+  /* Abzüge pro Ausbildungsjahr (steigen mit dem Brutto); ältere Einträge mit einem festen Betrag gelten für alle Jahre */
+  const abzugIm = (e, m) => { const j = AS.ausbildungsJahrVon ? AS.ausbildungsJahrVon(m + '-15') : 1, l = e.abzuege || []; return +(l[j - 1] != null && l[j - 1] !== '' ? l[j - 1] : e.abzug) || 0; };
+  const verguetungNetto = m => { const e = G().einnahmen.find(x => x.link === 'verguetung'); if (!e || !AS.verguetungMonat) return 0; const b = AS.verguetungMonat(m); return b ? Math.max(0, b - abzugIm(e, m)) : 0; };
   const einnahmen = m => G().einnahmen.reduce((s, e) => s + (e.link === 'verguetung' ? verguetungNetto(m) : AS.monatlich(e.betrag, e.intervall)), 0);
-  const extra = m => (G().extra || []).filter(x => (x.datum || '').startsWith(m));
+  const fgGeld = m => AS.fg ? AS.fg.monatGeld(m) : [];
+  const extra = m => (G().extra || []).filter(x => (x.datum || '').startsWith(m)).concat(fgGeld(m).filter(x => x.art === 'ein').map(x => ({ ...x, art: 'fg' })));
   const zurueck = m => (G().spar || []).filter(x => (x.datum || '').startsWith(m)).reduce((s, x) => s + (+x.betrag || 0), 0);
   const fix = () => AS.vertraegeMonat ? AS.vertraegeMonat() : 0;
   function ausgaben(m) {
     const eigene = G().ausgaben.filter(a => (a.datum || '').startsWith(m)).map(a => ({ ...a, quelle: 'eigen' }));
     const gesch = AS.geschenke ? AS.geschenke.ausgaben(m).map(a => ({ ...a, quelle: 'geschenk', kat: 'sonst' })) : [];
-    const reisen = ((S.d.urlaub || {}).reisen || []).flatMap(r => (r.ausgaben || []).filter(a => (a.datum || '').startsWith(m)).map(a => ({ ...a, text: a.text + ' (' + r.name + ')', quelle: 'reise', kat: 'freizeit' })));
-    return eigene.concat(gesch, reisen).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
+    /* Reisen haben eine eigene Kategorie ohne Budget. Läuft die Reise über eine Reisekasse (Sparziel), ist das Geld schon
+       beim Zurücklegen abgezogen worden: dann zählt die Ausgabe nicht noch einmal (kasse: true). */
+    const reisen = ((S.d.urlaub || {}).reisen || []).flatMap(r => { const kasse = !!(r.sparziel && G().sparziele.some(z => z.id === r.sparziel)); return (r.ausgaben || []).filter(a => (a.datum || '').startsWith(m)).map(a => ({ ...a, text: a.text + ' (' + r.name + ')', quelle: 'reise', kat: 'reise', kasse })); });
+    const tanken = (G().tanken || []).filter(t => (t.datum || '').startsWith(m)).map(t => ({ id: t.id, datum: t.datum, betrag: t.betrag, text: 'Tanken' + (t.liter ? ' ' + String(t.liter).replace('.', ',') + ' l' : ''), quelle: 'tanken', kat: 'fahrt' }));
+    const fg = fgGeld(m).filter(x => x.art === 'aus').map(x => ({ ...x, quelle: 'fg', kat: 'fahrt' }));
+    return eigene.concat(gesch, reisen, tanken, fg).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
   }
   function monat(m) {
-    const ein = einnahmen(m), ex = extra(m).reduce((s, x) => s + (+x.betrag || 0), 0), fx = fix(), aus = ausgaben(m), summeAus = aus.reduce((s, a) => s + (+a.betrag || 0), 0), sp = zurueck(m);
+    const ein = einnahmen(m), ex = extra(m).reduce((s, x) => s + (+x.betrag || 0), 0), fx = fix(), aus = ausgaben(m), summeAus = aus.filter(a => !a.kasse).reduce((s, a) => s + (+a.betrag || 0), 0), sp = zurueck(m);
     return { ein, ex, fx, aus, summeAus, sp, rest: ein + ex - fx - summeAus - sp };
   }
-  const proKat = aus => { const o = {}; aus.forEach(a => { const k = katVon(a.kat).id; o[k] = (o[k] || 0) + (+a.betrag || 0); }); return o; };
+  const proKat = aus => { const o = {}; aus.filter(a => !a.kasse).forEach(a => { const k = katVon(a.kat).id; o[k] = (o[k] || 0) + (+a.betrag || 0); }); return o; };
   /* Kategorie-Vorschlag: zuerst, was du früher bei gleichem Text gewählt hast, dann Stichwörter */
   AS.geldKat = function (text) {
     const t = String(text || '').trim().toLowerCase(); if (!t) return null;
@@ -91,11 +100,11 @@
         ${verlaufKarte(m)}
         ${sparKarte()}
         ${geliehenKarte()}
-        ${fahrgeldKarte(m)}
+        ${fgKarte(m)}
       </div>`;
   }
   function katKarte(m, x) {
-    const pk = proKat(x.aus), l = kats().filter(k => k.budget || pk[k.id]);
+    const pk = proKat(x.aus), l = kats().filter(k => k.budget || pk[k.id]).concat(pk.reise ? [REISE] : []);
     return `<section class="glas wg-k gd-kat" style="--v:1"><h3>${AS.i('chart-pie')}Kategorien<button class="btn klein" data-g="kats">${AS.i('sliders-horizontal')}Budgets</button></h3>
       ${l.map(k => { const v = pk[k.id] || 0, ueber = k.budget && v > k.budget; return `<div class="gd-kz ${ueber ? 'ueber' : ''}" style="--c:${k.farbe}"><span class="gd-ki">${AS.i(k.icon)}</span><span class="gd-kn">${AS.esc(k.name)}</span><b>${AS.euro(v)}${k.budget ? ` <small>/ ${AS.euro(k.budget)}</small>` : ''}</b>${k.budget ? AS.leiste(v, k.budget, ueber ? '#FF6B6B' : k.farbe) : ''}</div>`; }).join('') || '<p class="mini">Noch keine Ausgaben in diesem Monat. Unter „Budgets“ legst du fest, wie viel du pro Kategorie ausgeben willst.</p>'}</section>`;
   }
@@ -104,7 +113,7 @@
     return `<section class="glas wg-k gd-aus" style="--v:2"><h3>${AS.i('shopping-cart')}Ausgaben<span class="mini">${x.aus.length} im ${Z.MONATE[+m.slice(5) - 1]}</span></h3>
       <div class="gd-neu"><input id="gd-t" placeholder="Wofür? z. B. Tanken" maxlength="60" autocomplete="off"><input id="gd-b" placeholder="Betrag" inputmode="decimal" maxlength="9"><button class="btn voll" data-g="schnell" aria-label="Hinzufügen">${AS.i('plus')}</button></div>
       <div class="gd-kchips" id="gd-kchips">${kats().map(k => `<button class="gd-kc ${vor === k.id ? 'an' : ''}" data-kc="${k.id}" style="--c:${k.farbe}">${AS.i(k.icon)}${AS.esc(k.name)}</button>`).join('')}</div>
-      ${x.aus.slice(0, 40).map(a => { const k = katVon(a.kat); return `<button class="gd-a" ${a.quelle === 'eigen' ? `data-aus="${a.id}"` : a.quelle === 'geschenk' ? `data-bezug="geschenk|${a.id}"` : ''}><span class="gd-ai" style="--c:${k.farbe}">${AS.i(a.quelle === 'geschenk' ? 'gift' : a.quelle === 'reise' ? 'airplane' : k.icon)}</span><span class="gd-at">${AS.esc(a.text || 'Ausgabe')}<span class="mini">${a.datum ? Z.kurz(a.datum) : ''}${a.quelle === 'eigen' ? ' · ' + AS.esc(k.name) : a.quelle === 'geschenk' ? ' · aus Geschenkideen' : ' · aus Urlaub'}${a.foto ? ' · Kassenzettel' : ''}</span></span><b>${AS.euro(a.betrag, 2)}</b></button>`; }).join('') || '<p class="mini">Noch nichts eingetragen.</p>'}</section>`;
+      ${x.aus.slice(0, 40).map(a => { const k = katVon(a.kat); return `<button class="gd-a" ${a.quelle === 'eigen' ? `data-aus="${a.id}"` : a.quelle === 'geschenk' ? `data-bezug="geschenk|${a.id}"` : a.quelle === 'tanken' ? `data-tank="${a.id}"` : ''}><span class="gd-ai" style="--c:${k.farbe}">${AS.i(a.quelle === 'geschenk' ? 'gift' : a.quelle === 'reise' ? 'airplane' : a.quelle === 'tanken' ? 'gas-pump' : a.quelle === 'fg' ? 'car' : k.icon)}</span><span class="gd-at">${AS.esc(a.text || 'Ausgabe')}<span class="mini">${a.datum ? Z.kurz(a.datum) : ''}${a.quelle === 'eigen' ? ' · ' + AS.esc(k.name) : a.quelle === 'geschenk' ? ' · aus Geschenkideen' : a.quelle === 'tanken' ? ' · Tanken & Fahrt' : a.quelle === 'fg' ? ' · Fahrgemeinschaft' : a.kasse ? ' · aus der Reisekasse, zählt nicht doppelt' : ' · aus Urlaub'}${a.foto ? ' · Kassenzettel' : ''}</span></span><b class="${a.kasse ? 'gd-kasse' : ''}">${AS.euro(a.betrag, 2)}</b></button>`; }).join('') || '<p class="mini">Noch nichts eingetragen.</p>'}</section>`;
   }
   function verlaufKarte(m) {
     const ms = [...Array(6)].map((_, i) => plusMonat(m, i - 5)), w = ms.map(x => ({ m: x, ...monat(x) })), max = Math.max(1, ...w.map(x => Math.abs(x.rest)));
@@ -125,12 +134,64 @@
       ${l.length ? `<div class="gd-gs"><span>Dir schuldet man <b>${AS.euro(mir, 2)}</b></span><span>Du schuldest <b>${AS.euro(ich, 2)}</b></span></div>` : ''}
       ${l.map(x => `<div class="gd-gz"><button class="gd-gn" data-gel="${x.id}"><b>${AS.esc(x.wer)}</b><span class="mini">${x.richtung === 'mir' ? 'schuldet dir' : 'du schuldest'}${x.text ? ' · ' + AS.esc(x.text) : ''} · seit ${Z.kurz(x.datum)}${x.erinnern ? ' · Erinnerung ' + Z.kurz(x.erinnern) : ''}</span></button><b class="${x.richtung === 'mir' ? 'gruen' : 'rot'}">${AS.euro(x.betrag, 2)}</b><button class="rund" data-gel-ok="${x.id}" title="Zurückgezahlt" aria-label="Zurückgezahlt">${AS.i('check')}</button></div>`).join('') || '<p class="mini">Niemand schuldet dir etwas und du niemandem. Trag ein, wenn du Geld verleihst oder leihst.</p>'}</section>`;
   }
-  function fahrgeldKarte(m) {
-    const l = extra(m).filter(x => x.art === 'fahrgeld'), mo = Z.plusTage(Z.heute(), -((Z.datum(Z.heute()).getDay() + 6) % 7)), woche = (G().extra || []).filter(x => x.art === 'fahrgeld' && x.datum >= mo).reduce((s, x) => s + x.betrag, 0);
-    return `<section class="glas wg-k gd-fg" style="--v:6"><h3>${AS.i('car')}Fahrgeld<a class="btn klein" href="./fahrgemeinschaft/" target="_blank" rel="noopener">${AS.i('arrow-square-out')}Fahrgemeinschaft</a></h3>
-      <div class="gd-fgz"><span class="mini">Diese Woche</span><b>${AS.euro(woche, 2)}</b><span class="mini">im ${Z.MONATE[+m.slice(5) - 1]}</span><b>${AS.euro(l.reduce((s, x) => s + x.betrag, 0), 2)}</b></div>
-      <div class="gd-neu"><input id="gd-fb" placeholder="Betrag der Abrechnung" inputmode="decimal" maxlength="9"><button class="btn voll" data-g="fahrgeld">${AS.i('plus')}Eintragen</button></div>
-      <p class="mini">Was du für die Fahrgemeinschaft bekommst, zählt hier als Einnahme. Die Abrechnung selbst bleibt in der Fahrgemeinschafts-App.</p></section>`;
+  /* Fahrgemeinschaft und Tanken: Ausgleich der Woche, bezahlte Wochen zählen automatisch, Tanken bleibt privat */
+  function verbrauch() {
+    const l = (G().tanken || []).filter(t => t.km > 0 && t.liter > 0).sort((a, b) => a.datum.localeCompare(b.datum)), rs = AS.fg ? AS.fg.meineResets() : [], out = [];
+    for (let i = 1; i < l.length; i++) {
+      const v = l[i - 1], n = l[i], reset = v.reset || rs.some(r => r.date >= v.datum && r.date <= n.datum);
+      const km = reset ? n.km : n.km - v.km; if (km > 20) out.push(n.liter / km * 100);
+    }
+    return out.length ? Math.round(out.slice(-3).reduce((s, x) => s + x, 0) / Math.min(3, out.length) * 10) / 10 : null;
+  }
+  function fgKarte(m) {
+    const fg = AS.fg, d = fg && fg.daten; if (fg && !fg.daten) fg.laden().then(x => { if (x && st.main && st.main.isConnected) neu(); });
+    const t = (G().tanken || []).filter(x => (x.datum || '').startsWith(m)), tSum = t.reduce((s, x) => s + x.betrag, 0), letzt = (G().tanken || []).slice().sort((a, b) => b.datum.localeCompare(a.datum))[0], vb = verbrauch();
+    const me = fg ? fg.ich() : 'a', wo = d ? fg.woche(fg.montag(Z.heute())) : null, alt = (G().extra || []).filter(x => x.art === 'fahrgeld' && (x.datum || '').startsWith(m));
+    const netMe = wo ? (me === 'a' ? wo.net : -wo.net) : 0, ander = fg ? fg.name(me === 'a' ? 'b' : 'a') : '';
+    const fl = fg ? fg.monatGeld(m) : [], ein = fl.filter(x => x.art === 'ein').reduce((s, x) => s + x.betrag, 0), aus = fl.filter(x => x.art === 'aus').reduce((s, x) => s + x.betrag, 0);
+    const rs = fg ? fg.meineResets() : [], lr = rs[rs.length - 1];
+    return `<section class="glas wg-k gd-fg" style="--v:6"><h3>${AS.i('car')}Fahrgemeinschaft und Tanken<a class="btn klein" href="./fahrgemeinschaft/" target="_blank" rel="noopener">${AS.i('arrow-square-out')}Öffnen</a></h3>
+      ${!d ? `<p class="mini">${fg && fg.fehler ? AS.esc(fg.fehler) : 'Lädt die Fahrgemeinschaft …'}</p>` : `
+      <div class="gd-fgw"><span class="mini">Diese Woche${wo.offen ? `, ${wo.offen} ${wo.offen === 1 ? 'Fahrt' : 'Fahrten'} offen` : ''}</span><b>${!wo.n ? 'noch keine Fahrten' : netMe === 0 ? 'ausgeglichen' : netMe > 0 ? `${AS.esc(ander)} zahlt dir ${AS.euro(netMe, 2)}` : `du zahlst ${AS.euro(-netMe, 2)} an ${AS.esc(ander)}`}</b>${wo.bezahlt ? '<span class="ap-pill">bezahlt</span>' : ''}</div>
+      <div class="gd-fgz"><span class="mini">Gefahren im ${Z.MONATE[+m.slice(5) - 1]}</span><b>${String(fg.meineKm(m)).replace('.', ',')} km</b><span class="mini">bezahlt erhalten</span><b>${AS.euro(ein, 2)}</b>${aus ? `<span class="mini">bezahlt an ${AS.esc(ander)}</span><b>${AS.euro(aus, 2)}</b>` : ''}</div>`}
+      <div class="gd-fgz"><span class="mini">Getankt im ${Z.MONATE[+m.slice(5) - 1]}</span><b>${AS.euro(tSum, 2)}</b>${letzt && letzt.liter ? `<span class="mini">zuletzt pro Liter</span><b>${AS.euro(letzt.betrag / letzt.liter, 3)}</b>` : ''}${vb ? `<span class="mini">Verbrauch</span><b>${String(vb).replace('.', ',')} l/100 km</b>` : ''}</div>
+      ${t.slice().sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 3).map(x => `<button class="gd-a" data-tank="${x.id}"><span class="gd-ai" style="--c:#3B8CFF">${AS.i('gas-pump')}</span><span class="gd-at">Tanken${x.liter ? ' · ' + String(x.liter).replace('.', ',') + ' l' : ''}<span class="mini">${Z.kurz(x.datum)}${x.km ? ' · Trip ' + String(x.km).replace('.', ',') + ' km' : ''}${x.reset ? ' · danach zurückgesetzt' : ''}</span></span><b>${AS.euro(x.betrag, 2)}</b></button>`).join('')}
+      <div class="gd-fgk"><button class="btn voll" data-g="tanken">${AS.i('gas-pump')}Tanken eintragen</button><button class="btn" data-g="reset">${AS.i('arrow-counter-clockwise')}Trip zurückgesetzt</button></div>
+      <p class="mini">${lr ? `Letzter Trip-Reset: ${Z.kurz(lr.date)} ` : ''}Bezahlte Wochen zählen automatisch als Einnahme oder Ausgabe. Tanken siehst nur du, einen Trip-Reset sieht auch ${AS.esc(ander || 'die andere Person')}, weil er die km-Stände erklärt.${alt.length ? ` Deine ${alt.length} von Hand eingetragenen Fahrgeld-Beträge zählen weiter mit.` : ''}</p></section>`;
+  }
+  function tankFenster(id) {
+    const alt = id ? (G().tanken || []).find(x => x.id === id) : null, t = alt ? { ...alt } : { id: S.id(), datum: Z.heute(), betrag: 0, liter: 0, km: 0, reset: false };
+    AS.fenster(`<h2 class="disp">${alt ? 'Tanken' : 'Getankt'}</h2><p class="mini" style="margin-top:-4px">Bleibt privat in deiner App. Für den Verbrauch einfach jedes Mal volltanken und die Trip-Anzeige ablesen.</p>
+      <div class="zeile"><div class="feld"><label>Betrag</label><input id="tk-b" data-betrag data-schritt="5" value="${AS.zahlText(t.betrag)}"></div><div class="feld"><label>Liter</label><input id="tk-l" inputmode="decimal" value="${t.liter ? AS.zahlText(t.liter) : ''}" placeholder="z. B. 38,5" maxlength="7"></div></div>
+      <div class="zeile"><div class="feld"><label>Trip-Anzeige (km)</label><input id="tk-k" inputmode="decimal" value="${t.km ? AS.zahlText(t.km) : ''}" placeholder="z. B. 612,4" maxlength="8"></div><div class="feld"><label>Datum</label><input id="tk-d" type="date" value="${t.datum}"></div></div>
+      <div class="feld"><label>Preis pro Liter</label><div class="gd-rate-f" id="tk-p">–</div></div>
+      ${alt ? '' : `<label class="schalter-z"><input type="checkbox" id="tk-r"><span>Trip danach zurückgesetzt (auch in der Fahrgemeinschaft eintragen)</span></label>`}
+      <div class="fuss">${alt ? `<button class="btn rot" id="tk-weg">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="tk-ok">${AS.i('check')}Speichern</button></div>`,
+      (el, zu) => {
+        const preis = () => { const b = AS.zahlAus(AS.$('#tk-b', el).value), l = AS.zahlAus(AS.$('#tk-l', el).value); AS.$('#tk-p', el).textContent = b && l ? AS.euro(b / l, 3) : '–'; };
+        preis(); el.addEventListener('input', preis);
+        AS.$('#tk-ok', el).onclick = async () => {
+          t.betrag = AS.zahlAus(AS.$('#tk-b', el).value); t.liter = AS.zahlAus(AS.$('#tk-l', el).value); t.km = AS.zahlAus(AS.$('#tk-k', el).value); t.datum = AS.$('#tk-d', el).value || Z.heute();
+          if (!t.betrag) { AS.ton('fehler'); AS.$('#tk-b', el).focus(); return; }
+          const r = AS.$('#tk-r', el); if (r && r.checked) t.reset = true;
+          S.aendern(d => { d.geld.tanken = d.geld.tanken || []; const l = d.geld.tanken, i = l.findIndex(x => x.id === t.id); if (i >= 0) l[i] = t; else l.push(t); }, 'geld');
+          AS.ton('erledigt'); zu(); neu();
+          if (t.reset && AS.fg) AS.fg.resetSpeichern({ datum: t.datum, km: t.km || null }).then(() => { AS.hinweis('Trip-Reset auch in der Fahrgemeinschaft eingetragen'); neu(); }).catch(e => AS.hinweis(e.message));
+        };
+        const w = AS.$('#tk-weg', el); if (w) w.onclick = () => { zu(); AS.mitUndo('Tanken gelöscht', () => S.aendern(d => d.geld.tanken = (d.geld.tanken || []).filter(x => x.id !== t.id), 'geld'), neu); neu(); };
+      });
+  }
+  function resetFenster() {
+    AS.fenster(`<h2 class="disp">Trip zurückgesetzt</h2><p class="mini" style="margin-top:-4px">Wird in der Fahrgemeinschaft gespeichert, ${AS.esc(AS.fg ? AS.fg.name(AS.fg.ich() === 'a' ? 'b' : 'a') : '')} sieht ihn auch. Dann wundert sich niemand, warum die nächste Fahrt bei 0 anfängt.</p>
+      <div class="zeile"><div class="feld"><label>Datum</label><input id="rs-d" type="date" value="${Z.heute()}"></div><div class="feld"><label>Stand vorher (optional)</label><input id="rs-k" inputmode="decimal" placeholder="km" maxlength="8"></div></div>
+      <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="rs-ok">${AS.i('check')}Speichern</button></div>`,
+      (el, zu) => {
+        AS.$('#rs-ok', el).onclick = async () => {
+          const b = AS.$('#rs-ok', el); b.disabled = true;
+          try { await AS.fg.resetSpeichern({ datum: AS.$('#rs-d', el).value || Z.heute(), km: AS.zahlAus(AS.$('#rs-k', el).value) || null }); AS.ton('erledigt'); AS.hinweis('Trip-Reset gespeichert'); zu(); neu(); }
+          catch (e) { AS.ton('fehler'); AS.hinweis(e.message); b.disabled = false; }
+        };
+      });
   }
 
   function neu() { const y = scrollY; render('still'); scrollTo(0, y); }
@@ -175,15 +236,15 @@
     let l = JSON.parse(JSON.stringify(G().einnahmen));
     const brutto = AS.verguetungMonat ? AS.verguetungMonat(st.monat) : 0;
     const zeilen = () => l.map((e, i) => e.link === 'verguetung'
-      ? `<div class="gd-ez gd-vg"><span class="gd-vgn">${AS.i('student')}<b>Vergütung aus Ausbildung</b><span class="mini">${brutto ? AS.euro(brutto, 2) + ' brutto im ' + Z.MONATE[+st.monat.slice(5) - 1] + ', steigt mit dem Ausbildungsjahr' : 'Beträge unter Ausbildung, Amt, Vergütung eintragen'}</span></span><label class="mini">Abzüge<input value="${AS.zahlText(e.abzug)}" data-ea="${i}" inputmode="decimal" placeholder="0" maxlength="8"></label><button class="rund" data-ew="${i}" aria-label="Entfernen">${AS.i('trash')}</button></div>`
+      ? `<div class="gd-ez gd-vg"><span class="gd-vgn">${AS.i('student')}<b>Vergütung aus Ausbildung</b><span class="mini">${brutto ? AS.euro(brutto, 2) + ' brutto im ' + Z.MONATE[+st.monat.slice(5) - 1] + ', steigt mit dem Ausbildungsjahr' : 'Beträge unter Ausbildung, Amt, Vergütung eintragen'}</span></span><button class="rund" data-ew="${i}" aria-label="Entfernen">${AS.i('trash')}</button><div class="gd-abz">${[0, 1, 2].map(j => `<label class="mini">Abzüge ${j + 1}. Jahr<input value="${AS.zahlText((e.abzuege || [])[j] != null && (e.abzuege || [])[j] !== '' ? e.abzuege[j] : e.abzug)}" data-ea="${i}|${j}" inputmode="decimal" placeholder="0" maxlength="8"></label>`).join('')}</div></div>`
       : `<div class="gd-ez"><input value="${AS.esc(e.name)}" data-en="${i}" placeholder="z. B. Kindergeld" maxlength="40"><input value="${AS.zahlText(e.betrag)}" data-eb="${i}" inputmode="decimal" placeholder="Betrag" maxlength="9"><select data-ei="${i}">${AS.INTERVALLE.map(([k, n]) => `<option value="${k}" ${e.intervall === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="rund" data-ew="${i}" aria-label="Entfernen">${AS.i('trash')}</button></div>`).join('');
-    AS.fenster(`<h2 class="disp">Einnahmen</h2><p class="mini" style="margin-top:-4px">Was regelmäßig reinkommt. Jährliches wird auf den Monat umgerechnet. Bei der Vergütung trägst du die Abzüge ein (Differenz zwischen brutto und dem, was auf dem Konto ankommt, siehe Gehaltsabrechnung).</p><div id="gd-el">${zeilen()}</div>
+    AS.fenster(`<h2 class="disp">Einnahmen</h2><p class="mini" style="margin-top:-4px">Was regelmäßig reinkommt. Jährliches wird auf den Monat umgerechnet. Bei der Vergütung trägst du die Abzüge pro Ausbildungsjahr ein (Differenz zwischen brutto und dem, was auf dem Konto ankommt, siehe Gehaltsabrechnung). Kennst du das nächste Jahr noch nicht, lass den Wert stehen und pass ihn später an.</p><div id="gd-el">${zeilen()}</div>
       <div class="gd-eknopf">${l.some(e => e.link === 'verguetung') ? '' : `<button class="addc2" id="gd-vg">${AS.i('student')}Vergütung aus Ausbildung verknüpfen</button>`}<button class="addc2" id="gd-en">${AS.i('plus')}Einnahme hinzufügen</button></div>
       <div class="fuss"><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="gd-eok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
         el.style.width = 'min(620px,100%)';
         const neuZ = () => { AS.$('#gd-el', el).innerHTML = zeilen(); const v = AS.$('#gd-vg', el); if (v && l.some(e => e.link === 'verguetung')) v.remove(); };
-        el.oninput = el.onchange = e => { const t = e.target; if (t.dataset.en != null) l[+t.dataset.en].name = t.value; if (t.dataset.eb != null) l[+t.dataset.eb].betrag = AS.zahlAus(t.value); if (t.dataset.ei != null) l[+t.dataset.ei].intervall = t.value; if (t.dataset.ea != null) l[+t.dataset.ea].abzug = AS.zahlAus(t.value); };
+        el.oninput = el.onchange = e => { const t = e.target; if (t.dataset.en != null) l[+t.dataset.en].name = t.value; if (t.dataset.eb != null) l[+t.dataset.eb].betrag = AS.zahlAus(t.value); if (t.dataset.ei != null) l[+t.dataset.ei].intervall = t.value; if (t.dataset.ea != null) { const [i, j] = t.dataset.ea.split('|').map(Number), e = l[i]; e.abzuege = e.abzuege || [e.abzug || 0, e.abzug || 0, e.abzug || 0]; e.abzuege[j] = AS.zahlAus(t.value); } };
         el.onclick = e => {
           if (e.target.closest('#gd-en')) { l.push({ id: S.id(), name: '', betrag: 0, intervall: 'monat' }); neuZ(); return; }
           if (e.target.closest('#gd-vg')) { const alt = l.find(x => x.betrag && /vergütung|verguetung|ausbildung/i.test(x.name || '')); if (alt) AS.hinweis('Lösch deine alte Zeile „' + alt.name + '“, sonst zählt die Vergütung doppelt.'); l.unshift({ id: S.id(), name: 'Vergütung', link: 'verguetung', abzug: 0, intervall: 'monat' }); neuZ(); return; }
@@ -270,14 +331,18 @@
     if (a === 'fix') { location.hash = '#/vertraege'; return; }
     if (a === 'ziel-neu') return zielFenster(null);
     if (a === 'gel-neu') return geliehenFenster(null);
+    if (a === 'tanken') return tankFenster(null);
+    if (a === 'reset') return resetFenster();
     if (a === 'fahrgeld') { const f = AS.$('#gd-fb', st.main), b = AS.zahlAus(f.value); if (!b) { AS.ton('fehler'); f.focus(); return; } S.aendern(d => { d.geld.extra = d.geld.extra || []; d.geld.extra.push({ id: S.id(), datum: st.monat === Z.heute().slice(0, 7) ? Z.heute() : st.monat + '-01', betrag: b, text: 'Fahrgeld', art: 'fahrgeld' }); }, 'geld'); AS.ton('erledigt'); neu(); return; }
     const kc = e.target.closest('[data-kc]'); if (kc) { st.kat = st.kat === kc.dataset.kc && st.katFix ? null : kc.dataset.kc; st.katFix = !!st.kat; AS.$$('[data-kc]', st.main).forEach(b => b.classList.toggle('an', b.dataset.kc === st.kat)); AS.ton('klick'); return; }
     const mo = e.target.closest('[data-monat]'); if (mo) { st.monat = mo.dataset.monat; AS.ton('klick'); render('still'); return; }
     const gok = e.target.closest('[data-gel-ok]'); if (gok) { const id = gok.dataset.gelOk; AS.mitUndo('Als zurückgezahlt markiert', () => S.aendern(d => { const x = (d.geld.geliehen || []).find(y => y.id === id); if (x) { x.erledigt = true; if (x.erid) d.erinnerungen = d.erinnerungen.filter(r => r.id !== x.erid); } }, 'geld'), neu); AS.ton('erledigt'); neu(); return; }
     const gl = e.target.closest('[data-gel]'); if (gl) return geliehenFenster(gl.dataset.gel);
     const au = e.target.closest('[data-aus]'); if (au) return ausgabeFenster(au.dataset.aus);
+    const tk = e.target.closest('[data-tank]'); if (tk) return tankFenster(tk.dataset.tank);
     const z = e.target.closest('[data-ziel]'); if (z) return zielFenster(z.dataset.ziel);
   }
+  window.addEventListener('as-fg', () => { if (st.main && st.main.isConnected && location.hash.startsWith('#/geld')) neu(); });
   function taste(e) { if (e.key === 'Enter' && (e.target.id === 'gd-t' || e.target.id === 'gd-b')) { e.preventDefault(); schnell(); } if (e.key === 'Enter' && e.target.id === 'gd-fb') { e.preventDefault(); klick({ target: AS.$('[data-g="fahrgeld"]', st.main) }); } }
   function eingabe(e) { if (e.target.id === 'gd-t') katWahl(e.target.value); }
   function aenderung(e) { if (e.target.id === 'gd-foto' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; kassenzettel(f); } }

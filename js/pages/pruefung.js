@@ -120,8 +120,8 @@ Antworte nur mit JSON: {"karten":[{"thema":"<Themenname genau wie oben>","frage"
   async function fragenErstellen(themen) {
     const auftrag = `Erstelle 10 Prüfungsfragen zum Üben für Auszubildende zum Verwaltungsfachangestellten (Sachsen-Anhalt). Themen: ${themen.map(t => t.name + (t.bereich ? ' (' + t.bereich + ')' : '')).join('; ')}.
 Jede Frage mit genau 3 Antworten, davon genau eine richtig. Kurze, eindeutige Fragen in einfacher Sprache. Fristen und Paragrafen nur, wenn du dir sicher bist; sonst lieber nach Begriffen und Abläufen fragen.
-Antworte nur mit JSON: {"fragen":[{"thema":"<Themenname genau wie oben>","frage":"…","antworten":["…","…","…"],"richtig":0,"erklaerung":"ein Satz"}]}`;
-    const text = await AS.kiSchreiben(auftrag, 2600);
+Antworte nur mit JSON: {"fragen":[{"thema":"<Themenname genau wie oben>","frage":"…","antworten":["…","…","…"],"richtig":0,"erklaerung":"ein kurzer Satz, höchstens 20 Wörter"}]}`;
+    const text = await AS.kiSchreiben(auftrag, 4500);
     let l = []; try { l = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).fragen || []; } catch (e) { throw new Error('Die Antwort war unvollständig. Versuch es bitte noch einmal.'); }
     l = l.filter(f => f && f.frage && Array.isArray(f.antworten) && f.antworten.length >= 2 && f.richtig >= 0 && f.richtig < f.antworten.length).slice(0, 10)
       .map(f => { const t = themen.find(x => x.name.toLowerCase() === String(f.thema || '').toLowerCase()) || themen[0]; return { id: S.id(), thema: t.id, frage: String(f.frage).slice(0, 300), antworten: f.antworten.slice(0, 4).map(x => String(x).slice(0, 160)), richtig: +f.richtig, erklaerung: String(f.erklaerung || '').slice(0, 300) }; });

@@ -4,7 +4,7 @@
    · Zusätzliche Kalender-Einträge: Kündigungsfristen, Reisen */
 (function () {
   const S = AS.store, Z = AS.zeit;
-  AS.euro = (n, nachkomma) => { const v = Math.round((+n || 0) * 100) / 100; return v.toLocaleString('de-DE', { minimumFractionDigits: nachkomma || (v % 1 ? 2 : 0), maximumFractionDigits: 2 }) + ' €'; };
+  AS.euro = (n, nachkomma) => { const f = nachkomma > 2 ? 10 ** nachkomma : 100, v = Math.round((+n || 0) * f) / f; return v.toLocaleString('de-DE', { minimumFractionDigits: nachkomma || (v % 1 ? 2 : 0), maximumFractionDigits: Math.max(2, nachkomma || 0) }) + ' €'; };
   AS.zahlAus = v => { const n = parseFloat(String(v ?? '').replace(/\s|€/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
   AS.zahlText = n => (+n ? String(Math.round(+n * 100) / 100).replace('.', ',') : '');
   const FAKTOR = { woche: 52 / 12, monat: 1, quartal: 1 / 3, halbjahr: 1 / 6, jahr: 1 / 12, einmal: 0 };
