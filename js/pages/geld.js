@@ -82,7 +82,7 @@
           ${tb ? `<div class="gd-tag"><span class="gd-tag-i">${AS.i('wallet')}</span><span><b>${AS.euro(tb.proTag, 2)} pro Tag</b><span class="mini">noch drin, ${tb.zahltag ? `bis zur nächsten Vergütung in ${tb.tage} ${tb.tage === 1 ? 'Tag' : 'Tagen'}` : `bis Monatsende, ${tb.tage} ${tb.tage === 1 ? 'Tag' : 'Tage'}`}</span></span></div>` : ''}
           <button class="gld-z" data-g="einnahmen"><span>${AS.i('arrow-down')}Einnahmen${vg && verguetungNetto(m) ? ' <small>mit Vergütung aus Ausbildung</small>' : ''}</span><b>${AS.euro(x.ein, 2)}</b></button>
           ${x.ex ? `<div class="gld-z"><span>${AS.i('hand-coins')}Fahrgeld und Einzelnes</span><b>+ ${AS.euro(x.ex, 2)}</b></div>` : ''}
-          <button class="gld-z" data-g="fix"><span>${AS.i('file-text')}Fixkosten <small>aus Verträgen</small></span><b>− ${AS.euro(x.fx, 2)}</b></button>
+          <button class="gld-z" data-g="fix"><span>${AS.i('file-text')}Fixkosten <small>${jetzt && AS.vertraegeOffen && AS.vertraegeOffen() ? 'davon noch ' + AS.euro(AS.vertraegeOffen(), 2) + ' diesen Monat' : 'aus Verträgen'}</small></span><b>− ${AS.euro(x.fx, 2)}</b></button>
           <div class="gld-z"><span>${AS.i('shopping-cart')}Ausgaben${gesch ? ` <small>davon Geschenke ${AS.euro(gesch, 2)}</small>` : ''}</span><b>− ${AS.euro(x.summeAus, 2)}</b></div>
           ${x.sp ? `<div class="gld-z"><span>${AS.i('piggy-bank')}Zurückgelegt</span><b>− ${AS.euro(x.sp, 2)}</b></div>` : ''}
           ${!x.ein ? `<p class="mini">Trag deine Einnahmen ein oder verknüpf die Vergütung aus „Ausbildung“, dann rechne ich aus, was übrig bleibt.</p>` : ''}</section>
@@ -153,7 +153,7 @@
       ${a.foto ? `<img class="gd-beleg" id="ga-img" alt="Kassenzettel">` : ''}
       <div class="fuss">${alt ? `<button class="btn rot" id="ga-weg">${AS.i('trash')}</button>` : ''}<span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="ga-ok">${AS.i('check')}Speichern</button></div>`,
       (el, zu) => {
-        if (a.foto && AS.dateiBild) AS.dateiBild(a.foto).then(u => { const i = AS.$('#ga-img', el); if (i && u) i.src = u; }).catch(() => {});
+        if (a.foto && AS.dateiBild) { const u = AS.dateiBild(a.foto), i = AS.$('#ga-img', el); if (i && u) i.src = u; else if (i) i.remove(); }
         el.addEventListener('click', e => { const b = e.target.closest('[data-fk]'); if (!b) return; a.kat = b.dataset.fk; AS.$$('[data-fk]', el).forEach(x => x.classList.toggle('an', x === b)); AS.ton('klick'); });
         AS.$('#ga-t', el).addEventListener('input', e => { const k = AS.geldKat(e.target.value); if (k && !alt) { a.kat = k; AS.$$('[data-fk]', el).forEach(x => x.classList.toggle('an', x.dataset.fk === k)); } });
         AS.$('#ga-ok', el).onclick = () => { a.text = AS.$('#ga-t', el).value.trim() || 'Ausgabe'; a.betrag = AS.zahlAus(AS.$('#ga-b', el).value); a.datum = AS.$('#ga-d', el).value || Z.heute(); if (!a.betrag) { AS.ton('fehler'); return; } S.aendern(d => { const l = d.geld.ausgaben, i = l.findIndex(x => x.id === a.id); if (i >= 0) l[i] = a; else l.push(a); }, 'geld'); AS.ton('erledigt'); zu(); neu(); warnBudget(a.kat); };

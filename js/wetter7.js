@@ -14,6 +14,7 @@
     if (c >= 95) return ['cloud-lightning', 'Gewitter'];
     return ['cloud-rain', 'Regen'];
   }
+  AS.wetterArt = art;
   function laden() {
     const ort = AS.store && AS.store.d.einstellungen.wetter;
     if (!ort || laedt || !navigator.onLine) return;

@@ -4,6 +4,15 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.42 (Verträge, Urlaub)
+
+- Verträge: Fristen-Zeitleiste für 90 Tage, Gruppen (Handy, Abos, Versicherungen, Mitgliedschaften, Wohnen) mit Summen, Abbuchungstag (Geld zeigt, was im Monat noch abgeht), Kundennummer, Kontakt und Fotos der Unterlagen.
+- Kündigung: Vorlage sofort, auf Wunsch formuliert Nox (kostet etwas Guthaben). Fehlende Angaben bleiben als [Platzhalter]. Kopieren oder als Mail öffnen.
+- Preisverlauf: Ändert sich der Betrag, merkt sich die App den alten und zeigt die Erhöhung an. Abo-Check alle 3 Monate („Nutzt du das noch?“). Was-wäre-wenn-Rechner mit Rücklage aufs Sparziel.
+- Urlaub: Urlaubsplaner mit Resturlaub aus „Ausbildung“ und Brückentagen (gesetzliche Feiertage Sachsen-Anhalt, Schulblöcke ausgenommen). „Eintragen“ trägt den Urlaub in der App ein, beantragt ihn aber nicht.
+- Reise: Reisekasse als Sparziel, Ausgaben teilen (die Hälfte landet bei „Geliehen“), Packlisten-Vorlagen mit „letztes Mal nicht abgehakt“, Wetter am Ziel (Open-Meteo, ab etwa 14 Tagen vorher), Tagesplan, Tickets und Buchungen als Foto, Rückblick aus dem Journal.
+- Wunschliste für Ausflüge und Reisen ohne Datum, mit „Planen“.
+
 ## Neu in v0.41 (Geld, Prüfung, Zeitstrahl)
 
 - Geld: „pro Tag noch drin“ bis zur nächsten Vergütung, Vergütung aus „Ausbildung“ verknüpfbar (brutto minus deine Abzüge, steigt mit dem Ausbildungsjahr), Kategorien mit Budget (Vorschlag lernt aus deinen Einträgen), Verlauf der letzten 6 Monate mit Vergleich zum Vormonat.
