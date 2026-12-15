@@ -25,5 +25,7 @@
   };
 
   /* Einfache Fortschrittsleiste */
-  AS.leiste = (teil, ganz, farbe) => { const p = ganz > 0 ? Math.min(100, Math.max(0, teil / ganz * 100)) : 0; return `<div class="lb2 ${ganz > 0 && teil > ganz ? 'ueber' : ''}"><i style="--w:${p}%;--c:${farbe || 'var(--akzent)'}"></i></div>`; };
+  /* Balken: ein Hauptakzent (Farbe des Themas). Rot bleibt für Warnungen. Wer es bunt mag: Studio, Aussehen, „Bunte Balken“. */
+  const WARN = /^#(ff6b6b|ff8a8a|e24b4a)$/i;
+  AS.leiste = (teil, ganz, farbe) => { const p = ganz > 0 ? Math.min(100, Math.max(0, teil / ganz * 100)) : 0, bunt = AS.store && AS.store.d.einstellungen.bunteBalken, c = !farbe ? 'var(--akzent)' : WARN.test(farbe) || bunt ? farbe : 'var(--akzent)'; return `<div class="lb2 ${ganz > 0 && teil > ganz ? 'ueber' : ''}"><i style="--w:${p}%;--c:${c}"></i></div>`; };
 })();

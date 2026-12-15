@@ -383,7 +383,7 @@
       main.onkeydown = taste;
       begruessung();
     },
-    neu: ['termine', 'aufgaben', 'erinnerungen', 'widgets', 'geburtstage', 'wetter', 'alles'],
+    neu: ['termine', 'aufgaben', 'erinnerungen', 'widgets', 'geburtstage', 'wetter', 'geld', 'alles'],
     begruessungZeigen() { S.aendern(d => d.einstellungen.begruessungAm = '', 'still'); begruessung(); }
   };
 })();

@@ -506,7 +506,8 @@
     return kopf('Töne und Bewegung', 'Leise Klicks beim Tippen, Öffnen und Abhaken.') + `<div class="glas stp-k2">
       <div class="st-zeile"><span class="l">Töne</span><button class="schalter ${e.sounds ? 'an' : ''}" data-aktion="sounds" aria-label="Töne an oder aus"></button></div>
       <div class="st-zeile"><span class="l">Probe hören</span><div class="chips">${['klick', 'auf', 'zu', 'erledigt', 'hinweis', 'fehler'].map(t => `<button class="chip" data-ton="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
-      <div class="st-zeile"><span class="l">Weniger Bewegung</span><button class="schalter ${e.wenigBewegung ? 'an' : ''}" data-aktion="bewegung" aria-label="Weniger Bewegung"></button></div></div>`;
+      <div class="st-zeile"><span class="l">Weniger Bewegung</span><button class="schalter ${e.wenigBewegung ? 'an' : ''}" data-aktion="bewegung" aria-label="Weniger Bewegung"></button></div>
+      <div class="st-zeile"><span class="l">Bunte Balken<span class="mini" style="display:block">Aus: alle Fortschrittsbalken in deiner Akzentfarbe, Rot nur für Warnungen</span></span><button class="schalter ${e.bunteBalken ? 'an' : ''}" data-aktion="bunt" aria-label="Bunte Balken"></button></div></div>`;
   }
   function pKategorien() {
     const n = id => S.d.termine.filter(t => t.kat === id).length + S.d.aufgaben.filter(a => a.kat === id && !a.erledigt).length;
@@ -575,7 +576,8 @@
     const zp = (AS.zeichenProtokoll || []).slice(-12).reverse();
     const fl = AS.fehlerListe ? AS.fehlerListe().slice().reverse() : [], zul = AS.sicherung ? AS.sicherung.zuletzt() : 0;
     setTimeout(sicherungenLaden, 0);
-    return kopf('Daten', 'Sichern, einspielen und prüfen, was die App gerade tut.') + `<div class="glas stp-k2 sich-k"><div class="st-zeile"><span class="l">${AS.i('cloud-check')}Wöchentliche Sicherung<span class="mini" style="display:block">${zul ? 'zuletzt ' + new Date(zul).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) : 'noch keine'} · ${AS.sync && AS.sync.verbunden() ? 'in deinem Konto, die letzten 8 Wochen' : 'auf diesem Gerät, melde dich für die Cloud an'}</span></span><button class="btn klein" data-aktion="sich-jetzt">${AS.i('cloud-arrow-up')}Jetzt sichern</button></div><div id="sich-liste"><p class="mini">lädt …</p></div></div>
+    const lk = AS.luecken ? AS.luecken() : [];
+    return kopf('Daten', 'Sichern, einspielen und prüfen, was die App gerade tut.') + (lk.length ? `<div class="glas stp-k2 lk-k"><h3>${AS.i('puzzle-piece')}Damit die App richtig rechnet<span class="mini">${lk.length} offen</span></h3>${lk.map((x, i) => `<button class="lk-z" data-aktion="luecke" data-i="${i}"><span class="lk-c"></span><span class="l">${AS.esc(x.text)}</span><span class="mini">${AS.esc(x.wo)}</span></button>`).join('')}</div>` : '') + `<div class="glas stp-k2 sich-k"><div class="st-zeile"><span class="l">${AS.i('cloud-check')}Wöchentliche Sicherung<span class="mini" style="display:block">${zul ? 'zuletzt ' + new Date(zul).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }) : 'noch keine'} · ${AS.sync && AS.sync.verbunden() ? 'in deinem Konto, die letzten 8 Wochen' : 'auf diesem Gerät, melde dich für die Cloud an'}</span></span><button class="btn klein" data-aktion="sich-jetzt">${AS.i('cloud-arrow-up')}Jetzt sichern</button></div><div id="sich-liste"><p class="mini">lädt …</p></div></div>
       <details class="glas stp-k2 diag fehler-k"><summary>${AS.i('warning')}Fehler<span class="mini">${fl.length ? fl.length + ' gemerkt' : 'keine'}</span></summary>
       <p class="mini">Wenn etwas schiefgeht, steht es hier in normaler Sprache. Schick mir bei Problemen einen Screenshot davon.</p>
       ${fl.map(f => `<div class="st-zeile fz"><span class="l">${new Date(f.am).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}${f.wo ? ' · ' + AS.esc(f.wo) : ''}<span class="mini" style="display:block">${AS.esc(f.text)}</span><code>${AS.esc(f.roh)}</code></span></div>`).join('')}
@@ -583,7 +585,7 @@
       <details class="glas stp-k2 diag"><summary>${AS.i('waveform')}Diagnose: Neuzeichnen<span class="mini">${zp.length ? zp.filter(z => z[2] === 'neu').length + ' von ' + zp.length + ' neu gezeichnet' : 'noch nichts'}</span></summary>
       <p class="mini">Zeigt, wann die aktuelle Seite wegen Daten neu gezeichnet wurde. Zuckt eine Seite, mach hiervon einen Screenshot.</p>
       ${zp.map(z => `<div class="st-zeile"><span class="l">${z[0]} · ${AS.esc(z[1])}</span><span class="mini">${z[2]}</span></div>`).join('') || ''}</details><div class="glas stp-k2">
-      <div class="st-zeile"><span class="l">Sicherung herunterladen</span><button class="btn klein" data-aktion="export">${AS.i('download-simple')}Export</button></div>
+      <div class="st-zeile"><span class="l">Sicherung herunterladen<span class="mini" style="display:block">Alle Daten und Fotos in einer Datei${S.d.einstellungen.exportZuletzt ? ', zuletzt ' + Z.kurz(S.d.einstellungen.exportZuletzt) : ''}. Am iPhone landet sie in der Dateien-App.</span></span><button class="btn klein" data-aktion="export">${AS.i('download-simple')}Export</button></div>
       <div class="st-zeile"><span class="l">Sicherung einspielen</span><label class="btn klein">${AS.i('upload-simple')}Import<input type="file" accept="application/json" data-aktion="import" hidden></label></div>
       <div class="st-zeile"><span class="l">Archiv</span><span class="mini">Einträge werden nach 90 Tagen gelöscht</span></div>
       <div class="st-zeile"><span class="l">Alles zurücksetzen</span><button class="btn klein rot" data-aktion="reset">${AS.i('trash')}Löschen</button></div>
@@ -618,6 +620,8 @@
     const ak2 = t.closest('[data-aktion]'); if (!ak2) return;
     const a = ak2.dataset.aktion;
     if (a === 'sounds') { S.aendern(d => d.einstellungen.sounds = !d.einstellungen.sounds, 'still'); ak2.classList.toggle('an'); AS.ton('klick'); }
+    else if (a === 'luecke') { const x = (AS.luecken() || [])[+ak2.dataset.i]; if (x) x.los(); }
+    else if (a === 'bunt') { S.aendern(d => d.einstellungen.bunteBalken = !d.einstellungen.bunteBalken, 'alles'); ak2.classList.toggle('an'); AS.ton('klick'); }
     else if (a === 'bewegung') { S.aendern(d => d.einstellungen.wenigBewegung = !d.einstellungen.wenigBewegung, 'still'); ak2.classList.toggle('an'); document.body.classList.toggle('wenig-bewegung', S.d.einstellungen.wenigBewegung); AS.ton('klick'); }
     else if (a === 'gruss') { location.hash = '#/heute'; setTimeout(() => AS.seiten.heute.begruessungZeigen(), 300); }
     else if (a === 'rueckblick-an') { S.aendern(d => d.einstellungen.rueckblick = d.einstellungen.rueckblick === false, 'still'); ak2.classList.toggle('an', S.d.einstellungen.rueckblick !== false); AS.ton('klick'); }
@@ -626,7 +630,7 @@
     else if (a === 'sich-hol') { AS.sicherung.holen(e.target.closest('[data-id]').dataset.id).then(d => { const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'alltags-studio-sicherung.json'; l.click(); }).catch(x => AS.fehlerMelden(x, 'Sicherung laden')); }
     else if (a === 'sich-zurueck') { const id = e.target.closest('[data-id]').dataset.id; AS.fragen('Sicherung wiederherstellen?', 'Deine jetzigen Daten werden durch diesen Stand ersetzt. Vorher lege ich automatisch noch eine Sicherung vom jetzigen Stand an.', 'Wiederherstellen', async () => { try { await AS.sicherung.anlegen('vor Wiederherstellen'); const d = await AS.sicherung.holen(id); S.importieren(JSON.stringify(d)); S.aendern(() => { }, 'alles'); AS.ton('erledigt'); AS.hinweis('Sicherung wiederhergestellt'); } catch (x) { AS.fehlerMelden(x, 'Wiederherstellen'); } }); }
     else if (a === 'fehler-leeren') { AS.fehlerLeeren(); AS.ton('zu'); const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane('daten'); }
-    else if (a === 'export') { const blob = new Blob([S.exportieren()], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'alltags-studio-' + Z.heute() + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); AS.ton('erledigt'); }
+    else if (a === 'export') { const o = JSON.parse(S.exportieren()); if (AS.dateien) o._dateien = Object.assign({}, AS.dateien.alle()); S.aendern(d => d.einstellungen.exportZuletzt = Z.heute(), 'still'); const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'alltags-studio-' + Z.heute() + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 2000); AS.ton('erledigt'); }
     else if (a === 'reset') AS.fragen('Alles löschen?', 'Termine, Aufgaben, Journal und Einstellungen auf diesem Gerät werden gelöscht. Lade vorher eine Sicherung herunter, wenn du sie behalten willst.', 'Ja, löschen', () => { S.alles_loeschen(); AS.ton('zu'); AS.hinweis('Alles zurückgesetzt'); });
   }
   function klickTeil2(t) {
@@ -715,7 +719,7 @@
     if (t.id === 'bib-icon' && t.files.length) {
       [...t.files].forEach((datei, i) => AS.dateiSpeichern(datei, 2e5).then(id => { const x = { id: S.id(), name: datei.name.replace(/\.(svg|png)$/i, ''), datei: id }; speichern(d => d.bibliothek.icons.push(x)); const raster = AS.$('#bi-eigen', st.main), neuEl = document.createElement('div'); neuEl.className = 'bi'; neuEl.dataset.biEigen = x.id; neuEl.innerHTML = `<img src="${AS.dateiBild(id)}" alt=""><span>${AS.esc(x.name)}</span><button class="bi-x" data-bi-weg="${x.id}" title="Entfernen">${AS.i('x')}</button>`; raster.insertBefore(neuEl, AS.$('.bi-neu', raster)); if (tempo() === 1) neuEl.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.12)', offset: .7 }, { transform: 'none' }], { duration: 480, delay: i * 90, easing: 'cubic-bezier(.34,1.32,.64,1)', fill: 'backwards' }); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'gross' ? `„${datei.name}“ ist zu groß (bis 200 KB).` : 'Das Symbol konnte ich nicht speichern.'); }));
     }
-    if (t.dataset.aktion === 'import' && t.files[0]) t.files[0].text().then(async x => { if (AS.sicherung) await AS.sicherung.anlegen('vor dem Einspielen').catch(() => { }); try { S.importieren(x); AS.ton('erledigt'); AS.hinweis('Sicherung eingespielt'); } catch (err) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht.'); } });
+    if (t.dataset.aktion === 'import' && t.files[0]) t.files[0].text().then(async x => { if (AS.sicherung) await AS.sicherung.anlegen('vor dem Einspielen').catch(() => { }); try { const o = JSON.parse(x), f = o._dateien; delete o._dateien; S.importieren(JSON.stringify(o)); if (f && AS.dateien) AS.dateien.alleSchreiben(Object.assign({}, AS.dateien.alle(), f)); AS.ton('erledigt'); AS.hinweis(f ? 'Sicherung mit ' + Object.keys(f).length + ' Fotos eingespielt' : 'Sicherung eingespielt'); } catch (err) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht.'); } });
     if (t.id === 'hg-datei' && t.files[0]) AS.bildSpeichernGross(t.files[0]).then(id => { hgSetzen(c => { c.typ = 'foto'; c.bild = id; if (c.blur == null) c.blur = 0; if (c.dunkel == null) c.dunkel = 45; }, true); AS.ton('erledigt'); }).catch(x => { AS.ton('fehler'); AS.hinweis(x === 'voll' ? 'Der Speicher im Gerät ist voll. Mit der Cloud wird das mehr.' : 'Das Bild konnte ich nicht lesen.'); });
   }
   function ueber(e) {
@@ -726,6 +730,7 @@
     v.innerHTML = hgVorschau(id); if (tempo() === 1) AS.$('.hgv-bild', v).animate([{ opacity: .3 }, { opacity: 1 }], { duration: 260 });
   }
 
+  AS.studioBereich = id => { st.bereich = id; if (location.hash.startsWith('#/studio')) { const p = AS.$('#stu-pane', st.main); if (p) p.innerHTML = pane(id); } else location.hash = '#/studio'; };
   AS.seiten.studio = {
     render(m) { st.main = m; render(); m.onclick = klick; m.oninput = eingabe; m.onchange = aenderung; m.onkeydown = null; m.onpointerover = ueber; },
     neu: ['alles']

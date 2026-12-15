@@ -125,8 +125,29 @@ window.AS = window.AS || {};
   };
 
   /* ---------- Handy-Leiste ---------- */
+  /* Dock am Handy: vier Seiten frei wählbar (Einstellung „dock“), Rest unter „Mehr“ */
+  const DOCK_START = ['heute', 'kalender', 'aufgaben', 'journal'];
+  const alleSeiten = () => [...AS.navGefiltert().flatMap(g => g.seiten), ...AS.UNTEN].filter(x => x[0] !== 'studio' || true);
+  AS.dockTabs = function () {
+    const ids = (AS.store.d.einstellungen.dock || DOCK_START).slice(0, 4), al = alleSeiten();
+    const l = ids.map(id => { const x = al.find(y => y[0] === id); return x ? [x[0], x[1], x[2] || 'circle'] : null; }).filter(Boolean);
+    return l.length ? l : DOCK_START.map(id => { const x = al.find(y => y[0] === id) || [id, id, 'circle']; return [x[0], x[1], x[2]]; });
+  };
+  AS.dockAnpassen = function () {
+    let wahl = (AS.store.d.einstellungen.dock || DOCK_START).slice(0, 4); const al = alleSeiten().filter(x => x[2]);
+    const html = () => `<p class="mini" style="margin-top:-4px">Tippe vier Seiten an. Die Reihenfolge ist die Reihenfolge, in der du tippst.</p><div class="dk-l">${al.map(([id, n, ic, f]) => { const i = wahl.indexOf(id); return `<button class="dk-s ${i >= 0 ? 'an' : ''}" data-dk="${id}">${AS.glasIcon(ic, f || AS.SEITEN_FARBE[id], 'klein')}<span>${n}</span>${i >= 0 ? `<b>${i + 1}</b>` : ''}</button>`; }).join('')}</div>`;
+    AS.fenster(`<h2 class="disp">Leiste unten</h2><div id="dk-in">${html()}</div><div class="fuss"><button class="btn" id="dk-std">Standard</button><span class="platz"></span><button class="btn" data-zu>Abbrechen</button><button class="btn voll" id="dk-ok">${AS.i('check')}Speichern</button></div>`, (el, zu) => {
+      const neu = () => AS.$('#dk-in', el).innerHTML = html();
+      el.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; const id = b.dataset.dk; if (wahl.includes(id)) wahl = wahl.filter(x => x !== id); else if (wahl.length < 4) wahl.push(id); else { wahl = wahl.slice(1); wahl.push(id); } AS.ton('klick'); neu(); });
+      AS.$('#dk-std', el).onclick = () => { wahl = DOCK_START.slice(); neu(); };
+      AS.$('#dk-ok', el).onclick = () => { if (wahl.length < 1) { AS.ton('fehler'); return; } AS.store.aendern(d => d.einstellungen.dock = wahl.slice(0, 4), 'alles'); AS.ton('erledigt'); zu(); };
+    });
+  };
+  /* Lange auf die Leiste drücken öffnet „Leiste anpassen“ */
+  (() => { let t = 0; document.addEventListener('pointerdown', e => { if (!e.target.closest('.tabs > button')) return; clearTimeout(t); t = setTimeout(() => { t = 0; AS.dockAnpassen(); }, 650); });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach(n => document.addEventListener(n, e => { if (t && (n !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6)) { clearTimeout(t); t = 0; } }, true)); })();
   AS.tableiste = function (aktiv) {
-    const tabs = [['heute', 'Heute', 'sun'], ['kalender', 'Kalender', 'calendar-blank'], ['aufgaben', 'Aufgaben', 'check-square'], ['journal', 'Journal', 'note-pencil']];
+    const tabs = AS.dockTabs();
     const inTabs = tabs.some(t => t[0] === aktiv), z = badges();
     return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${z[id] ? `<span class="badge tab-badge">${z[id]}</span>` : ''}${n}</button>`).join('')}
       <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.glasIcon('dots-three', AS.SEITEN_FARBE.mehr, 'klein')}Mehr</button></nav>`;
@@ -136,8 +157,9 @@ window.AS = window.AS || {};
     const alt = AS.$('.mehr-blatt'); if (alt) { alt.remove(); return; }
     const el = document.createElement('div');
     el.className = 'mehr-blatt glas';
-    const liste = [...AS.navGefiltert().flatMap(g => g.seiten), ...AS.UNTEN].filter(s => !['heute', 'kalender', 'aufgaben', 'journal'].includes(s[0]));
-    el.innerHTML = liste.map(([id, n, ic, farbe]) => `<button data-geh="${id}">${ic ? AS.glasIcon(ic, farbe || AS.SEITEN_FARBE[id], 'klein') : `<i class="punkt" style="width:14px;height:14px;border-radius:50%;background:${farbe}"></i>`}${n}</button>`).join('');
+    const im = AS.dockTabs().map(x => x[0]), liste = [...AS.navGefiltert().flatMap(g => g.seiten), ...AS.UNTEN].filter(s => !im.includes(s[0]));
+    el.innerHTML = liste.map(([id, n, ic, farbe]) => `<button data-geh="${id}">${ic ? AS.glasIcon(ic, farbe || AS.SEITEN_FARBE[id], 'klein') : `<i class="punkt" style="width:14px;height:14px;border-radius:50%;background:${farbe}"></i>`}${n}</button>`).join('') + `<button class="mb-dock" data-dock-anpassen>${AS.i('dots-six-vertical')}Leiste anpassen</button>`;
+    el.addEventListener('click', e => { if (e.target.closest('[data-dock-anpassen]')) { el.remove(); AS.dockAnpassen(); } });
     document.body.appendChild(el);
     setTimeout(() => document.addEventListener('click', function weg(e) { if (!el.contains(e.target)) { el.remove(); document.removeEventListener('click', weg); } }), 0);
   };

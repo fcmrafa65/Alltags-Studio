@@ -205,6 +205,13 @@ window.AS = window.AS || {};
     (daten.kategorien || []).forEach(k => { if (st[k.id] && k.sticker === undefined) k.sticker = st[k.id]; });
     daten.kategorienV37 = true;
   }
+  // v0.43: neue Widgets „Geld heute“ (nach Aufgaben) und „Jahresziele“ (nach Gewohnheiten)
+  if (daten.widgets && !daten.widgetsV43) {
+    ['pc', 'tablet', 'handy'].forEach(g => { const l = daten.widgets[g]; if (!Array.isArray(l)) return;
+      if (!l.includes('geldheute')) { const i = l.indexOf('aufgaben'); l.splice(i >= 0 ? i + 1 : l.length, 0, 'geldheute'); }
+      if (!l.includes('ziele')) { const i = l.indexOf('gewohnheiten'); l.splice(i >= 0 ? i + 1 : l.length, 0, 'ziele'); } });
+    daten.widgetsV43 = true;
+  }
   // v0.32: Heute neu geordnet. Tagesablauf zuerst, dann Termine, Aufgaben, Notiz, danach der Rest; Adventskalender ans Ende.
   // Getränke und Woche in 3D kommen von der Seite (lassen sich unter „Bearbeiten“ wieder hinzufügen).
   if (daten.widgets && !daten.widgetsV32) {

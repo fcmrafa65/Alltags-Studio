@@ -4,6 +4,18 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.43 (Design und Verbindungen)
+
+- Design: ein Hauptakzent (Farbe des Looks) für alle Fortschrittsbalken, Rot nur für Warnungen; „Bunte Balken“ im Studio unter Aussehen. Kartenköpfe einheitlich mit Aktion als Text rechts. Größere, hellere kleine Schrift, Ziffern in gleicher Breite.
+- Fehler behoben: Die Insel überdeckt am PC nicht mehr den Seitentitel. Überschriften weiter unten bleiben nur noch kurz und leicht unscharf.
+- Verträge am Handy: „Bald entscheiden“ mit einem Menü-Knopf statt drei Knöpfen, nach links wischen markiert als gekündigt (mit Rückgängig).
+- Monatsabschluss: In den ersten 7 Tagen zeigt Geld, was im Vormonat übrig blieb, und legt es mit einem Tipp auf ein Sparziel.
+- Lücken füllen: Studio, Daten zeigt, was der App noch fehlt (Abbuchungstage, Kündigungsfristen, Urlaubsanspruch, Abzüge, Sicherung). Tippen öffnet das richtige Fenster.
+- Sicherung als Datei enthält jetzt auch die Fotos; Einspielen stellt sie wieder her.
+- Offline-Warteschlange: Trip-Resets ohne Internet werden gespeichert und automatisch nachgereicht.
+- Neue Widgets auf Heute: „Geld heute“ (pro Tag noch drin, am Zahltag die Aufteilung der Vergütung) und „Jahresziele“ (Fortschritt automatisch aus Sparzielen, Prüfungsthemen, Berichtsheft, Gewohnheiten).
+- Handy: Die Leiste unten lässt sich anpassen (lange drücken oder „Mehr“, „Leiste anpassen“).
+
 ## Neu in v0.42.1 (Fahrgemeinschaft, Korrekturen)
 
 - Geld liest die Fahrgemeinschaft: Ausgleich der laufenden Woche, gefahrene km im Monat. Bezahlte Wochen zählen automatisch als Einnahme oder Ausgabe (dem Monat des Montags zugeordnet).

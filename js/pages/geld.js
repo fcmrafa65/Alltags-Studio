@@ -95,6 +95,7 @@
           <div class="gld-z"><span>${AS.i('shopping-cart')}Ausgaben${gesch ? ` <small>davon Geschenke ${AS.euro(gesch, 2)}</small>` : ''}</span><b>− ${AS.euro(x.summeAus, 2)}</b></div>
           ${x.sp ? `<div class="gld-z"><span>${AS.i('piggy-bank')}Zurückgelegt</span><b>− ${AS.euro(x.sp, 2)}</b></div>` : ''}
           ${!x.ein ? `<p class="mini">Trag deine Einnahmen ein oder verknüpf die Vergütung aus „Ausbildung“, dann rechne ich aus, was übrig bleibt.</p>` : ''}</section>
+        ${abschlussKarte()}
         ${katKarte(m, x)}
         ${ausgabenKarte(m, x)}
         ${verlaufKarte(m)}
@@ -102,6 +103,15 @@
         ${geliehenKarte()}
         ${fgKarte(m)}
       </div>`;
+  }
+  function abschlussKarte() {
+    const a = AS.monatsAbschluss && AS.monatsAbschluss(); if (!a || st.monat !== Z.heute().slice(0, 7)) return '';
+    const z = a.ziele, vor = [Math.min(50, a.rest), Math.min(100, a.rest), a.rest].filter((v, i, l) => v > 0 && l.indexOf(v) === i);
+    return `<section class="glas wg-k gd-ab" style="--v:1"><h3>${AS.i('calendar-check')}${Z.MONATE[+a.m.slice(5) - 1]} abgeschlossen<button class="btn klein" data-g="ab-spaeter">Später</button></h3>
+      <span class="mini">übrig geblieben</span><b class="disp gd-abz2">${AS.euro(a.rest, 2)}</b>
+      ${z.length ? `<span class="mini">Davon zurücklegen auf</span><div class="gd-abw"><select id="gd-abziel">${z.map(x => `<option value="${x.id}">${AS.esc(x.name)}</option>`).join('')}</select></div>
+        <div class="gd-kchips">${vor.map(v => `<button class="gd-kc" style="--c:var(--akzent)" data-ab="${v}">${v === a.rest ? 'alles, ' : ''}${AS.euro(v, v % 1 ? 2 : 0)}</button>`).join('')}</div>
+        <p class="mini">Der Betrag zählt im ${Z.MONATE[+a.m.slice(5) - 1]}, dort war er übrig. Der Rest bleibt frei.</p>` : `<p class="mini">Leg unten ein Sparziel an, dann kannst du Übriges mit einem Tipp zurücklegen.</p>`}</section>`;
   }
   function katKarte(m, x) {
     const pk = proKat(x.aus), l = kats().filter(k => k.budget || pk[k.id]).concat(pk.reise ? [REISE] : []);
@@ -156,6 +166,7 @@
       <div class="gd-fgz"><span class="mini">Gefahren im ${Z.MONATE[+m.slice(5) - 1]}</span><b>${String(fg.meineKm(m)).replace('.', ',')} km</b><span class="mini">bezahlt erhalten</span><b>${AS.euro(ein, 2)}</b>${aus ? `<span class="mini">bezahlt an ${AS.esc(ander)}</span><b>${AS.euro(aus, 2)}</b>` : ''}</div>`}
       <div class="gd-fgz"><span class="mini">Getankt im ${Z.MONATE[+m.slice(5) - 1]}</span><b>${AS.euro(tSum, 2)}</b>${letzt && letzt.liter ? `<span class="mini">zuletzt pro Liter</span><b>${AS.euro(letzt.betrag / letzt.liter, 3)}</b>` : ''}${vb ? `<span class="mini">Verbrauch</span><b>${String(vb).replace('.', ',')} l/100 km</b>` : ''}</div>
       ${t.slice().sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 3).map(x => `<button class="gd-a" data-tank="${x.id}"><span class="gd-ai" style="--c:#3B8CFF">${AS.i('gas-pump')}</span><span class="gd-at">Tanken${x.liter ? ' · ' + String(x.liter).replace('.', ',') + ' l' : ''}<span class="mini">${Z.kurz(x.datum)}${x.km ? ' · Trip ' + String(x.km).replace('.', ',') + ' km' : ''}${x.reset ? ' · danach zurückgesetzt' : ''}</span></span><b>${AS.euro(x.betrag, 2)}</b></button>`).join('')}
+      ${(() => { const w = AS.warteschlange ? AS.warteschlange.liste() : []; return w.length ? `<div class="gd-warte">${AS.i('cloud-slash')}<span>${w.length === 1 ? 'Ein Trip-Reset wartet' : w.length + ' Trip-Resets warten'} auf Internet und wird nachgereicht.</span></div>` : ''; })()}
       <div class="gd-fgk"><button class="btn voll" data-g="tanken">${AS.i('gas-pump')}Tanken eintragen</button><button class="btn" data-g="reset">${AS.i('arrow-counter-clockwise')}Trip zurückgesetzt</button></div>
       <p class="mini">${lr ? `Letzter Trip-Reset: ${Z.kurz(lr.date)} ` : ''}Bezahlte Wochen zählen automatisch als Einnahme oder Ausgabe. Tanken siehst nur du, einen Trip-Reset sieht auch ${AS.esc(ander || 'die andere Person')}, weil er die km-Stände erklärt.${alt.length ? ` Deine ${alt.length} von Hand eingetragenen Fahrgeld-Beträge zählen weiter mit.` : ''}</p></section>`;
   }
@@ -176,7 +187,7 @@
           const r = AS.$('#tk-r', el); if (r && r.checked) t.reset = true;
           S.aendern(d => { d.geld.tanken = d.geld.tanken || []; const l = d.geld.tanken, i = l.findIndex(x => x.id === t.id); if (i >= 0) l[i] = t; else l.push(t); }, 'geld');
           AS.ton('erledigt'); zu(); neu();
-          if (t.reset && AS.fg) AS.fg.resetSpeichern({ datum: t.datum, km: t.km || null }).then(() => { AS.hinweis('Trip-Reset auch in der Fahrgemeinschaft eingetragen'); neu(); }).catch(e => AS.hinweis(e.message));
+          if (t.reset && AS.fg) AS.fg.resetSpeichern({ datum: t.datum, km: t.km || null }).then(x => { AS.hinweis(x === 'wartet' ? 'Kein Internet: Der Trip-Reset wird nachgereicht' : 'Trip-Reset auch in der Fahrgemeinschaft eingetragen'); neu(); }).catch(e => AS.hinweis(e.message));
         };
         const w = AS.$('#tk-weg', el); if (w) w.onclick = () => { zu(); AS.mitUndo('Tanken gelöscht', () => S.aendern(d => d.geld.tanken = (d.geld.tanken || []).filter(x => x.id !== t.id), 'geld'), neu); neu(); };
       });
@@ -188,7 +199,7 @@
       (el, zu) => {
         AS.$('#rs-ok', el).onclick = async () => {
           const b = AS.$('#rs-ok', el); b.disabled = true;
-          try { await AS.fg.resetSpeichern({ datum: AS.$('#rs-d', el).value || Z.heute(), km: AS.zahlAus(AS.$('#rs-k', el).value) || null }); AS.ton('erledigt'); AS.hinweis('Trip-Reset gespeichert'); zu(); neu(); }
+          try { const x = await AS.fg.resetSpeichern({ datum: AS.$('#rs-d', el).value || Z.heute(), km: AS.zahlAus(AS.$('#rs-k', el).value) || null }); AS.ton('erledigt'); AS.hinweis(x === 'wartet' ? 'Kein Internet: Der Trip-Reset wird gespeichert und nachgereicht' : 'Trip-Reset gespeichert'); zu(); neu(); }
           catch (e) { AS.ton('fehler'); AS.hinweis(e.message); b.disabled = false; }
         };
       });
@@ -332,8 +343,10 @@
     if (a === 'ziel-neu') return zielFenster(null);
     if (a === 'gel-neu') return geliehenFenster(null);
     if (a === 'tanken') return tankFenster(null);
+    if (a === 'ab-spaeter') { const ab = AS.monatsAbschluss(); if (ab) AS.monatsAbschlussBuchen(ab.m, 0); AS.ton('zu'); neu(); return; }
     if (a === 'reset') return resetFenster();
     if (a === 'fahrgeld') { const f = AS.$('#gd-fb', st.main), b = AS.zahlAus(f.value); if (!b) { AS.ton('fehler'); f.focus(); return; } S.aendern(d => { d.geld.extra = d.geld.extra || []; d.geld.extra.push({ id: S.id(), datum: st.monat === Z.heute().slice(0, 7) ? Z.heute() : st.monat + '-01', betrag: b, text: 'Fahrgeld', art: 'fahrgeld' }); }, 'geld'); AS.ton('erledigt'); neu(); return; }
+    const abb = e.target.closest('[data-ab]'); if (abb) { const ab = AS.monatsAbschluss(), zid = (AS.$('#gd-abziel', st.main) || {}).value; if (ab && zid) { AS.monatsAbschlussBuchen(ab.m, +abb.dataset.ab, zid); AS.ton('erledigt'); AS.hinweis(`${AS.euro(+abb.dataset.ab, 2)} zurückgelegt`); neu(); } return; }
     const kc = e.target.closest('[data-kc]'); if (kc) { st.kat = st.kat === kc.dataset.kc && st.katFix ? null : kc.dataset.kc; st.katFix = !!st.kat; AS.$$('[data-kc]', st.main).forEach(b => b.classList.toggle('an', b.dataset.kc === st.kat)); AS.ton('klick'); return; }
     const mo = e.target.closest('[data-monat]'); if (mo) { st.monat = mo.dataset.monat; AS.ton('klick'); render('still'); return; }
     const gok = e.target.closest('[data-gel-ok]'); if (gok) { const id = gok.dataset.gelOk; AS.mitUndo('Als zurückgezahlt markiert', () => S.aendern(d => { const x = (d.geld.geliehen || []).find(y => y.id === id); if (x) { x.erledigt = true; if (x.erid) d.erinnerungen = d.erinnerungen.filter(r => r.id !== x.erid); } }, 'geld'), neu); AS.ton('erledigt'); neu(); return; }
@@ -342,10 +355,12 @@
     const tk = e.target.closest('[data-tank]'); if (tk) return tankFenster(tk.dataset.tank);
     const z = e.target.closest('[data-ziel]'); if (z) return zielFenster(z.dataset.ziel);
   }
+  window.addEventListener('as-warteschlange', () => { if (st.main && st.main.isConnected && location.hash.startsWith('#/geld')) neu(); });
   window.addEventListener('as-fg', () => { if (st.main && st.main.isConnected && location.hash.startsWith('#/geld')) neu(); });
   function taste(e) { if (e.key === 'Enter' && (e.target.id === 'gd-t' || e.target.id === 'gd-b')) { e.preventDefault(); schnell(); } if (e.key === 'Enter' && e.target.id === 'gd-fb') { e.preventDefault(); klick({ target: AS.$('[data-g="fahrgeld"]', st.main) }); } }
   function eingabe(e) { if (e.target.id === 'gd-t') katWahl(e.target.value); }
   function aenderung(e) { if (e.target.id === 'gd-foto' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; kassenzettel(f); } }
+  AS.geldEinnahmen = () => einnahmenFenster();
   AS.geldAusgabe = i => { const text = String(i.text || 'Ausgabe').slice(0, 60), a = { id: S.id(), datum: /^\d{4}-\d{2}-\d{2}$/.test(i.datum || '') ? i.datum : Z.heute(), betrag: AS.zahlAus(i.betrag), text, kat: AS.geldKat(text) || 'sonst' }; S.aendern(d => d.geld.ausgaben.push(a), 'geld'); return a; };
   AS.geldMonat = m => { m = m || Z.heute().slice(0, 7); const x = monat(m); return { einnahmen: x.ein + x.ex, fix: x.fx, ausgaben: x.summeAus, rest: x.rest }; };
   AS.seiten.geld = { render(m) { st.main = m; render('auf'); m.onclick = klick; m.onkeydown = taste; m.oninput = eingabe; m.onchange = aenderung; }, neu: ['geld', 'vertraege', 'geschenke', 'ausbildung', 'alles'] };

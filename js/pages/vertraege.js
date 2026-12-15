@@ -56,7 +56,7 @@
           ${gs.length > 1 ? `<div class="vt-gs">${gs.map(g => `<span>${AS.i(g.ic)}${g.n} <b>${AS.euro(g.l.reduce((s, v) => s + monat(v), 0), 2)}</b></span>`).join('')}</div>` : ''}</section>
         ${zeitleiste()}
         ${ck ? `<section class="glas wg-k vt-ck" style="--v:2"><h3>${AS.i('question')}Abo-Check</h3><p>Nutzt du <b>${AS.esc(ck.name)}</b> noch? Kostet dich ${AS.euro(monat(ck) * 12, 2)} im Jahr.</p><div class="vt-ckb"><button class="btn" data-v="ck-ja" data-id="${ck.id}">${AS.i('check')}Ja, regelmäßig</button><button class="btn" data-v="ck-kaum" data-id="${ck.id}">${AS.i('x')}Kaum noch</button></div></section>` : ''}
-        ${b.length ? `<section class="glas wg-k vt-frist" style="--v:2"><h3>${AS.i('bell')}Bald entscheiden<span class="mini">Nox erinnert dich 4 Wochen vorher</span></h3>${b.map(v => `<div class="vt-fz" data-vid="${v.id}"><span class="vt-ic">${AS.i(v.icon || iconFuer(v.name))}</span><span class="vt-n"><b>${AS.esc(v.name)}</b><span class="mini">kündigen bis ${Z.kurz(v.kuendigenBis)} · ${Z.tageBis(v.kuendigenBis) === 0 ? 'heute' : 'noch ' + Z.tageBis(v.kuendigenBis) + ' Tage'}</span></span><button class="btn klein" data-v="brief" data-id="${v.id}">${AS.i('envelope-simple')}Kündigung</button><button class="btn klein" data-v="behalten" data-id="${v.id}">Behalten</button><button class="btn klein voll" data-v="gekuendigt" data-id="${v.id}">Gekündigt</button></div>`).join('')}</section>` : ''}
+        ${b.length ? `<section class="glas wg-k vt-frist" style="--v:2"><h3>${AS.i('bell')}Bald entscheiden<span class="mini">Nox erinnert dich 4 Wochen vorher</span></h3>${b.map(v => `<div class="vt-fz" data-vid="${v.id}"><span class="vt-ic">${AS.i(v.icon || iconFuer(v.name))}</span><span class="vt-n"><b>${AS.esc(v.name)}</b><span class="mini">kündigen bis ${Z.kurz(v.kuendigenBis)} · ${Z.tageBis(v.kuendigenBis) === 0 ? 'heute' : 'noch ' + Z.tageBis(v.kuendigenBis) + ' Tage'}</span></span><button class="rund vt-mehr" data-v="menu" data-id="${v.id}" aria-label="Entscheiden: ${AS.esc(v.name)}">${AS.i('dots-three')}</button></div>`).join('')}<p class="mini vt-wh">Nach links wischen markiert als gekündigt.</p></section>` : ''}
         <section class="glas wg-k vt-liste" style="--v:3"><h3>${AS.i('file-text')}Alle Verträge<span class="mini">nach Gruppe und Kosten</span></h3>${gs.map(g => `${gs.length > 1 ? `<div class="vt-gk mini">${AS.i(g.ic)}${g.n}</div>` : ''}${g.l.map(zeile).join('')}`).join('') || `<p class="mini">Noch keine Verträge. Trag Handy, Streaming, Versicherungen und Mitgliedschaften ein, dann siehst du, was dich alles zusammen kostet.</p>`}<button class="addc2" data-v="neu">${AS.i('plus')}Vertrag oder Abo eintragen</button></section>
         ${wasWaere(l)}
       </div>`;
@@ -143,9 +143,12 @@ ${name}
   }
   function neu() { const y = scrollY; render('still'); scrollTo(0, y); }
   function klick(e) {
-    const b = e.target.closest('[data-v]'), a = b && b.dataset.v;
+    let b = e.target.closest && e.target.closest('[data-v]'), a = b && b.dataset.v;
+    if (e._v) { a = e._v; b = { dataset: { id: e._id } }; }
     if (a === 'neu') return fenster(null);
     if (a === 'brief') return brief(b.dataset.id);
+    if (a === 'menu') { const v = V().find(x => x.id === b.dataset.id); if (!v) return; AS.fenster(`<h2 class="disp">${AS.esc(v.name)}</h2><p class="mini" style="margin-top:-4px">kündigen bis ${Z.kurz(v.kuendigenBis)} · ${AS.euro(monat(v) * 12, 2)} im Jahr</p>
+      <div class="vt-menu"><button class="btn" data-m="brief">${AS.i('envelope-simple')}Kündigung schreiben</button><button class="btn" data-m="behalten">${AS.i('arrow-clockwise')}Behalten, Frist ein Jahr weiter</button><button class="btn voll" data-m="gekuendigt">${AS.i('check')}Habe ich gekündigt</button></div>`, (el, zu) => { el.addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (!m) return; zu(); klick({ target: Object.assign(document.createElement('button'), { dataset: {} }), _v: m.dataset.m, _id: v.id }); }); }); return; }
     if (a === 'ck-ja' || a === 'ck-kaum') { const id = b.dataset.id; S.aendern(d => { const v = d.vertraege.liste.find(x => x.id === id); v.check = { datum: Z.heute(), antwort: a === 'ck-ja' ? 'ja' : 'kaum' }; }, 'vertraege'); AS.ton('klick'); if (a === 'ck-kaum') { const v = V().find(x => x.id === id); AS.hinweis(v.monatlichKuendbar ? 'Monatlich kündbar, du kannst es gleich kündigen.' : v.kuendigenBis ? 'Kündbar bis ' + Z.kurz(v.kuendigenBis) + '. Die Vorlage ist offen.' : 'Trag die Kündigungsfrist ein, dann erinnere ich dich rechtzeitig.'); brief(id); } neu(); return; }
     if (a === 'ziel') { const zid = AS.$('#vt-ziel', st.main).value, sum = V().filter(v => st.weg[v.id] && !v.gekuendigt).reduce((s, v) => s + monat(v), 0), betrag = Math.round(sum * 100) / 100; S.aendern(d => { const z = d.geld.sparziele.find(x => x.id === zid); if (!z) return; z.stand = Math.round((z.stand + betrag) * 100) / 100; d.geld.spar = d.geld.spar || []; d.geld.spar.push({ id: S.id(), datum: Z.heute(), betrag, ziel: zid }); }, 'geld'); AS.ton('erledigt'); AS.hinweis(`${AS.euro(betrag, 2)} zurückgelegt`); neu(); return; }
     if (a === 'gekuendigt') { const id = b.dataset.id; S.aendern(d => { const v = d.vertraege.liste.find(x => x.id === id); v.gekuendigt = true; }, 'vertraege'); AS.ton('erledigt'); AS.hinweis('Als gekündigt markiert. Trag das Vertragsende ein, wenn du es weißt.'); neu(); return; }
@@ -153,10 +156,19 @@ ${name}
     const wg = e.target.closest('[data-weg]'); if (wg) { st.weg[wg.dataset.weg] = !st.weg[wg.dataset.weg]; AS.ton('klick'); neu(); return; }
     const z = e.target.closest('.vt-z,.vt-tp,.vt-tlz'); if (z) fenster(z.dataset.vid);
   }
+  AS.vertragOeffnen = id => fenster(id);
   AS.vertraegeMonat = () => V().reduce((s, v) => s + monat(v), 0);
   /* Was im laufenden Monat noch abgebucht wird (nur Verträge mit Abbuchungstag, monatliche Zahlung) */
   AS.vertraegeOffen = () => { const t = Z.datum(Z.heute()).getDate(); return V().filter(v => v.tag > t && v.intervall === 'monat' && monat(v) > 0).reduce((s, v) => s + monat(v), 0); };
   AS.vertraegeListe = () => V().map(v => ({ ...v, monat: monat(v) }));
   AS.vertragAnlegen = i => { const v = { id: S.id(), name: String(i.name).slice(0, 40), betrag: AS.zahlAus(i.betrag), intervall: ['monat', 'jahr', 'quartal', 'halbjahr', 'woche'].includes(i.intervall) ? i.intervall : 'monat', kuendigenBis: /^\d{4}-\d{2}-\d{2}$/.test(i.kuendigen_bis || '') ? i.kuendigen_bis : '', vertragsende: '', monatlichKuendbar: !!i.monatlich_kuendbar, gekuendigt: false, notiz: '' }; v.icon = iconFuer(v.name); S.aendern(d => d.vertraege.liste.push(v), 'vertraege'); return v; };
-  AS.seiten.vertraege = { render(m) { st.main = m; render('auf'); m.onclick = klick; m.oninput = m.onchange = m.onkeydown = null; }, neu: ['vertraege', 'alles'] };
+  /* Wischen: Zeile in „Bald entscheiden“ nach links ziehen = gekündigt (mit Rückgängig) */
+  function wischen(m) {
+    let z = null, x0 = 0, dx = 0;
+    m.onpointerdown = e => { const r = e.target.closest('.vt-fz'); if (!r || e.target.closest('button')) return; z = r; x0 = e.clientX; dx = 0; };
+    m.onpointermove = e => { if (!z) return; dx = Math.min(0, e.clientX - x0); if (dx < -6) { z.style.transform = `translateX(${dx}px)`; z.classList.toggle('vt-weg', dx < -80); } };
+    m.onpointerup = m.onpointercancel = () => { if (!z) return; const r = z, id = r.dataset.vid; z = null; r.style.transform = ''; r.classList.remove('vt-weg');
+      if (dx < -80 && id) { AS.mitUndo('Als gekündigt markiert', () => S.aendern(d => { const v = d.vertraege.liste.find(x => x.id === id); if (v) v.gekuendigt = true; }, 'vertraege'), neu); AS.ton('erledigt'); r.style.opacity = '.3'; } };
+  }
+  AS.seiten.vertraege = { render(m) { st.main = m; render('auf'); m.onclick = klick; m.oninput = m.onchange = m.onkeydown = null; wischen(m); }, neu: ['vertraege', 'alles'] };
 })();

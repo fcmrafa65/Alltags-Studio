@@ -419,6 +419,7 @@ Rechtsgrundlagen: ${AS.$('#se-3', el).value}`;
   /* Für „Geld“: Vergütung (brutto) im Monat JJJJ-MM und der nächste Zahltag */
   AS.verguetungMonat = m => { const v = A().verguetung || {}; if (!A().start || !(v.jahre || []).some(Boolean)) return 0; const iso = (m || Z.heute().slice(0, 7)) + '-15'; if (iso < A().start || (A().ende && iso > A().ende)) return 0; return +(v.jahre || [])[ausbildungsJahr(iso) - 1] || 0; };
   AS.zahltagNaechster = zahltag;
+  AS.ausbildungUrlaubFenster = () => abwesenheitFenster('urlaub');
   AS.ausbildungsJahrVon = iso => ausbildungsJahr(iso);
   /* Für „Urlaub“: Urlaubskonto und Urlaub eintragen */
   AS.urlaubKonto = (j = new Date().getFullYear()) => ({ anspruch: +A().urlaubAnspruch || 0, genommen: urlaubGenommen(j) });

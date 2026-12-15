@@ -68,7 +68,7 @@
   };
 
   /* Überschriften schärfen sich beim Scrollen */
-  const sicht = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('scharf'); sicht.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  const sicht = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('scharf'); sicht.unobserve(x.target); } }), { rootMargin: '0px 0px 12% 0px' });
   function ueberschriften() {
     if (ruhig()) return;
     document.querySelectorAll('#haupt h2, #haupt h3, #haupt .disp:not(.kopf .disp)').forEach(h => {

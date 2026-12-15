@@ -56,9 +56,13 @@
   }
   function meineKm(m) { if (!daten) return 0; const me = ich(); return Math.round(daten.trips.filter(t => t.driver === me && t.end_km != null && t.date.startsWith(m)).reduce((s, t) => s + (t.end_km - t.start_km), 0) * 10) / 10; }
   const meineResets = () => daten ? daten.resets.filter(r => r.who === ich()).sort((a, b) => a.date.localeCompare(b.date)) : [];
-  async function resetSpeichern({ datum, km }) {
+  /* Ohne Internet landet der Reset in der Warteschlange und wird später nachgereicht (AS.warteschlange) */
+  async function resetSpeichern({ datum, km, direkt }) {
     const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const r = await fetch(`${URL}/rest/v1/resets`, { method: 'POST', headers: { ...kopf, 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ id, date: datum, who: ich(), km: km == null || !isFinite(km) ? null : Math.round(km * 10) / 10, note: '', dev: 'studio' }) });
+    const parken = () => { AS.warteschlange.dazu({ art: 'reset', datum, km }); return 'wartet'; };
+    if (!direkt && AS.warteschlange && !navigator.onLine) return parken();
+    let r; try { r = await fetch(`${URL}/rest/v1/resets`, { method: 'POST', headers: { ...kopf, 'content-type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ id, date: datum, who: ich(), km: km == null || !isFinite(km) ? null : Math.round(km * 10) / 10, note: '', dev: 'studio' }) }); }
+    catch (e) { if (!direkt && AS.warteschlange) return parken(); throw new Error('Keine Verbindung zur Fahrgemeinschaft.'); }
     if (!r.ok) throw new Error('Der Trip-Reset ließ sich nicht speichern. Internet da?');
     await laden(true); return id;
   }
