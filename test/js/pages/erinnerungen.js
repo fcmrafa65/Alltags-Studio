@@ -34,6 +34,7 @@
     else if ((m = t.match(/\s(jede woche|wöchentlich)\b/i))) { r.wdh = { art: 'woechentlich' }; weg(m[0]); }
     else if ((m = t.match(/\s(jeden monat|monatlich)\b/i))) { r.wdh = { art: 'monatlich' }; weg(m[0]); }
     else if ((m = t.match(/\s(jedes jahr|jährlich)\b/i))) { r.wdh = { art: 'jaehrlich' }; weg(m[0]); }
+    else if ((m = t.match(/\salle\s+(\d+|zwei|drei|vier)?\s*(tage?|wochen?|monate?|jahre?)\b/i))) { const n = { zwei: 2, drei: 3, vier: 4 }[(m[1] || '').toLowerCase()] || +m[1] || 1, e = m[2].toLowerCase(); r.wdh = { art: 'eigene', alle: n, einheit: e.startsWith('tag') ? 'tag' : e.startsWith('woche') ? 'woche' : e.startsWith('monat') ? 'monat' : 'jahr' }; weg(m[0]); }
     if ((m = t.match(/\sübermorgen\b/i))) { r.faellig = Z.plusTage(Z.heute(), 2); weg(m[0]); }
     else if ((m = t.match(/\smorgen\b(?!s)/i))) { r.faellig = Z.plusTage(Z.heute(), 1); weg(m[0]); }
     else if ((m = t.match(/\sheute\b/i))) { r.faellig = Z.heute(); weg(m[0]); }

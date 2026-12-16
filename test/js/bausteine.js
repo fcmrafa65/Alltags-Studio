@@ -25,18 +25,43 @@
   }
 
   /* ---------- Kopf frei ---------- */
-  const WT = /\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so|\d{1,2}\.\d{1,2}\.?)\b/i;
+  const LANG = 'heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag';
+  const KURZ = 'mo|di|mi|do|fr|sa|so';
+  const DAT = '\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?';
   const UHR = /\b(\d{1,2})(?::(\d{2}))?\s*uhr\b|\b(\d{1,2}):(\d{2})\b/i;
+  const LANG_RE = new RegExp(`(^|\\s)(${LANG}|${DAT})(?=$|[\\s,.!?])`, 'i');
+  // Kurzformen (Mo, Di, So …) nur, wenn sie eindeutig ein Tag sind: am Zeilenanfang vor einem großgeschriebenen Wort
+  // oder einer Zahl („Mi Kino“, „Do 18 Uhr“), nach am/ab/bis/für/vor („bis Fr“) oder wenn eine Uhrzeit in der Zeile steht.
+  // So wird „so schnell wie möglich“ nicht zum Sonntag.
+  function kurzTag(t) {
+    return new RegExp(`^(${KURZ})\\.?\\s+[A-ZÄÖÜ0-9]`, 'i').test(t) && /^\S+\s+[A-ZÄÖÜ0-9]/.test(t)
+      || new RegExp(`\\b(am|ab|bis|für|vor)\\s+(${KURZ})\\.?(?=$|[\\s,.!?])`, 'i').test(t)
+      || (UHR.test(t) && new RegExp(`(^|\\s)(${KURZ})\\.?(?=$|[\\s,.!?])`, 'i').test(t));
+  }
+  const FRIST = new RegExp(`\\b(bis|für|vor|spätestens)\\s+(?:zum\\s+|nächsten\\s+|kommenden\\s+)?(${LANG}|${KURZ}|${DAT})(?![\\wäöüß])`, 'i');
+  const TUN = /\b(kaufen|bezahlen|überweisen|zahlen|machen|schreiben|erledigen|anrufen|abgeben|einreichen|holen|abholen|schicken|senden|besorgen|putzen|aufräumen|mähen|lernen|lesen|vorbereiten|kündigen|beantragen|ausfüllen|drucken|packen|waschen|reparieren|bestellen|buchen|antworten|melden)\b/i;
+  // Datum, Uhrzeit und das Verhältniswort davor aus dem Titel nehmen („am 24.12. Oma besuchen“ → „Oma besuchen“)
+  function titelOhneZeit(t, kurz) {
+    const tag = `(?:${LANG}${kurz ? '|' + KURZ : ''})\\.?|${DAT}`, zeit = '\\d{1,2}(?::\\d{2})?\\s*uhr|\\d{1,2}:\\d{2}';
+    let x = t.replace(new RegExp(`(^|\\s)(?:(?:am|um|ab|bis|für|vor|spätestens|gegen)\\s+)?(?:zum\\s+|nächsten\\s+|kommenden\\s+)?(?:${tag}|${zeit})(?=$|[\\s,.!?])`, 'gi'), '$1');
+    x = x.replace(/\s{2,}/g, ' ').replace(/^[\s,.\-–]+|[\s,\-–]+$/g, '').trim();
+    return x ? x.charAt(0).toUpperCase() + x.slice(1) : t;
+  }
   function einordnen(z) {
     const t = z.trim(); if (!t) return null;
-    if (/\b(jeden|jede|täglich|werktags|wöchentlich)\b/i.test(t) || /^erinner/i.test(t)) { const r = AS.erinnerungLesen ? AS.erinnerungLesen(t) : { titel: t }; return { typ: 'erinnerung', text: t, titel: r.titel || t, info: r.wdh ? 'Serie' : r.zeit ? (r.faellig ? Z.kurz(r.faellig) + ' ' : '') + r.zeit : 'Erinnerung' }; }
-    if (UHR.test(t) || WT.test(t)) {
-      const r = AS.terminLesen ? AS.terminLesen(t) : { titel: t }, datumDa = WT.test(t);
-      const datum = datumDa && r.datum ? r.datum : Z.heute();
-      return { typ: 'termin', text: t, titel: r.titel || t, datum, start: r.start || '', ende: r.ende || '', kat: r.kat, info: Z.kurz(datum) + (r.start ? ' ' + r.start : '') };
+    if (/\b(jeden|jede|jedes|täglich|werktags|wöchentlich|monatlich)\b/i.test(t) || /\balle\s+(\d+|zwei|drei|vier)?\s*(tage?|wochen?|monate?|jahre?)\b/i.test(t) || /^erinner/i.test(t)) { const r = AS.erinnerungLesen ? AS.erinnerungLesen(t) : { titel: t }; return { typ: 'erinnerung', text: t, titel: r.titel || t, info: r.wdh ? 'Serie' : r.zeit ? (r.faellig ? Z.kurz(r.faellig) + ' ' : '') + r.zeit : '' }; }
+    const kurz = kurzTag(t), uhr = UHR.test(t), datumDa = LANG_RE.test(t) || kurz;
+    const r = (uhr || datumDa) && AS.terminLesen ? AS.terminLesen(t) : {};
+    const datum = datumDa && r.datum ? r.datum : Z.heute();
+    // Frist oder Erledigung ohne Uhrzeit: Aufgabe mit Fälligkeit statt ganztägigem Termin
+    if (datumDa && !uhr && (FRIST.test(t) || TUN.test(t))) {
+      const kat = AS.aufgabeKat ? AS.aufgabeKat(t) : null, titel = titelOhneZeit(t, kurz);
+      return { typ: 'aufgabe', text: t, titel, kat, faellig: datum, info: (FRIST.test(t) ? 'bis ' : '') + Z.kurz(datum) };
     }
+    if (uhr || datumDa) return { typ: 'termin', text: t, titel: titelOhneZeit(t, kurz), datum, start: r.start || '', ende: r.ende || '', kat: r.kat, info: Z.kurz(datum) + (r.start ? ' ' + r.start : '') };
     const kat = AS.aufgabeKat ? AS.aufgabeKat(t) : null, kn = kat && (S.d.kategorien || []).find(k => k.id === kat); return { typ: 'aufgabe', text: t, titel: t, kat, info: kn ? kn.name : '' };
   }
+  AS.kopfEinordnen = einordnen;
   const NAME = { termin: 'Termin', aufgabe: 'Aufgabe', erinnerung: 'Erinnerung' };
   const chipsHtml = () => st.zeilen.split('\n').map(einordnen).filter(Boolean).map(x => `<span class="bx-chip bx-${x.typ}">${NAME[x.typ]}${x.info ? ' · ' + AS.esc(x.info) : ''}</span>`).join('');
   function wKopf() {
@@ -50,7 +75,7 @@
     S.aendern(d => {
       l.forEach(x => {
         if (x.typ === 'termin') { d.termine.push({ id: S.id(), titel: x.titel, datum: x.datum, start: x.start, ende: x.ende || (x.start ? plusMin(x.start, 60) : ''), kat: x.kat || 'privat' }); n.termin++; }
-        if (x.typ === 'aufgabe') { d.aufgaben.push({ id: S.id(), titel: x.titel, faellig: null, spalte: 'woche', erledigt: false, teile: [], notiz: '', kat: x.kat, erinnerung: '' }); n.aufgabe++; }
+        if (x.typ === 'aufgabe') { const h = Z.heute(), sp = !x.faellig ? 'woche' : x.faellig <= h ? 'heute' : x.faellig <= Z.plusTage(h, 7) ? 'woche' : 'spaeter'; d.aufgaben.push({ id: S.id(), titel: x.titel, faellig: x.faellig || null, spalte: sp, erledigt: false, teile: [], notiz: '', kat: x.kat, erinnerung: '' }); n.aufgabe++; }
       });
     }, 'bausteine-still');
     l.filter(x => x.typ === 'erinnerung').forEach(x => { if (AS.erinnerungNeu && AS.erinnerungNeu(x.text)) n.erinnerung++; });

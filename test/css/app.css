@@ -1920,7 +1920,7 @@ body.wenig-bewegung .holo,body.wenig-bewegung .wg[data-wid="geburtstag"]{animati
 html.weihnachten .hg{opacity:0;transition:opacity .8s}
 /* Warmes Glas statt kühlem Blau, damit alles zum Kaminlicht passt */
 html.weihnachten{--glas:linear-gradient(160deg,rgba(255,240,220,.10),rgba(255,240,220,.03)),rgba(30,19,12,.5)!important;--glas-rand:rgba(255,226,190,.16)!important}
-html.weihnachten.wn-gold{--akzent:#FFB547!important;--akzent-hell:#FFD48A!important;--duo:#FFC266!important}
+html.weihnachten.wn-gold:not([data-stil="planer"]){--akzent:#FFB547!important;--akzent-hell:#FFD48A!important;--duo:#FFC266!important}
 html.weihnachten .glas{box-shadow:inset 0 1px 0 rgba(255,240,220,.14),0 18px 40px rgba(0,0,0,.32)}
 html.weihnachten .kopf h1,html.weihnachten .kopf .datum,html.weihnachten #kopf-titel{text-shadow:0 2px 26px rgba(0,0,0,.55)}
 @media (prefers-reduced-motion:reduce){.wn-szene{transition:none}}
@@ -3426,3 +3426,5 @@ b,.disp,.gd-kz b,.gd-a b,.vt-n .mini,.gld-z b,td.num{font-variant-numeric:tabula
 .stl-v-planer{background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--akzent) 45%,transparent),transparent 60%),#0a0706}.stl-v-planer b{font-family:Anton,sans-serif;font-weight:400;background:linear-gradient(180deg,color-mix(in srgb,var(--akzent) 35%,#fff),var(--akzent));-webkit-background-clip:text;background-clip:text;color:transparent}.stl-v-planer i{background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--akzent) 45%,transparent);box-shadow:0 0 14px -4px var(--akzent)}
 .stl-rad-k{margin-top:12px}
 .stl-rad{margin-top:12px;max-width:260px}
+/* v0.44: Sprungziele (Suche, Fokus, scrollIntoView) nicht hinter Dock und Insel verstecken */
+@media (max-width:859px){html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
