@@ -39,7 +39,8 @@
   /* Stile: Standard (wie bisher), Planer (css/stil-planer.css). Jeder Stil steckt in eigener Datei. */
   AS.STILE = [
     { id: 'standard', name: 'Standard', info: 'Glas und Looks wie bisher' },
-    { id: 'planer', name: 'Planer', info: 'Dunkel, Leuchten, schmale Zahlen', akzent: '#FF5A1F' }
+    { id: 'planer', name: 'Planer', info: 'Dunkel, Leuchten, schmale Zahlen', akzent: '#FF5A1F' },
+    { id: 'himmel', name: 'Himmel', info: 'Abendhimmel, helles Glas, Apple-Schrift', akzent: '#FF8A4C' }
   ];
   AS.aussehenAnwenden = function () {
     const a = A(), l = AS.look(), st = AS.STILE.find(x => x.id === a.stil) || AS.STILE[0], akz = a.akzent || (st.akzent || l.akzent), root = document.documentElement.style;
@@ -51,6 +52,7 @@
     if (AS.eigeneSchriftAnwenden) AS.eigeneSchriftAnwenden();
     const hg = AS.$('.hg'); if (hg) { hg.style.background = AS.lookVerlauf(l); AS.$$('i', hg).forEach((k, i) => k.style.background = l.kugeln[i % l.kugeln.length]); }
     AS.hintergrund(AS.aktiveSeite || 'heute');
+    if (AS.weihnachtenPruefen) AS.weihnachtenPruefen();
   };
 
   /* Hintergrund einer Seite: eigene Einstellung oder Standard */

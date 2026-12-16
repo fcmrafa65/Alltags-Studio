@@ -1,0 +1,89 @@
+/* Stil „Himmel“ (v0.45): Abendhimmel von Blau zu Pfirsich mit weichen Wolken, helles Glas mit blauem Ton,
+   Apple-Systemschrift (auf Windows und ohne Apple-Schrift: Inter). Greift nur bei html[data-stil="himmel"].
+   Diese Datei löschen = Stil weg, Standard und Planer bleiben unberührt. Akzentfarbe: var(--akzent) aus Studio, Aussehen.
+   Am Handy (grober Zeiger oder schmal) ziehen die Wolken nicht und das Glas ist weniger unscharf, das spart Akku. */
+
+html[data-stil="himmel"]{
+  --hm-schrift:-apple-system,"SF Pro Display","SF Pro Text",Inter,sans-serif;
+  --hm-glas:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.09)),rgba(36,92,184,.30);
+  --glas:var(--hm-glas)!important;
+  --glas-rand:rgba(255,255,255,.34)!important;
+  --text:#ffffff;--text2:rgba(255,255,255,.86);--text3:rgba(255,255,255,.72);
+}
+html[data-stil="himmel"] body{background:#3E7FE0;font-family:var(--hm-schrift)}
+html[data-stil="himmel"] body,html[data-stil="himmel"] button,html[data-stil="himmel"] input,html[data-stil="himmel"] textarea,html[data-stil="himmel"] select{font-family:var(--hm-schrift)}
+
+/* Himmel: oben tiefes Blau, unten Abendrot. Eigene Hintergrundbilder und die Weihnachtsszene ruhen in diesem Stil. */
+html[data-stil="himmel"] .hg{opacity:1!important;background:linear-gradient(180deg,#2C68CF 0%,#3F86E6 38%,#7FB2EE 62%,#F2C1A0 84%,#F7AE82 100%)!important}
+html[data-stil="himmel"] .hg-foto,html[data-stil="himmel"] .wn-szene{display:none!important}
+html[data-stil="himmel"].weihnachten body::after{display:none}
+/* Wolken: zwei Wolkenbänke aus weichen Flecken, ziehen langsam */
+html[data-stil="himmel"] .hg::before,html[data-stil="himmel"] .hg::after{content:"";position:absolute;pointer-events:none;filter:blur(26px);will-change:transform}
+html[data-stil="himmel"] .hg::before{right:-6%;top:8%;width:58vw;height:46vh;opacity:.95;
+  background:
+    radial-gradient(30% 34% at 30% 55%,#FFD2B4 0 55%,transparent 72%),
+    radial-gradient(26% 30% at 52% 40%,#FFC39E 0 52%,transparent 72%),
+    radial-gradient(24% 26% at 72% 50%,#FBB892 0 50%,transparent 72%),
+    radial-gradient(34% 22% at 50% 70%,#F7A983 0 50%,transparent 74%),
+    radial-gradient(18% 20% at 86% 36%,#FFE0CB 0 45%,transparent 72%);
+  animation:hmZiehen 140s ease-in-out infinite alternate}
+html[data-stil="himmel"] .hg::after{left:-10%;bottom:-6%;width:120vw;height:40vh;opacity:.9;
+  background:
+    radial-gradient(22% 40% at 12% 60%,rgba(255,255,255,.75) 0 45%,transparent 72%),
+    radial-gradient(20% 36% at 34% 72%,rgba(255,226,206,.85) 0 45%,transparent 72%),
+    radial-gradient(26% 42% at 60% 66%,rgba(255,214,190,.8) 0 45%,transparent 72%),
+    radial-gradient(22% 38% at 86% 74%,rgba(255,236,222,.8) 0 45%,transparent 72%);
+  animation:hmZiehen 180s ease-in-out -40s infinite alternate-reverse}
+@keyframes hmZiehen{from{transform:translateX(-3vw)}to{transform:translateX(4vw)}}
+html[data-stil="himmel"] .hg i{background:#fff!important;opacity:.22!important;filter:blur(40px)}
+
+/* Glas: hell, bläulich, mit Lichtkante */
+html[data-stil="himmel"] .glas{backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 18px 44px -14px rgba(20,50,110,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-stil="himmel"] .fenster.glas,html[data-stil="himmel"] .fenster{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.06)),rgba(42,100,192,.9)}
+html[data-stil="himmel"] input,html[data-stil="himmel"] textarea,html[data-stil="himmel"] select{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.34);color:#fff}
+html[data-stil="himmel"] input::placeholder,html[data-stil="himmel"] textarea::placeholder{color:rgba(255,255,255,.7)}
+@media (hover:hover) and (pointer:fine){
+  html[data-stil="himmel"] .wg,html[data-stil="himmel"] .wg-k{transition:transform .25s ease,box-shadow .25s ease}
+  html[data-stil="himmel"] .wg:hover,html[data-stil="himmel"] .wg-k:hover{box-shadow:0 24px 50px -16px rgba(20,50,110,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+}
+
+/* Schrift: groß, halbfett, normale Schreibung, ohne Verlauf */
+html[data-stil="himmel"] .disp{font-family:var(--hm-schrift);font-weight:600;letter-spacing:-.02em;font-stretch:normal}
+html[data-stil="himmel"] .kopf h1{text-shadow:0 2px 24px rgba(20,50,110,.35)}
+html[data-stil="himmel"] .kopf .datum{text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.85)}
+html[data-stil="himmel"] .wg h3,html[data-stil="himmel"] .wg-k h3{font-weight:600;letter-spacing:0}
+html[data-stil="himmel"] .mini{color:rgba(255,255,255,.78)}
+
+/* Knöpfe: weiße Pillen, Hauptknopf in der Akzentfarbe */
+html[data-stil="himmel"] .btn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.34);color:#fff}
+html[data-stil="himmel"] .btn.voll{background:#fff;border-color:#fff;color:#1F57B8}
+html[data-stil="himmel"] .btn.voll .gi,html[data-stil="himmel"] .btn.voll svg{color:#1F57B8}
+html[data-stil="himmel"] .umsch .an,html[data-stil="himmel"] .chip.an{background:#fff!important;color:#1F57B8!important}
+html[data-stil="himmel"] .cb.an,html[data-stil="himmel"] .ak.fertig .cb{background:#fff;border-color:#fff;color:#1F57B8}
+
+/* Seitenleiste und Leiste unten: helles Glas, aktive Seite als weiße Pille */
+html[data-stil="himmel"] .sb{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08)),rgba(60,120,215,.28);border-color:rgba(255,255,255,.34)}
+html[data-stil="himmel"] .sb .an{background:#fff!important;color:#1F57B8!important;box-shadow:0 6px 18px -8px rgba(20,50,110,.5)}
+html[data-stil="himmel"] .sb .an .lbl{color:#1F57B8}
+html[data-stil="himmel"] .tabs .an{background:rgba(255,255,255,.3)!important}
+
+/* Tages-Labels im Kalender: als kleine Pillen, damit sie auf hellem Glas lesbar bleiben */
+html[data-stil="himmel"] .tl{padding:1px 6px;border-radius:99px;background:rgba(20,50,120,.32);text-shadow:none}
+html[data-stil="himmel"] .tl-schule{color:#E3DEFF}html[data-stil="himmel"] .tl-amt{color:#DCEBFF}html[data-stil="himmel"] .tl-urlaub{color:#FFE2CC}html[data-stil="himmel"] .tl-frei{color:#D8F7E5}
+
+/* Farbige Kategorie-Chips: dunklerer Grund, helle Schrift, damit Farben auf hellem Glas lesbar bleiben */
+html[data-stil="himmel"] .kat-chip,html[data-stil="himmel"] .fchip{background:color-mix(in srgb,var(--k) 38%,rgba(16,40,96,.55));color:#fff;border-color:color-mix(in srgb,var(--k) 55%,rgba(255,255,255,.3))}
+html[data-stil="himmel"] .kat-chip .syb{color:#fff}
+
+/* Bausteine im Himmel-Stil */
+html[data-stil="himmel"] .bx-zahl{font-family:var(--hm-schrift);font-weight:600;letter-spacing:-.02em}
+html[data-stil="himmel"] .bx-gk,html[data-stil="himmel"] .bx-henkel{border-color:rgba(255,255,255,.55)}
+
+/* Handy und Tablet mit Finger: stillstehende Wolken, weniger Unschärfe */
+@media (pointer:coarse),(max-width:760px){
+  html[data-stil="himmel"] .hg::before,html[data-stil="himmel"] .hg::after{animation:none}
+  html[data-stil="himmel"] .hg::before{width:90vw;height:34vh;right:-30%;top:12%}
+  html[data-stil="himmel"] .glas{backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+}
+@media (prefers-reduced-motion:reduce){html[data-stil="himmel"] .hg::before,html[data-stil="himmel"] .hg::after{animation:none}}
+body.wenig-bewegung .hg::before,body.wenig-bewegung .hg::after{animation:none!important}

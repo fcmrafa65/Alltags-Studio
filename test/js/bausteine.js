@@ -1,7 +1,7 @@
 /* Bausteine (v0.44): neue Widgets für Heute, nutzbar in jedem Stil (Baukasten unter Heute, Bearbeiten).
    kopffrei  Ein Gedanke pro Zeile, „Sortieren“ verteilt in Termine, Aufgaben und Erinnerungen
    top3      Die drei wichtigsten Dinge heute (S.d.top3['JJJJ-MM-TT'] = [{ id, text, ok, aufgabe }])
-   wasser    Glas mit steigender Flüssigkeit (journal[tag].liter.wasser, wie im Journal)
+   wasser    Getränke-Regal: ein Gefäß pro Getränk (journal[tag].liter[id], wie im Journal), Tasse, Sprudel oder Glas
    schlaf    Stunden der letzten Nacht und 7 Tage (journal[tag].schlaf.std, wie im Journal)
    fokus     Minuten per Regler, Start legt einen Fokus-Termin an (die Insel zählt runter); S.d.fokus.log
    lebensrad 8 Bereiche, Punkte im Netz oder Balken ziehen (S.d.lebensrad = { bereiche:[8], werte:{ 'JJJJ-MM':[8] } })
@@ -95,28 +95,62 @@
       ${l.length < 3 ? `<label class="eingabe bx-t3n">${AS.i('plus')}<input data-bx="t3-neu" placeholder="Was zählt heute? Enter" maxlength="60"></label>${vor.length ? `<div class="bx-chips">${vor.map(a => `<button class="bx-chip" data-bx="t3-auf" data-id="${a.id}">${AS.i('plus')}${AS.esc(a.titel)}</button>`).join('')}</div>` : ''}` : ''}`;
   }
 
-  /* ---------- Wasser ---------- */
-  const wasserG = () => S.d.getraenke.find(g => g.id === 'wasser') || S.d.getraenke[0];
+  /* ---------- Getränke (früher nur Wasser) ----------
+     Ein Gefäß pro Getränk aus Journal → Getränke (Reihenfolge, Farbe, Portion, Ziel, Limit, ausgeblendet = fehlt hier).
+     Form nach Art: Tasse (Kaffee, Tee, Kakao) mit Dampf, Sprudel (Spezi, Cola, Limo, Mezzo, Schorle …) mit Bläschen, sonst Glas mit Welle.
+     Füllstand: Ziel, sonst Limit, sonst übliche Tagesmenge. Über dem Limit wird der Rand rot. Antippen = eine Portion mehr. */
+  const lit = v => (Math.round(v * 100) / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
   const literHeute = id => +(((S.d.journal[Z.heute()] || {}).liter || {})[id]) || 0;
+  const trinkListe = () => (S.d.getraenke || []).filter(g => !g.aus);
+  function gefaessArt(g) {
+    const n = (g.name || '') + ' ' + g.id + ' ' + (g.icon || '');
+    if (g.form) return g.form;
+    if (/kaffee|coffee|tee\b|tea|kakao|cappu|latte|espresso|mug/i.test(n)) return 'tasse';
+    if (/spezi|cola|limo|mezzo|fanta|sprite|sprudel|schorle|mate|energy|bier|radler|pint|soda|brause/i.test(n)) return 'sprudel';
+    return 'glas';
+  }
+  function trinkStand(g) {
+    const i = AS.getraenkeInfo(g), v = literHeute(g.id), voll = i.ziel || i.limit || i.max || 1.5;
+    return { i, v, p: Math.min(1, v / voll), ueber: !!(i.limit && v > i.limit + 1e-6), ok: !!(i.ziel && v >= i.ziel - 1e-6) };
+  }
+  function gefaessHtml(g) {
+    const { i, v, p, ueber, ok } = trinkStand(g), art = gefaessArt(g);
+    const blasen = art === 'sprudel' ? `<span class="bx-blasen" aria-hidden="true">${[...Array(6)].map((_, k) => `<b style="--x:${12 + k * 14}%;--d:${(k * 0.37) % 1.8}s;--s:${4 + (k % 3) * 2}px"></b>`).join('')}</span>` : '';
+    const dampf = art === 'tasse' ? `<span class="bx-dampf" aria-hidden="true"><b></b><b></b><b></b></span>` : '';
+    const soll = i.ziel ? ` / ${lit(i.ziel)}` : i.limit ? ` / max ${lit(i.limit)}` : '';
+    return `<div class="bx-tr ${ueber ? 'ueber' : ''} ${ok ? 'ok' : ''} ${v > 0 ? 'voll' : ''}" style="--k:${g.farbe || 'var(--akzent)'}" data-trid="${g.id}">
+      <button class="bx-gf bx-${art}" data-bx="tr-plus" data-g="${g.id}" aria-label="${AS.esc(g.name)}: ${lit(i.portion)} Liter dazu, jetzt ${lit(v)} Liter">
+        ${dampf}<span class="bx-gk"><i class="bx-fl" style="--p:${p}">${blasen}<svg class="bx-welle" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0Z"/></svg></i></span>${art === 'tasse' ? '<span class="bx-henkel" aria-hidden="true"></span>' : ''}</button>
+      <b class="bx-trn">${AS.esc(g.name)}</b>
+      <span class="bx-trv bx-mono"><span data-trv>${lit(v)}</span>${soll} l</span>
+      <span class="bx-trk"><button class="rund mini-r" data-bx="tr-minus" data-g="${g.id}" aria-label="${AS.esc(g.name)}: eine Portion weniger" ${v > 0 ? '' : 'disabled'}>−</button><button class="rund mini-r" data-bx="tr-plus" data-g="${g.id}" aria-label="${AS.esc(g.name)}: eine Portion mehr">+</button></span>
+    </div>`;
+  }
+  const summeHeute = () => trinkListe().reduce((s, g) => s + literHeute(g.id), 0);
   function wWasser() {
-    const g = wasserG(); if (!g) return `<h3>${AS.i('drop')}Wasser</h3><p class="mini">Leg unter Journal ein Getränk an.</p>`;
-    const i = AS.getraenkeInfo(g), v = literHeute(g.id), ziel = i.ziel || 2, gl = Math.round(v / i.portion), soll = Math.round(ziel / i.portion), p = Math.min(1, v / ziel);
-    return `<h3>${AS.i('drop')}${AS.esc(g.name)}<span class="mini bx-mono">${zahl(v)} / ${zahl(ziel)} l</span></h3>
-      <div class="bx-was"><button class="bx-glas" data-bx="w-plus" aria-label="${AS.esc(g.name)}: eine Portion mehr"><i class="bx-fl" style="--p:${p}"><svg class="bx-welle" viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0Z"/></svg></i></button>
-        <div><b class="bx-zahl disp" data-bx-z>${gl}</b><span class="bx-von">/${soll}</span><div class="bx-punkte">${[...Array(Math.min(12, soll))].map((_, k) => `<i class="${k < gl ? 'an' : ''}"></i>`).join('')}</div>
-        <div class="bx-wk"><button class="rund mini-r" data-bx="w-minus" aria-label="Eine Portion weniger">−</button><button class="rund mini-r" data-bx="w-plus" aria-label="Eine Portion mehr">+</button></div></div></div>`;
+    const l = trinkListe(); if (!l.length) return `<h3>${AS.i('drop')}Getränke</h3><p class="mini">Leg unter Journal → Getränke ein Getränk an.</p>`;
+    return `<h3>${AS.i('drop')}Getränke<span class="mini bx-mono" data-trsum>heute ${lit(summeHeute())} l</span></h3>
+      <div class="bx-regal">${l.map(gefaessHtml).join('')}</div>`;
   }
-  function wasser(delta) {
-    const g = wasserG(); if (!g) return; const i = AS.getraenkeInfo(g), t = Z.heute(), v = Math.max(0, Math.round((literHeute(g.id) + delta * i.portion) * 100) / 100);
-    still(d => { const j = d.journal[t] = d.journal[t] || {}; j.liter = j.liter || {}; j.liter[g.id] = v; });
-    const el = document.querySelector('[data-wid="wasser"]'); if (!el) return;
-    const ziel = i.ziel || 2, gl = Math.round(v / i.portion);
-    const fl = el.querySelector('.bx-fl'); if (fl) fl.style.setProperty('--p', Math.min(1, v / ziel));
-    const z = el.querySelector('[data-bx-z]'); if (z) { if (AS.rollen && !ruhig()) AS.rollen(z, String(gl)); else z.textContent = gl; }
-    el.querySelectorAll('.bx-punkte i').forEach((p, k) => p.classList.toggle('an', k < gl));
-    const m = el.querySelector('h3 .mini'); if (m) m.textContent = `${zahl(v)} / ${zahl(ziel)} l`;
-    AS.ton(delta > 0 ? 'klick' : 'zu'); if (delta > 0 && v >= ziel && v - i.portion < ziel) { AS.ton('erledigt'); AS.hinweis(`${g.name}-Ziel geschafft`); }
+  function trinken(id, delta) {
+    const g = (S.d.getraenke || []).find(x => x.id === id); if (!g) return;
+    const i = AS.getraenkeInfo(g), t = Z.heute(), alt = literHeute(id), v = Math.max(0, Math.round((alt + delta * i.portion) * 100) / 100);
+    if (v === alt) return;
+    still(d => { const j = d.journal[t] = d.journal[t] || {}; j.liter = j.liter || {}; j.liter[id] = v; });
+    const el = document.querySelector(`[data-wid="wasser"] [data-trid="${id}"]`);
+    if (el) {
+      const st2 = trinkStand(g), fl = el.querySelector('.bx-fl'); if (fl) fl.style.setProperty('--p', st2.p);
+      const z = el.querySelector('[data-trv]'); if (z) { if (AS.rollen && !ruhig()) AS.rollen(z, lit(v)); else z.textContent = lit(v); }
+      el.classList.toggle('ueber', st2.ueber); el.classList.toggle('ok', st2.ok); el.classList.toggle('voll', v > 0);
+      const m = el.querySelector('[data-bx="tr-minus"]'); if (m) m.disabled = v <= 0;
+      const gf = el.querySelector('.bx-gf'); if (gf && delta > 0 && !ruhig()) { gf.classList.remove('schwapp'); void gf.offsetWidth; gf.classList.add('schwapp'); }
+      const sm = document.querySelector('[data-wid="wasser"] [data-trsum]'); if (sm) sm.textContent = 'heute ' + lit(summeHeute()) + ' l';
+      if (delta > 0 && st2.ueber && !(i.limit && alt > i.limit + 1e-6)) AS.hinweis(`${g.name}: über deinem Limit von ${lit(i.limit)} l`);
+    }
+    AS.ton(delta > 0 ? 'klick' : 'zu');
+    if (delta > 0 && i.ziel && v >= i.ziel && alt < i.ziel) { AS.ton('erledigt'); AS.hinweis(`${g.name}-Ziel geschafft`); }
   }
+  AS.wasser = d => trinken(((S.d.getraenke || []).find(g => g.id === 'wasser') || trinkListe()[0] || {}).id, d);
 
   /* ---------- Schlaf ---------- */
   const schlafVon = t => { const s = (S.d.journal[t] || {}).schlaf; return s && s.std != null ? +s.std : null; };
@@ -254,8 +288,8 @@
     if (a === 't3-ok') { const id = b.dataset.id; let ref = null; still(d => { const x = (d.top3[Z.heute()] || []).find(y => y.id === id); if (x) { x.ok = !x.ok; ref = x.ok && x.aufgabe; if (ref) { const a2 = d.aufgaben.find(y => y.id === ref); if (a2) { a2.erledigt = true; a2.erledigtAm = Z.heute(); } } } }); AS.ton('erledigt'); if (!ruhig()) b.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.15)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); setTimeout(() => zeichne('top3'), ruhig() ? 0 : 200); return; }
     if (a === 't3-weg') { still(d => { d.top3[Z.heute()] = (d.top3[Z.heute()] || []).filter(x => x.id !== b.dataset.id); }); zeichne('top3'); return; }
     if (a === 't3-auf') { const au = S.d.aufgaben.find(x => x.id === b.dataset.id); if (au) still(d => { d.top3 = d.top3 || {}; (d.top3[Z.heute()] = d.top3[Z.heute()] || []).push({ id: S.id(), text: au.titel, ok: false, aufgabe: au.id }); }); zeichne('top3'); AS.ton('klick'); return; }
-    if (a === 'w-plus') return wasser(1);
-    if (a === 'w-minus') return wasser(-1);
+    if (a === 'tr-plus') return trinken(b.dataset.g, 1);
+    if (a === 'tr-minus') return trinken(b.dataset.g, -1);
     if (a === 's-plus') return schlaf(.5);
     if (a === 's-minus') return schlaf(-.5);
     if (a === 'f-start') return fokusStart();
@@ -323,7 +357,7 @@
   if (AS.WIDGETS) Object.assign(AS.WIDGETS, {
     kopffrei: { name: 'Kopf frei', icon: 'brain', w: 2, h: 1, render: wKopf },
     top3: { name: 'Top 3 heute', icon: 'list-numbers', w: 2, h: 1, render: wTop3 },
-    wasser: { name: 'Wasserglas', icon: 'drop', w: 1, h: 1, render: wWasser },
+    wasser: { name: 'Getränke', icon: 'drop', w: 2, h: 1, render: wWasser },
     schlaf: { name: 'Schlaf', icon: 'moon-stars', w: 1, h: 1, render: wSchlaf },
     fokus: { name: 'Fokus', icon: 'timer', w: 2, h: 1, render: wFokus },
     lebensrad: { name: 'Lebensrad', icon: 'chart-polar', w: 2, h: 2, render: wLebensrad },

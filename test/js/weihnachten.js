@@ -11,7 +11,8 @@
   const schnee = document.createElement('canvas'), sx = schnee.getContext('2d');
 
   function zeitraum(d = new Date()) { const m = d.getMonth(), t = d.getDate(); return m === 11 || (m === 0 && t <= 6); }
-  function aktiv() { const m = E().modus; return m === 'an' || (m === 'auto' && zeitraum()); }
+  // Im Stil „Himmel“ ruht die Weihnachtsszene (der Himmel ist dort der Hintergrund)
+  function aktiv() { const m = E().modus; if (((S.d.aussehen || {}).stil) === 'himmel') return false; return m === 'an' || (m === 'auto' && zeitraum()); }
 
   function sprite(r, innen, mitte) { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(r * 2); const g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, innen); gr.addColorStop(.22, mitte); gr.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return c; }
   function groesse() {
@@ -105,6 +106,7 @@
     stoppen(); if (cv) cv.classList.remove('da');
   }
   function seiteGewechselt(id) { andere = id !== 'heute'; if (!laeuft) zeichnen(performance.now()); }
+  AS.weihnachtenPruefen = () => aktualisieren();
   function aktualisieren() { aktiv() ? einschalten() : ausschalten(); if (cv && aktiv()) { document.documentElement.classList.toggle('wn-gold', E().akzent !== 'eigen'); groesse(); starten(); } }
 
   // Seitenwechsel mitbekommen (Heute zeigt den Raum heller als die anderen Seiten)
