@@ -1,6 +1,6 @@
 /* Alltags-Studio · Grundgerüst */
-@font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:Inter;src:url(../fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format('woff2');font-weight:400 900;font-stretch:62% 100%;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/inter.woff2) format('woff2');font-weight:300 700;font-display:swap}
 
 :root{
   --gleiten:cubic-bezier(.22,1,.36,1);--feder:cubic-bezier(.34,1.32,.64,1);

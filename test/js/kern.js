@@ -7,7 +7,9 @@
   const ZIEL = { // Drehgeschwindigkeit der vier Ringe in Grad pro Sekunde
     ruhig: [4, -7, 10, -14], hoert: [8, -14, 22, -30], denkt: [24, -70, 110, -180], spricht: [6, -10, 18, -26], schlaeft: [1.5, -2.5, 3, -4]
   };
-  const wenig = () => (AS.store && AS.store.d && AS.store.d.einstellungen.wenigBewegung) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // v0.46.1: Systemeinstellung einmal abfragen statt in jedem Bild (spart Rechenzeit)
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)'); let rmAn = rmq.matches; rmq.addEventListener && rmq.addEventListener('change', e => { rmAn = e.matches; });
+  const wenig = () => (AS.store && AS.store.d && AS.store.d.einstellungen.wenigBewegung) || rmAn;
   const alle = new Set();
   let schleife = 0;
 
@@ -24,8 +26,12 @@
   };
 
   let zuletzt = performance.now();
+  // v0.46.1: In Ruhe reichen 30 Bilder pro Sekunde (halbe Arbeit für Akku und Prozessor), beim Zuhören, Denken und Sprechen volle 60
+  const ruhig = k => { const z = (k.opt.zustand && k.opt.zustand()) || 'ruhig'; return (z === 'ruhig' || z === 'schlaeft') && k.auf >= 1 && !(k.blitzT > 0); };
   function laufen(jetzt) {
-    const dt = Math.min(.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+    const roh = (jetzt - zuletzt) / 1000;
+    if (roh < 1 / 34 && [...alle].every(ruhig)) { schleife = requestAnimationFrame(laufen); return; }
+    const dt = Math.min(.05, roh); zuletzt = jetzt;
     if (!document.hidden) for (const k of alle) { if (!k.cv.isConnected) { alle.delete(k); continue; } zeichnen(k, dt); }
     schleife = alle.size ? requestAnimationFrame(laufen) : 0;
   }

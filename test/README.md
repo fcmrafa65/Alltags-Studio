@@ -6,6 +6,7 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 ## Neu in v0.46 (Hell-Modus)
 
+- **v0.46.1, schnellerer Start:** Supabase-Bibliothek, Weihnachtsbild und Aufgaben-Seite laden erst nach dem ersten Bild, alle Stylesheets als eine verkleinerte Datei (`css/app.bundle.css`), Schriften auf die genutzten Stärken gekürzt (Archivo 87 → 60 KB, Inter 47 → 43 KB), Offline-Speicher lädt unveränderte Dateien nicht mehr bei jedem Start neu, das große Symbol-Paket nur noch bei Bedarf, Nox-Kern in Ruhe mit 30 statt 60 Bildern pro Sekunde. Gemessen am gedrosselten Handy: erster Start 3,4 → 2,9 s, jeder weitere Start 0,79 → 0,65 s bis Heute steht.
 - **Hell und Dunkel** (Studio → Aussehen): Dunkel, Hell, wie das Gerät (folgt iPhone, iPad und Windows) oder nach Tageszeit (hell zwischen Sonnenauf- und -untergang über Magdeburg, ohne Internet berechnet). Nox versteht „mach hell“, „dunkel bitte“, „wie das Handy“ und „nach Tageszeit“. Der Wechsel blendet weich über, bei „Weniger Bewegung“ sofort.
 - **Für jeden Stil:** Standard hell mit sanftem Licht in deiner Akzentfarbe, Planer in Papierweiß mit schwarzen schmalen Zahlen, Himmel als Taghimmel mit weißen Wolken und weißem Glas.
 - **Hintergrundbilder und Weihnachtsszene** bleiben sichtbar, unter einem hellen Schleier (der Regler „Abdunkeln“ steuert die Stärke).
