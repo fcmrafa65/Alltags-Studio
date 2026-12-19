@@ -179,8 +179,14 @@ body.wenig-bewegung .bx-blasen b,body.wenig-bewegung .bx-dampf b,body.wenig-bewe
 .ed-plan::-webkit-scrollbar{display:none}
 .ed-pt{min-height:104px;border-radius:14px;padding:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);cursor:pointer;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;min-width:0;transition:background .2s,border-color .2s}
 .ed-pt small{font-size:11px;color:var(--text3)}.ed-pt b{font-size:24px;line-height:1}
+.ed-pt{position:relative}
+.ed-plus{margin-top:auto;align-self:flex-end;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;padding:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--text2);opacity:.75;transition:opacity .2s,background .2s}
+.ed-plus .gi,.ed-plus svg{width:14px;height:14px}
+@media (hover:hover) and (pointer:fine){.ed-plus{opacity:0}.ed-pt:hover .ed-plus,.ed-plus:focus-visible{opacity:1}}
+.ed-plus:focus-visible{opacity:1;outline:2px solid var(--akzent);outline-offset:2px}
+button.ed-pk{border:0;text-align:left;width:100%;cursor:pointer}
 .ed-pt.heute{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
-.ed-pk{display:block;padding:4px 7px;border-radius:8px;background:#fff;color:#1b2433;font-size:11px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;animation:edRein .45s cubic-bezier(.3,.8,.2,1) both}
+.ed-pk{display:block;padding:4px 7px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;border-radius:8px;background:#fff;color:#1b2433;font-size:11px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;animation:edRein .45s cubic-bezier(.3,.8,.2,1) both}
 .ed-pk.ueber{background:#FFD9D2;color:#7a1d10}
 @keyframes edRein{from{transform:translateY(6px) scale(.96);opacity:0}}
 @media (hover:hover) and (pointer:fine){.ed-pt:hover{border-color:color-mix(in srgb,var(--akzent) 55%,transparent)}}
@@ -191,9 +197,14 @@ body.wenig-bewegung .bx-blasen b,body.wenig-bewegung .bx-dampf b,body.wenig-bewe
 @media (max-width:980px){.ed-oben.mit-lauf{grid-template-columns:minmax(0,1fr)}}
 .ed-bibk h3{flex-wrap:wrap}
 .ed-lz{display:block;font-size:52px;line-height:1;margin:4px 0}
-.ed-lb{display:flex;align-items:flex-end;gap:8px;height:84px;margin-top:12px}
-.ed-lb button{flex:1;height:var(--h);border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.28);border:0;padding:0;transform-origin:bottom;animation:bxWachsen .6s cubic-bezier(.3,.8,.2,1) var(--d) both}
-.ed-lb button.top{background:#fff}
+.ed-lb{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+.ed-lb button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0;background:none;border:0;text-align:center}
+.ed-lbw{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.ed-lbs{position:relative;height:78px;display:flex;align-items:flex-end}
+.ed-lbs i{display:block;width:100%;height:var(--h);border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.3);transform-origin:bottom;animation:bxWachsen .6s cubic-bezier(.3,.8,.2,1) var(--d) both}
+.ed-lb button.top .ed-lbs i{background:#fff}
+.ed-lb small{font-size:11px;line-height:1.2;color:var(--text2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+@media (hover:hover) and (pointer:fine){.ed-lb button:hover .ed-lbs i{filter:brightness(1.15)}}
 /* Einplanen-Fenster */
 .ed-wahl{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;margin-bottom:12px}
 .ed-wz{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);text-align:left}
@@ -220,11 +231,27 @@ body.wenig-bewegung .bx-blasen b,body.wenig-bewegung .bx-dampf b,body.wenig-bewe
 .ed-fz{display:flex;align-items:center;gap:8px}.ed-fb{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .ed-fb i{display:block;height:100%;border-radius:99px;background:#fff;transition:width .5s cubic-bezier(.3,.8,.2,1)}
 .ed-gk{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
-@media (prefers-reduced-motion:reduce){.ed-welle i,.ed-lb button,.ed-pk,.ed-hallo{animation:none}.ed-v,.ed-fb i{transition:none}}
-body.wenig-bewegung .ed-welle i,body.wenig-bewegung .ed-lb button,body.wenig-bewegung .ed-pk,body.wenig-bewegung .ed-hallo{animation:none}
+@media (prefers-reduced-motion:reduce){.ed-welle i,.ed-lbs i,.ed-pk,.ed-hallo{animation:none}.ed-v,.ed-fb i{transition:none}}
+body.wenig-bewegung .ed-welle i,body.wenig-bewegung .ed-lbs i,body.wenig-bewegung .ed-pk,body.wenig-bewegung .ed-hallo{animation:none}
 /* Planer-Stil: Mono-Beschriftung, Akzent statt Weiß */
-html[data-stil="planer"] .ed-dat,html[data-stil="planer"] .ed-pt small{font-family:var(--pl-mono)}
+html[data-stil="planer"] .ed-pt small{font-family:var(--pl-mono)}
 html[data-stil="planer"] .ed-hallo{font-family:Anton,Archivo,sans-serif;font-weight:400;text-transform:uppercase}
-html[data-stil="planer"] .ed-pk,html[data-stil="planer"] .ed-fb i,html[data-stil="planer"] .ed-lb button.top{background:var(--akzent);color:#fff}
+html[data-stil="planer"] .ed-pk,html[data-stil="planer"] .ed-fb i,html[data-stil="planer"] .ed-lb button.top .ed-lbs i{background:var(--akzent);color:#fff}
 html[data-stil="planer"] .ed-welle i{background:var(--akzent)}
 html[data-stil="planer"] .ed-los{background:var(--akzent)!important;color:#fff!important}
+
+/* v0.45.1: Handy-Bibliothek in 3 Spalten (stand vorher vor der Grundregel und wurde überschrieben) */
+@media (max-width:760px){.ed-raster{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ed-bk b{font-size:12px}}
+/* v0.45.1: Getränke-Widget in kleiner Größe (1 Spalte): Gefäße schmaler, −/+ ausgeblendet (Antippen gibt eine Portion),
+   bei mehr Getränken als Platz ein weicher Rand rechts als Zeichen zum Wischen */
+[data-wid="wasser"]{container-type:inline-size}
+@container (max-width:300px){
+  .bx-regal{gap:6px}
+  .bx-tr{flex:0 0 60px}
+  .bx-gf{width:44px;height:64px}.bx-sprudel{width:36px;height:68px}.bx-tasse{width:46px;height:46px;margin:18px 8px 0 0}
+  .bx-henkel{right:-11px;top:10px;width:13px;height:19px}
+  .bx-trn{font-size:12px}.bx-trv{font-size:10.5px}
+  .bx-trk{display:none}
+}
+.bx-regal.mehr{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.bx-regal.mehr.ende{-webkit-mask-image:none;mask-image:none}

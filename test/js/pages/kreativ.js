@@ -29,11 +29,10 @@
     const bib = `<section class="glas wg-k ed-bibk" style="--v:0"><h3>${AS.i('images')}Edit-Bibliothek<span class="mini">${E().edits().length} Edits</span><span class="umsch glas ed-uf">${[['alle', 'Alle'], ...E().STUFEN].map(([k, n]) => `<button class="${st.ef === k ? 'an' : ''}" data-ef="${k}">${n}</button>`).join('')}</span></h3>
       <div class="ed-raster">${l.map(k => `<button class="ed-bk" data-kk="${k.id}">${E().vorschau(k)}<b>${AS.esc(k.titel)}</b><small class="mini">${[E().STUFE_NAME[k.stufe], k.song].filter(Boolean).map(AS.esc).join(' · ')}</small></button>`).join('')}<button class="ed-bk ed-neu" data-k="neu">${AS.i('plus')}<b>Neuer Edit</b></button></div></section>`;
     const plan = `<section class="glas wg-k" style="--v:1"><h3>${AS.i('calendar-dots')}Als Nächstes posten<span class="mini">14 Tage · Tag antippen zum Einplanen</span></h3>
-      <div class="ed-plan">${[...Array(14)].map((_, i) => { const t = Z.plusTage(h, i), d = Z.datum(t), x = g[t] || [];
-        return `<div class="ed-pt ${i === 0 ? 'heute' : ''} ${x.length ? 'hat' : ''}" data-ept="${t}" role="button" tabindex="0"><small>${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]}</small><b class="disp">${d.getDate()}</b>${x.map(y => `<span class="ed-pk ${y.ueber ? 'ueber' : ''}" data-kk="${y.k.id}">${AS.esc(y.k.titel)}</span>`).join('')}</div>`; }).join('')}</div></section>`;
+      <div class="ed-plan">${[...Array(14)].map((_, i) => { const t = Z.plusTage(h, i); return E().planTag(t, i, g[t] || [], 'seite'); }).join('')}</div></section>`;
     const lauf = lg ? `<section class="glas wg-k ed-lauf" style="--v:2"><h3>${AS.i('trend-up')}Läuft gut<span class="mini">${lg.zeitraum}</span></h3>
       <b class="disp ed-lz">${lg.zahl(lg.summe)}</b><p class="mini">Aufrufe${lg.top[0] ? `, „${AS.esc(lg.top[0].titel)}“ vorne` : ''} · von dir eingetragen</p>
-      <div class="ed-lb">${lg.top.slice(0, 6).reverse().map((k, i, a) => `<button data-kk="${k.id}" title="${AS.esc(k.titel)}: ${lg.zahl(+k.aufrufe)}" style="--h:${Math.max(8, Math.round(k.aufrufe / lg.top[0].aufrufe * 100))}%;--d:${i * 60}ms" class="${i === a.length - 1 ? 'top' : ''}"></button>`).join('')}</div></section>` : '';
+      <div class="ed-lb">${lg.top.slice(0, 5).map((k, i) => `<button data-kk="${k.id}" class="${i === 0 ? 'top' : ''}" aria-label="${AS.esc(k.titel)}: ${lg.zahl(+k.aufrufe)} Aufrufe"><span class="ed-lbw">${lg.zahl(+k.aufrufe)}</span><span class="ed-lbs"><i style="--h:${Math.max(6, Math.round(k.aufrufe / lg.top[0].aufrufe * 100))}%;--d:${i * 60}ms"></i></span><small>${AS.esc(k.titel)}</small></button>`).join('')}</div></section>` : '';
     return `<div class="ed-oben ${lauf ? 'mit-lauf' : ''}">${bib}${plan}${lauf}</div>`;
   }
   function render(art0) {
@@ -104,12 +103,12 @@
     const k = e.target.closest('[data-kk]'); if (k) return fenster(k.dataset.kk);
   }
   function weg(id) { const m = K().mood.find(x => x.id === id); if (!m) return; AS.fragen('Vom Moodboard entfernen?', '', 'Entfernen', () => { if (m.typ === 'bild') AS.dateien.loeschen(m.wert); S.aendern(d => d.kreativ.mood = d.kreativ.mood.filter(x => x.id !== id), 'kreativ'); neu(); }); }
-  AS.kreativOeffnen = id => fenster(id);
+  // Aus einem Widget geöffnet: warten, bis die Seite wirklich steht (langsame Handys), sonst fehlt st.main beim Speichern
+  AS.kreativOeffnen = (id, n = 0) => { if (st.main && document.body.contains(st.main) && AS.aktiveSeite === 'kreativ') return fenster(id); if (n < 40) setTimeout(() => AS.kreativOeffnen(id, n + 1), 100); };
   let druck = null;
   AS.seiten.kreativ = {
     render(m) {
       st.main = m; render('auf'); m.onclick = klick; m.oninput = null;
-      m.onkeydown = e => { const pt = e.target.closest && e.target.closest('[data-ept]'); if (pt && (e.key === 'Enter' || e.key === ' ') && E()) { e.preventDefault(); E().planen(pt.dataset.ept, neu); } };
       m.onchange = e => { if (e.target.id === 'kr-farbe') { S.aendern(d => d.kreativ.mood.push({ id: S.id(), typ: 'farbe', wert: e.target.value.toUpperCase() }), 'kreativ'); AS.ton('erledigt'); neu(); } };
       m.oncontextmenu = e => { const x = e.target.closest('[data-mood],[data-mood-l]'); if (x) { e.preventDefault(); weg(x.dataset.mood || x.dataset.moodL); } };
       m.onpointerdown = e => { const x = e.target.closest('[data-mood],[data-mood-l]'); if (!x) return; druck = setTimeout(() => weg(x.dataset.mood || x.dataset.moodL), 600); };

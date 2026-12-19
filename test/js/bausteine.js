@@ -150,6 +150,13 @@
     AS.ton(delta > 0 ? 'klick' : 'zu');
     if (delta > 0 && i.ziel && v >= i.ziel && alt < i.ziel) { AS.ton('erledigt'); AS.hinweis(`${g.name}-Ziel geschafft`); }
   }
+  // Kleines Widget mit mehr Getränken als Platz: weicher Rand rechts als Hinweis zum Wischen (verschwindet am Ende)
+  let regalPlan = 0;
+  function regalPruefen() { regalPlan = 0; document.querySelectorAll('.bx-regal').forEach(r => { const mehr = r.scrollWidth > r.clientWidth + 2; r.classList.toggle('mehr', mehr); r.classList.toggle('ende', mehr && r.scrollLeft + r.clientWidth >= r.scrollWidth - 4); }); }
+  const regalBald = () => { if (!regalPlan) regalPlan = requestAnimationFrame(regalPruefen); };
+  new MutationObserver(regalBald).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', regalBald);
+  document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('bx-regal')) regalBald(); }, true);
   AS.wasser = d => trinken(((S.d.getraenke || []).find(g => g.id === 'wasser') || trinkListe()[0] || {}).id, d);
 
   /* ---------- Schlaf ---------- */

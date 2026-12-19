@@ -18,6 +18,8 @@
     'linear-gradient(172deg,#101418 0%,#2c3640 55%,#8aa0b4 100%)', 'linear-gradient(172deg,#3b0d16 0%,#9b2335 55%,#f2a65a 100%)'
   ];
   const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  // fester „Zufall“ pro Edit und Balken (gleicher Edit = gleiche Welle), gut durchmischt
+  const zufall = (id, i) => { let x = (hash(id) + Math.imul(i + 1, 374761393)) | 0; x = Math.imul(x ^ (x >>> 15), 2246822519); x = Math.imul(x ^ (x >>> 13), 3266489917); return (x ^ (x >>> 16)) >>> 0; };
   const verlauf = k => VERL[hash(k.id) % VERL.length];
   const bildUrl = k => k.bild && AS.dateien ? AS.dateien.bild(k.bild) : null;
   const zahl = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : n >= 1e4 ? (n / 1e3).toFixed(1).replace('.', ',') + 'k' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -39,7 +41,7 @@
     return m;
   }
   function laeuft(tage = 30) {
-    const ab = Z.plusTage(Z.heute(), -tage), l = K().karten.filter(k => +k.aufrufe > 0);
+    const ab = Z.plusTage(Z.heute(), -tage), l = K().karten.filter(k => k.stufe === 'online' && +k.aufrufe > 0); // zurückgeschobene Edits zählen nicht mehr mit
     if (!l.length) return null;
     const neu = l.filter(k => (k.datum || '') >= ab), basis = neu.length ? neu : l;
     const summe = basis.reduce((s, k) => s + (+k.aufrufe || 0), 0), top = basis.slice().sort((a, b) => b.aufrufe - a.aufrufe);
@@ -72,7 +74,18 @@
       AS.$('#ed-nok', el).onclick = ok; AS.$('#ed-ni', el).onkeydown = e => { if (e.key === 'Enter') ok(); };
     });
   }
-  AS.edits = { STUFEN, STUFE_NAME, edits, stile, vorschau, verlauf, gepl, laeuft, oeffnen, neueIdee, planen, zahl };
+  // Ein Tag im Posting-Plan. Die Zelle selbst ist nur für Maus und Finger antippbar; für Tastatur und Bildschirmleser
+  // gibt es einen echten „+“-Knopf und jeder geplante Edit ist ein eigener Knopf (keine verschachtelten Schaltflächen).
+  // modus 'widget' nutzt data-ed (Klick-Handler hier), modus 'seite' data-ept und data-kk (Kreativ-Studio).
+  function planTag(t, i, l, modus) {
+    const d = Z.datum(t), w = modus === 'widget', name = Z.kurz(t);
+    const tagAttr = w ? `data-ed="tag" data-t="${t}"` : `data-ept="${t}"`;
+    return `<div class="ed-pt ${i === 0 ? 'heute' : ''} ${l.length ? 'hat' : ''}" ${tagAttr}>
+      <small>${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]}</small><b class="disp">${d.getDate()}</b>
+      ${l.map(x => `<button class="ed-pk ${x.ueber ? 'ueber' : ''}" ${w ? `data-ed="auf" data-id="${x.k.id}"` : `data-kk="${x.k.id}"`} aria-label="${AS.esc(x.k.titel)}${x.ueber ? ', überfällig seit ' + Z.kurz(x.k.geplant) : ''}, öffnen">${AS.esc(x.k.titel)}</button>`).join('')}
+      <button class="ed-plus" ${tagAttr} aria-label="Am ${name} etwas zum Posten einplanen">${AS.i('plus')}</button></div>`;
+  }
+  AS.edits = { planTag, STUFEN, STUFE_NAME, edits, stile, vorschau, verlauf, gepl, laeuft, oeffnen, neueIdee, planen, zahl };
 
   /* ---------- Widgets ---------- */
   const name = () => ((S.d.profil || {}).name || '').trim();
@@ -80,7 +93,7 @@
     const ar = edits('arbeit'), g = gepl(Z.heute(), 14), naechst = Object.keys(g).sort()[0];
     const satz = ar.length ? `${ar.length === 1 ? '„' + AS.esc(ar[0].titel) + '“ ist' : ar.length + ' Edits sind'} gerade in Arbeit${naechst ? ', als Nächstes gepostet wird ' + (naechst === Z.heute() ? 'heute' : Z.kurz(naechst)) : ''}.`
       : naechst ? `Als Nächstes gepostet wird ${naechst === Z.heute() ? 'heute' : Z.kurz(naechst)}.` : 'Heute ist ein guter Tag für einen neuen Edit.';
-    return `<div class="ed-gr"><small class="ed-dat">${Z.lang()}</small>
+    return `<div class="ed-gr">
       <h2 class="disp ed-hallo">${Z.gruss()}${name() ? ', ' + AS.esc(name()) : ''}</h2><p class="ed-satz">${satz}</p>
       <div class="ed-ein" data-kein-lang><input data-ed="ein" maxlength="60" placeholder="Was willst du heute schneiden?" aria-label="Neue Edit-Idee"><button class="rund ed-los" data-ed="los" aria-label="Als Idee speichern">${AS.i('arrow-up')}</button></div></div>`;
   }
@@ -91,17 +104,14 @@
     return `<h3>${AS.i('scissors')}Gerade dran<span class="mini">${k.geplant ? 'posten ' + (k.geplant <= Z.heute() ? 'heute' : Z.kurz(k.geplant)) : 'Schnitt'}</span></h3>
       <div class="ed-gd"><button class="ed-gdb" data-ed="auf" data-id="${k.id}" aria-label="${AS.esc(k.titel)} öffnen">${vorschau(k)}</button>
         <div class="ed-gdt"><b class="ed-tt">${AS.esc(k.titel)}</b><span class="mini">${[k.stil, k.song].filter(Boolean).map(AS.esc).join(' · ') || 'noch ohne Song und Stil'}</span>
-          <span class="ed-welle" aria-hidden="true">${[...Array(14)].map((_, i) => `<i style="--h:${30 + (hash(k.id + i) % 70)}%;--d:${i * 70}ms"></i>`).join('')}</span>
+          <span class="ed-welle" aria-hidden="true">${[...Array(14)].map((_, i) => `<i style="--h:${30 + zufall(k.id, i) % 71}%;--d:${i * 70}ms"></i>`).join('')}</span>
           <div class="ed-fz"><span class="ed-fb"><i style="width:${f}%"></i></span><span class="mini" data-edf>${f} %</span></div>
           <div class="ed-gk"><button class="btn klein" data-ed="mehr" data-id="${k.id}">+10 %</button>${f >= 100 ? `<button class="btn klein voll" data-ed="fertig" data-id="${k.id}">${AS.i('check')}Fertig</button>` : ''}</div></div></div>`;
   }
   function wPlan() {
     const h = Z.heute(), g = gepl(h, 14);
     return `<h3>${AS.i('calendar-dots')}Als Nächstes posten<span class="mini">14 Tage</span></h3>
-      <div class="ed-plan" data-kein-lang>${[...Array(14)].map((_, i) => { const t = Z.plusTage(h, i), d = Z.datum(t), l = g[t] || [];
-        return `<div class="ed-pt ${i === 0 ? 'heute' : ''} ${l.length ? 'hat' : ''}" data-ed="tag" data-t="${t}" role="button" tabindex="0" aria-label="${Z.kurz(t)}${l.length ? ': ' + l.map(x => x.k.titel).join(', ') : ', frei'}">
-          <small>${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]}</small><b class="disp">${d.getDate()}</b>
-          ${l.map(x => `<span class="ed-pk ${x.ueber ? 'ueber' : ''}" data-ed="auf" data-id="${x.k.id}">${AS.esc(x.k.titel)}</span>`).join('')}</div>`; }).join('')}</div>`;
+      <div class="ed-plan" data-kein-lang>${[...Array(14)].map((_, i) => { const t = Z.plusTage(h, i); return planTag(t, i, g[t] || [], 'widget'); }).join('')}</div>`;
   }
   const bibSt = { f: 'alle' };
   function wBib() {
@@ -139,7 +149,6 @@
     }
   }, true);
   document.addEventListener('keydown', e => { const i = e.target.closest && e.target.closest('[data-ed="ein"]'); if (i && e.key === 'Enter') { e.preventDefault(); speichernEin(i); } });
-  document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.ed-pt[data-ed="tag"]'); if (t && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('.ed-pk')) { e.preventDefault(); planen(t.dataset.t, alle); } });
 
   if (AS.WIDGETS) Object.assign(AS.WIDGETS, {
     begruessung: { name: 'Begrüßung', icon: 'sun-horizon', w: 4, h: 1, render: wBegruessung },

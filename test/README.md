@@ -6,6 +6,7 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 ## Neu in v0.45 (Stil Himmel, Edits, Getränke-Regal)
 
+- **v0.45.1, Korrekturen nach der Fehleranalyse:** Himmel-Glas mit kräftigerem Blauton (weiße Schrift jetzt mindestens 4,5 : 1 auch über dem Abendrot), Bibliothek am Handy in 3 Spalten, „Läuft gut“ mit Namen und Zahlen unter den Balken und nur noch für Online-Edits, Getränke-Widget in kleiner Größe kompakt mit Wisch-Hinweis, Begrüßung ohne doppeltes Datum, Posting-Plan mit echtem „+“-Knopf pro Tag statt verschachtelter Schaltflächen.
 - **Stil „Himmel“** (Studio → Aussehen → Stil): Abendhimmel von Blau zu Pfirsich mit ziehenden Wolken, helles Glas, Apple-Systemschrift (auf Windows Inter). Am Handy stehen die Wolken still und das Glas ist weniger unscharf. Eigene Hintergrundbilder und die Weihnachtsszene ruhen in diesem Stil. Datei: `css/stil-himmel.css`.
 - **Edits im Kreativ-Studio**: Edit-Bibliothek mit Vorschaubildern (eigenes Bild oder Farbverlauf), Filter nach Stand, Posting-Plan für 14 Tage (Tag antippen zum Einplanen), neue Felder Stil, „Posten geplant am“ und Aufrufe. „Läuft gut“ erscheint nur, wenn du Aufrufe von Hand einträgst. Es werden keine Videos gespeichert.
 - **Vier neue Widgets**: Begrüßung mit Eingabe („Was willst du heute schneiden?“ legt eine Idee an), Gerade dran (Edit in Arbeit mit Fortschritt), Posting-Plan und Edit-Bibliothek. Gemeinsamer Code in `js/edits.js`.

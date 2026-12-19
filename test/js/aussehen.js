@@ -52,7 +52,7 @@
     if (AS.eigeneSchriftAnwenden) AS.eigeneSchriftAnwenden();
     const hg = AS.$('.hg'); if (hg) { hg.style.background = AS.lookVerlauf(l); AS.$$('i', hg).forEach((k, i) => k.style.background = l.kugeln[i % l.kugeln.length]); }
     AS.hintergrund(AS.aktiveSeite || 'heute');
-    if (AS.weihnachtenPruefen) AS.weihnachtenPruefen();
+    if (AS.weihnachtenPruefen && AS._letzterStil !== st.id) { AS._letzterStil = st.id; AS.weihnachtenPruefen(); }
   };
 
   /* Hintergrund einer Seite: eigene Einstellung oder Standard */
