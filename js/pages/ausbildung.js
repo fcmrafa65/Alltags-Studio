@@ -79,7 +79,7 @@
     } else rest = `<p class="mini">Trag Beginn und Ende der Station ein, dann siehst du hier, wie lange sie noch geht.</p>`;
     const dat = s.dateien || [];
     return `<section class="glas wg-k" style="--v:0"><h3>${AS.i('paperclip')}Dokumente<span class="mini">${AS.esc(s.name)}</span></h3><div class="docs">${dat.map(d => `<button class="doc" data-doc="${d.id}" title="Öffnen">${AS.i(dateiIcon(d.typ))}<span>${AS.esc(d.name)}</span></button>`).join('')}
-        <label class="doc neu">${AS.i('upload-simple')}<span>Hochladen</span><input type="file" data-upload="${s.id}" hidden></label></div></section>
+        <label class="doc neu">${AS.i('upload-simple')}<span>Hochladen</span><input type="file" data-upload="${s.id}" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,application/pdf,image/*" hidden></label></div></section>
       <section class="glas wg-k" style="--v:1"><h3>${AS.i('note-pencil')}Notizen<span class="mini" data-gesp></span></h3><textarea class="notiz" data-notiz="${s.id}" placeholder="Was du dir zu dieser Station merken willst …">${AS.esc(s.notiz || '')}</textarea></section>
       <section class="glas wg-k" style="--v:2"><h3>${AS.i('clock-countdown')}Diese Station<button class="rund" data-a="station-detail" data-id="${s.id}" title="Station öffnen">${AS.i('arrow-square-out')}</button></h3>${rest}</section>`;
   }
@@ -490,12 +490,42 @@
     const p = t.closest('[data-pruef]'); if (p) return schulTerminFenster(p.dataset.pruef);
     const z = t.closest('[data-zelle]'); if (z) return zelleWaehlen(z.dataset.zelle, z);
     const d = t.closest('[data-doc]');
-    if (d) { const url = dateienLesen()[d.dataset.doc]; if (url) { const w = window.open(); if (w) w.document.write(`<iframe src="${url}" style="border:0;width:100%;height:100vh"></iframe>`); else AS.hinweis('Öffnen wurde vom Browser blockiert.'); } else AS.hinweis('Datei nicht mehr auf diesem Gerät gespeichert.'); }
+    if (d) { const url = dateienLesen()[d.dataset.doc]; if (url) { const meta = (A().stationen || []).flatMap(s => s.dateien || []).find(x => x.id === d.dataset.doc); dokOeffnen(url, meta); } else AS.hinweis('Datei nicht mehr auf diesem Gerät gespeichert.'); }
   }
   let notizTimer;
   function eingabe(e) {
     const id = e.target.dataset.notiz;
     if (id) { clearTimeout(notizTimer); notizTimer = setTimeout(() => { aendern(a => a.stationen.find(x => x.id === id).notiz = e.target.value); const m = AS.$('[data-gesp]', st.main); if (m) m.textContent = 'gespeichert'; }, 500); }
+  }
+  /* Sichere Unterlagen (v0.45.2): nur PDF, Fotos und Office-Dokumente. Der Inhalt wird an den ersten Bytes geprüft,
+     nicht nur am Namen; HTML, SVG, Skripte und Programme werden abgelehnt (eine „bild.jpg.php“ kommt nicht rein).
+     Geöffnet wird mit fest gesetztem Typ (PDF oder Bild), alles andere nur heruntergeladen, nie als Webseite angezeigt. */
+  const DOK_ENDUNG = /\.(pdf|png|jpe?g|webp|gif|heic|heif|docx?|xlsx?|pptx?|odt|ods|odp|txt)$/i;
+  function dokArt(bytes, name) {
+    const b = i => bytes[i], s = (o, t) => [...t].every((c, i) => b(o + i) === c.charCodeAt(0));
+    if (s(0, '%PDF')) return 'application/pdf';
+    if (b(0) === 0x89 && s(1, 'PNG')) return 'image/png';
+    if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) return 'image/jpeg';
+    if (s(0, 'GIF8')) return 'image/gif';
+    if (s(0, 'RIFF') && s(8, 'WEBP')) return 'image/webp';
+    if (s(4, 'ftyp') && /^(heic|heix|mif1|msf1|hevc)$/.test(String.fromCharCode(b(8), b(9), b(10), b(11)))) return 'image/heic';
+    if (b(0) === 0x50 && b(1) === 0x4B && /\.(docx|xlsx|pptx|odt|ods|odp)$/i.test(name)) return 'application/octet-stream'; // Office (ZIP)
+    if (b(0) === 0xD0 && b(1) === 0xCF && /\.(doc|xls|ppt)$/i.test(name)) return 'application/octet-stream'; // altes Office
+    if (/\.txt$/i.test(name) && ![...bytes.slice(0, 512)].some(x => x === 0) && !/<\s*(script|html|svg|iframe)/i.test(new TextDecoder().decode(bytes.slice(0, 2048)))) return 'text/plain';
+    return null;
+  }
+  AS.dokArt = dokArt;
+  function dokBlob(url, typ) { // Data-URL in Blob mit festem, geprüftem Typ
+    const roh = atob(String(url).split(',')[1] || ''), u = new Uint8Array(roh.length); for (let i = 0; i < roh.length; i++) u[i] = roh.charCodeAt(i);
+    const art = dokArt(u, '.' + ((typ || '').split('/')[1] || '')) || dokArt(u, 'x.pdf');
+    return { blob: new Blob([u], { type: art && art !== 'application/octet-stream' ? art : 'application/octet-stream' }), art };
+  }
+  function dokOeffnen(url, meta) {
+    if (!/^data:[^,]*;base64,/.test(String(url || ''))) { AS.hinweis('Diese Datei sieht beschädigt aus und wird nicht geöffnet.'); return; }
+    const { blob, art } = dokBlob(url, meta && meta.typ), href = URL.createObjectURL(blob);
+    if (art === 'application/pdf' || (art || '').startsWith('image/')) { const w = window.open(href, '_blank', 'noopener'); if (!w) location.assign(href); }
+    else { const a = document.createElement('a'); a.href = href; a.download = (meta && meta.name) || 'Unterlage'; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
   }
   function aenderung(e) {
     if (AS.ausbildungPlus && AS.ausbildungPlus.aenderung(e)) return;
@@ -503,8 +533,11 @@
     const sid = e.target.dataset.upload; if (!sid || !e.target.files[0]) return;
     const f = e.target.files[0];
     if (f.size > MAX_DATEI) { AS.ton('fehler'); AS.hinweis('Die Datei ist zu groß. Bis zur Cloud-Anbindung gehen hier Dateien bis 1,5 MB.'); return; }
+    if (!DOK_ENDUNG.test(f.name)) { AS.ton('fehler'); AS.hinweis('Erlaubt sind PDF, Fotos und Office-Dateien.'); e.target.value = ''; return; }
     const r = new FileReader();
-    r.onload = () => {
+    r.onload = async () => {
+      const kopf = new Uint8Array(await f.slice(0, 4096).arrayBuffer());
+      if (!dokArt(kopf, f.name)) { AS.ton('fehler'); AS.hinweis('Die Datei passt nicht zu ihrer Endung und wurde nicht gespeichert.'); e.target.value = ''; return; }
       const id = S.id();
       if (!dateiSpeichern(id, r.result)) { AS.ton('fehler'); AS.hinweis('Der Speicher im Gerät ist voll. Mit der Cloud-Anbindung wird das mehr.'); return; }
       aendern(a => { const s = a.stationen.find(x => x.id === sid); (s.dateien = s.dateien || []).push({ id, name: f.name, typ: f.type, groesse: f.size }); });

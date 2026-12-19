@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Sicherheitsregel (CSP): nur eigene Skripte, keine eingeschleusten Inline-Skripte; Verbindungen nur zu Supabase, Wetter und den KI-Diensten -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.anthropic.com https://api.openai.com https://api.elevenlabs.io; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alltags-Studio</title>
 <meta name="description" content="Rafas persönliches Alltags-Studio: Kalender, Aufgaben, Journal und mehr.">
@@ -14,6 +17,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Alltags-Studio">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/bausteine.css">
+<link rel="stylesheet" href="css/stil-planer.css">
+<link rel="stylesheet" href="css/stil-himmel.css">
 </head>
 <body>
 <div class="hg" aria-hidden="true"><i style="width:220px;height:220px;left:62%;top:58%;background:#3B8CFF"></i><i style="width:140px;height:140px;left:30%;top:72%;background:#FF9B6A;opacity:.18"></i><i style="width:180px;height:180px;left:85%;top:20%;background:#9B8CFF;opacity:.22"></i><i style="width:90px;height:90px;left:48%;top:30%;background:#4FD1E8;opacity:.2"></i></div>
@@ -22,6 +28,6 @@
   <main class="haupt" id="haupt"></main>
 </div>
 <noscript><p style="padding:40px;color:#fff">Das Alltags-Studio braucht JavaScript.</p></noscript>
-<script src="js/app.bundle.js?v=f8c14d3d"></script>
+<script src="js/app.bundle.js?v=15e6437b"></script>
 </body>
 </html>

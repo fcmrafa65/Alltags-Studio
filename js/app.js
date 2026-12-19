@@ -17,8 +17,10 @@
   const ladeSeite = id => ({ render(m) {
     m.innerHTML = `<div class="seite-laedt" aria-busy="true"><div class="sl-kopf"></div><div class="sl-raster"><div></div><div></div><div></div></div></div>`;
     AS.seiteLaden(id).then(() => { if (aktiv === id) { const main = document.getElementById('haupt'); seite(id).render(main); letzterStand = stand(); } })
-      .catch(() => { if (aktiv === id) m.innerHTML = `<div class="glas leer-k" style="margin:40px auto;max-width:420px;padding:24px;text-align:center"><p>Diese Seite konnte gerade nicht geladen werden.</p><button class="btn" onclick="location.reload()">Neu laden</button></div>`; });
+      .catch(() => { if (aktiv === id) m.innerHTML = `<div class="glas leer-k" style="margin:40px auto;max-width:420px;padding:24px;text-align:center"><p>Diese Seite konnte gerade nicht geladen werden.</p><button class="btn" data-neu-laden>Neu laden</button></div>`; });
   } });
+  // ohne Inline-Handler (die Sicherheitsregel CSP erlaubt keine onclick-Attribute)
+  document.addEventListener('click', e => { if (e.target.closest('[data-neu-laden]')) location.reload(); });
   function seite(id) { return AS.seiten[id] || (AS.SPAETER && AS.SPAETER[id] ? ladeSeite(id) : AS.platzhalter(id)); }
   // Wenn die App ruhig ist, die übrigen Seiten schon mal holen, damit sie beim Antippen sofort da sind
   setTimeout(() => { const holen = () => Object.keys(AS.SPAETER || {}).reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);

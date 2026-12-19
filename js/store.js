@@ -233,7 +233,7 @@ window.AS = window.AS || {};
   const store = {
     get d() { return daten; },
     get speicherOk() { return speicherOk; },
-    kat(id) { return daten.kategorien.find(k => k.id === id) || daten.kategorien[0]; },
+    kat(id) { const l = daten.kategorien || []; return l.find(k => k.id === id) || l[0] || { id: '', name: 'Allgemein', farbe: '#8A9BB8', icon: 'tag' }; }, // nie undefined, auch ohne Kategorien
     id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); },
 
     /* Ändern: store.aendern(d => { d.aufgaben.push(...) }, 'aufgaben') */

@@ -21,7 +21,7 @@
         main.innerHTML = `<header class="kopf"><h1 class="disp">${s[1]}</h1><div class="datum">kommt bald</div></header>
           <section class="glas bald"><div class="sy">${AS.i(s[2] || 'gift')}</div><h2 class="disp" style="margin:6px 0 0;font-size:40px">Im Bau</h2>
           <p>${TEXT[id] || 'Diese Seite wird im nächsten Schritt gebaut.'}</p><p class="mini">Das Design dazu steht schon, wir bauen Seite für Seite.</p>
-          <button class="btn" onclick="location.hash='#/heute'">${AS.i('sun')}Zurück zu Heute</button></section>`;
+          <a class="btn" href="#/heute">${AS.i('sun')}Zurück zu Heute</a></section>`;
       },
       neu: []
     };

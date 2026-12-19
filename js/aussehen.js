@@ -17,7 +17,7 @@
     { id: 'breit', name: 'Breit', info: 'Archivo, normale Breite' },
     { id: 'ruhig', name: 'Ruhig', info: 'Inter, ohne Großbuchstaben' }
   ];
-  AS.AUSSEHEN_STANDARD = () => ({ look: 'mitternacht', akzent: '', blur: 30, milch: 10, ecken: 26, schrift: 'schmal', hg: { standard: { typ: 'look' }, seiten: {} } });
+  AS.AUSSEHEN_STANDARD = () => ({ stil: 'standard', look: 'mitternacht', akzent: '', blur: 30, milch: 10, ecken: 26, schrift: 'schmal', hg: { standard: { typ: 'look' }, seiten: {} } });
 
   const A = () => S.d.aussehen;
   AS.look = id => AS.LOOKS.find(l => l.id === (id || A().look)) || AS.LOOKS[0];
@@ -36,15 +36,23 @@
   };
 
   /* Alles anwenden */
+  /* Stile: Standard (wie bisher), Planer (css/stil-planer.css). Jeder Stil steckt in eigener Datei. */
+  AS.STILE = [
+    { id: 'standard', name: 'Standard', info: 'Glas und Looks wie bisher' },
+    { id: 'planer', name: 'Planer', info: 'Dunkel, Leuchten, schmale Zahlen', akzent: '#FF5A1F' },
+    { id: 'himmel', name: 'Himmel', info: 'Abendhimmel, helles Glas, Apple-Schrift', akzent: '#FF8A4C' }
+  ];
   AS.aussehenAnwenden = function () {
-    const a = A(), l = AS.look(), akz = a.akzent || l.akzent, root = document.documentElement.style;
-    root.setProperty('--akzent', akz); root.setProperty('--akzent-hell', a.akzent ? heller(akz) : l.hell); root.setProperty('--duo', heller(akz, .2));
+    const a = A(), l = AS.look(), st = AS.STILE.find(x => x.id === a.stil) || AS.STILE[0], akz = a.akzent || (st.akzent || l.akzent), root = document.documentElement.style;
+    document.documentElement.dataset.stil = st.id;
+    root.setProperty('--akzent', akz); root.setProperty('--akzent-hell', a.akzent || st.akzent ? heller(akz) : l.hell); root.setProperty('--duo', heller(akz, .2));
     root.setProperty('--blur', a.blur + 'px'); root.setProperty('--radius', a.ecken + 'px');
     const m = a.milch / 100; root.setProperty('--glas', `linear-gradient(160deg,rgba(255,255,255,${m.toFixed(3)}),rgba(255,255,255,${(m * .35).toFixed(3)})),rgba(22,27,40,.48)`);
     document.body.classList.remove('kopf-breit', 'kopf-ruhig'); if (a.schrift === 'breit' || a.schrift === 'ruhig') document.body.classList.add('kopf-' + a.schrift);
     if (AS.eigeneSchriftAnwenden) AS.eigeneSchriftAnwenden();
     const hg = AS.$('.hg'); if (hg) { hg.style.background = AS.lookVerlauf(l); AS.$$('i', hg).forEach((k, i) => k.style.background = l.kugeln[i % l.kugeln.length]); }
     AS.hintergrund(AS.aktiveSeite || 'heute');
+    if (AS.weihnachtenPruefen && AS._letzterStil !== st.id) { AS._letzterStil = st.id; AS.weihnachtenPruefen(); }
   };
 
   /* Hintergrund einer Seite: eigene Einstellung oder Standard */

@@ -4,6 +4,24 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.45 (Stil Himmel, Edits, Getränke-Regal)
+
+- **v0.45.2, Sicherheit:** Sicherheitsregel (CSP) gegen eingeschleuste Skripte, Unterlagen in der Ausbildung nur noch als PDF, Foto oder Office-Datei mit Inhaltsprüfung und sicherem Öffnen, Nox darf ohne deinen ausdrücklichen Wunsch höchstens 2 Einträge pro Anfrage löschen und behandelt Text in deinen Daten nie als Anweisung, Geheimnis-Check in GitHub bei jedem Push, Kategorien-Absturz behoben.
+- **v0.45.1, Korrekturen nach der Fehleranalyse:** Himmel-Glas mit kräftigerem Blauton (weiße Schrift jetzt mindestens 4,5 : 1 auch über dem Abendrot), Bibliothek am Handy in 3 Spalten, „Läuft gut“ mit Namen und Zahlen unter den Balken und nur noch für Online-Edits, Getränke-Widget in kleiner Größe kompakt mit Wisch-Hinweis, Begrüßung ohne doppeltes Datum, Posting-Plan mit echtem „+“-Knopf pro Tag statt verschachtelter Schaltflächen.
+- **Stil „Himmel“** (Studio → Aussehen → Stil): Abendhimmel von Blau zu Pfirsich mit ziehenden Wolken, helles Glas, Apple-Systemschrift (auf Windows Inter). Am Handy stehen die Wolken still und das Glas ist weniger unscharf. Eigene Hintergrundbilder und die Weihnachtsszene ruhen in diesem Stil. Datei: `css/stil-himmel.css`.
+- **Edits im Kreativ-Studio**: Edit-Bibliothek mit Vorschaubildern (eigenes Bild oder Farbverlauf), Filter nach Stand, Posting-Plan für 14 Tage (Tag antippen zum Einplanen), neue Felder Stil, „Posten geplant am“ und Aufrufe. „Läuft gut“ erscheint nur, wenn du Aufrufe von Hand einträgst. Es werden keine Videos gespeichert.
+- **Vier neue Widgets**: Begrüßung mit Eingabe („Was willst du heute schneiden?“ legt eine Idee an), Gerade dran (Edit in Arbeit mit Fortschritt), Posting-Plan und Edit-Bibliothek. Gemeinsamer Code in `js/edits.js`.
+- **Getränke-Regal** statt Wasserglas: ein Gefäß pro Getränk aus Journal → Getränke, mit deinen Farben, Portionen, Zielen und Limits. Spezi & Co. mit Bläschen, Kaffee & Co. als Tasse mit Dampf, über dem Limit roter Rand.
+
+## Neu in v0.44 (Stil Planer, neue Widgets)
+
+- **Stile zur Auswahl** (Studio → Aussehen → Stil): „Standard“ bleibt unverändert, neu ist „Planer“ (dunkel, Leuchten, schmale Zahlen). Jeder Stil steckt in eigenen Dateien (`css/stil-planer.css`).
+- **Eigene Akzentfarbe** über das Farbrad, in jedem Stil.
+- **Schriften** im Planer: Anton für Zahlen und Titel, JetBrains Mono für Labels, Inter für Text (alle lokal in `fonts/`, OFL-Lizenz).
+- **Acht neue Widgets** im Baukasten (Heute → Bearbeiten), nutzbar in jedem Stil: Kopf frei (Gedanken einsortieren), Top 3, Wasser, Schlaf, Fokus-Timer, Lebensrad, Woche (Termine ziehen) und Jahr in Pixeln.
+- **Bedienung pro Gerät**: am Handy Termine mit langem Drücken ziehen, große Griffe, kein Hover; am PC Maus und Hover-Leuchten.
+- **Animationen** (Welle im Glas, Balken, Pixel-Welle, Sortier-Flug) schalten sich bei „Weniger Bewegung“ ab.
+
 ## Neu in v0.43 (Design und Verbindungen)
 
 - Design: ein Hauptakzent (Farbe des Looks) für alle Fortschrittsbalken, Rot nur für Warnungen; „Bunte Balken“ im Studio unter Aussehen. Kartenköpfe einheitlich mit Aktion als Text rechts. Größere, hellere kleine Schrift, Ziffern in gleicher Breite.

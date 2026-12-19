@@ -34,6 +34,7 @@
     else if ((m = t.match(/\s(jede woche|wöchentlich)\b/i))) { r.wdh = { art: 'woechentlich' }; weg(m[0]); }
     else if ((m = t.match(/\s(jeden monat|monatlich)\b/i))) { r.wdh = { art: 'monatlich' }; weg(m[0]); }
     else if ((m = t.match(/\s(jedes jahr|jährlich)\b/i))) { r.wdh = { art: 'jaehrlich' }; weg(m[0]); }
+    else if ((m = t.match(/\salle\s+(\d+|zwei|drei|vier)?\s*(tage?|wochen?|monate?|jahre?)\b/i))) { const n = { zwei: 2, drei: 3, vier: 4 }[(m[1] || '').toLowerCase()] || +m[1] || 1, e = m[2].toLowerCase(); r.wdh = { art: 'eigene', alle: n, einheit: e.startsWith('tag') ? 'tag' : e.startsWith('woche') ? 'woche' : e.startsWith('monat') ? 'monat' : 'jahr' }; weg(m[0]); }
     if ((m = t.match(/\sübermorgen\b/i))) { r.faellig = Z.plusTage(Z.heute(), 2); weg(m[0]); }
     else if ((m = t.match(/\smorgen\b(?!s)/i))) { r.faellig = Z.plusTage(Z.heute(), 1); weg(m[0]); }
     else if ((m = t.match(/\sheute\b/i))) { r.faellig = Z.heute(); weg(m[0]); }
@@ -484,6 +485,12 @@
   try { const q = new URLSearchParams(location.search); if (q.get('er')) { vonMitteilung(q.get('er'), q.get('a')); history.replaceState(null, '', location.pathname + location.hash); } } catch (x) { }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.typ === 'oeffnen' && d.eid) vonMitteilung(d.eid, d.aktion); });
 
+  /* Für „Kopf frei“: eine Zeile als Erinnerung anlegen (liest Datum, Uhrzeit, Wiederholung) */
+  AS.erinnerungNeu = function (text) {
+    const r = AS.erinnerungLesen(text); if (!r.titel) return null;
+    const a = sync({ id: S.id(), titel: r.titel, notiz: '', liste: standardListe(), faellig: r.faellig || null, zeit: r.zeit || null, dringend: !!r.dringend, wichtig: false, wdh: r.wdh || null, tags: [], foto: null, erledigt: false, erstellt: new Date().toISOString(), teile: [] });
+    S.aendern(x => x.erinnerungen.push(a), 'erinnerungen-still'); return a;
+  };
   AS.seiten.erinnerungen = {
     render(m) {
       st.main = m; st.abhaken = {};
