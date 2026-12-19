@@ -1,7 +1,7 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-test-v0.45.1';
+const VERSION = 'alltags-studio-test-v0.45.2';
 const SPAETER = ['js/seiten/studio.js?v=478485fc', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/symbole.js?v=d9969440'];
-const BUNDLE = 'js/app.bundle.js?v=d086aee2';
+const BUNDLE = 'js/app.bundle.js?v=15e6437b';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/bausteine.css', 'css/stil-planer.css', 'css/stil-himmel.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'fonts/anton.woff2', 'fonts/jetbrains-mono.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

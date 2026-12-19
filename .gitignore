@@ -1,0 +1,8 @@
+# Geheimnisse nie ins Repository
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+node_modules/

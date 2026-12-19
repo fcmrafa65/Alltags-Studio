@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  geheimnisse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Geheimnis-Check (keine API-Schlüssel im Repository)
+        run: python3 werkzeuge/geheimnis_check.py
   rauchtest:
     runs-on: ubuntu-latest
     timeout-minutes: 10
