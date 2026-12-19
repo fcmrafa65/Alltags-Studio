@@ -1,0 +1,56 @@
+/* Stil „Planer“ (v0.44): dunkel, Leuchten in der Akzentfarbe, schmale große Zahlen (Anton),
+   Beschriftungen in Schreibmaschinenschrift (JetBrains Mono). Greift nur bei html[data-stil="planer"].
+   Diese Datei löschen = Stil weg, der Standard bleibt unberührt. Akzentfarbe: var(--akzent) aus Studio, Aussehen. */
+@font-face{font-family:Anton;src:url(../fonts/anton.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(../fonts/jetbrains-mono.woff2) format('woff2');font-weight:400 700;font-display:swap}
+
+html[data-stil="planer"]{
+  --pl-k:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  --pl-r:rgba(255,255,255,.075);
+  --pl-glow:color-mix(in srgb,var(--akzent) 55%,transparent);
+  --pl-mono:'JetBrains Mono',ui-monospace,monospace;
+  --glas:var(--pl-k);
+  --glas-rand:var(--pl-r);
+  --text3:rgba(236,228,222,.55);
+}
+html[data-stil="planer"] body{background:#0A0706}
+
+/* Hintergrund: fast schwarz, Leuchten in der Akzentfarbe oben links und unten rechts */
+html[data-stil="planer"] .hg{background:
+  radial-gradient(60% 55% at 6% -4%,color-mix(in srgb,var(--akzent) 42%,transparent),transparent 62%),
+  radial-gradient(55% 50% at 104% 106%,color-mix(in srgb,var(--akzent) 24%,transparent),transparent 60%),
+  #0A0706!important}
+html[data-stil="planer"] .hg i{display:none}
+html[data-stil="planer"] .hg.mit-ebene .hg-foto{opacity:.35}
+
+/* Karten: dunkel, feiner Rand, Lichtkante oben */
+html[data-stil="planer"] .glas{background:var(--pl-k);border:1px solid var(--pl-r);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html[data-stil="planer"] .fenster.glas{background:linear-gradient(170deg,#1a1311,#0f0b0a)}
+@media (hover:hover) and (pointer:fine){
+  html[data-stil="planer"] .wg,html[data-stil="planer"] .wg-k{transition:box-shadow .25s ease,border-color .25s ease}
+  html[data-stil="planer"] .wg:hover,html[data-stil="planer"] .wg-k:hover{border-color:color-mix(in srgb,var(--akzent) 45%,transparent);box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px color-mix(in srgb,var(--akzent) 25%,transparent),0 0 34px -10px var(--pl-glow)}
+}
+
+/* Schrift: große Zahlen und Titel in Anton, Kartenköpfe in Mono */
+html[data-stil="planer"] .disp{font-family:Anton,Archivo,sans-serif;font-stretch:normal;font-weight:400;letter-spacing:.005em;line-height:.95}
+html[data-stil="planer"] .kopf h1{text-transform:uppercase;background:linear-gradient(180deg,color-mix(in srgb,var(--akzent) 35%,#fff),var(--akzent));-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-stil="planer"] .kopf .datum{font-family:var(--pl-mono);text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+html[data-stil="planer"] .wg h3,html[data-stil="planer"] .wg-k h3{font-family:var(--pl-mono);text-transform:uppercase;letter-spacing:.07em;font-size:12.5px;font-weight:500}
+html[data-stil="planer"] .wg h3 .mini,html[data-stil="planer"] .wg-k h3 .mini{font-family:var(--pl-mono);font-size:11.5px;letter-spacing:.04em}
+
+/* Knöpfe und Häkchen in der Akzentfarbe mit Leuchten */
+html[data-stil="planer"] .btn.voll{background:linear-gradient(140deg,color-mix(in srgb,var(--akzent) 70%,#fff),var(--akzent));border-color:transparent;color:#fff;box-shadow:0 8px 22px -6px var(--pl-glow)}
+html[data-stil="planer"] .cb.an,html[data-stil="planer"] .ak.fertig .cb{background:var(--akzent);border-color:var(--akzent);color:#fff;box-shadow:0 0 12px var(--pl-glow)}
+html[data-stil="planer"] .lb2{background:rgba(255,255,255,.06)}
+html[data-stil="planer"] .lb2 i{box-shadow:0 0 12px -2px var(--pl-glow)}
+
+/* Seitenleiste und Leiste unten */
+html[data-stil="planer"] .sb{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.2));border-color:var(--pl-r)}
+html[data-stil="planer"] .sb .an,html[data-stil="planer"] .tabs .an{background:color-mix(in srgb,var(--akzent) 16%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--akzent) 40%,transparent)}
+
+/* Bausteine (js/bausteine.js) im Planer-Stil: Mono-Labels und Leuchten */
+html[data-stil="planer"] .bx-zahl{font-family:Anton,Archivo,sans-serif;font-weight:400}
+html[data-stil="planer"] .bx-feld:focus-within{box-shadow:0 0 0 1px var(--akzent),0 0 26px -6px var(--pl-glow)}
+html[data-stil="planer"] .bx-mono{font-family:var(--pl-mono);text-transform:uppercase;letter-spacing:.05em}
+
+@media (prefers-reduced-motion:reduce){html[data-stil="planer"] .wg,html[data-stil="planer"] .wg-k{transition:none}}
