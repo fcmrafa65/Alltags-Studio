@@ -46,7 +46,7 @@
     const a = A(), l = AS.look(), st = AS.STILE.find(x => x.id === a.stil) || AS.STILE[0], akz = a.akzent || (st.akzent || l.akzent), root = document.documentElement.style;
     document.documentElement.dataset.stil = st.id;
     root.setProperty('--akzent', akz); root.setProperty('--akzent-hell', a.akzent || st.akzent ? heller(akz) : l.hell); root.setProperty('--duo', heller(akz, .2));
-    root.setProperty('--blur', a.blur + 'px'); root.setProperty('--radius', a.ecken + 'px');
+    root.setProperty('--blur', (matchMedia('(pointer: coarse)').matches ? Math.min(a.blur, 18) : a.blur) + 'px'); // v0.45.4: am Handy höchstens 18 px Glas-Unschärfe, darüber sieht man kaum Unterschied, rechnet aber deutlich mehr root.setProperty('--radius', a.ecken + 'px');
     const m = a.milch / 100; root.setProperty('--glas', `linear-gradient(160deg,rgba(255,255,255,${m.toFixed(3)}),rgba(255,255,255,${(m * .35).toFixed(3)})),rgba(22,27,40,.48)`);
     document.body.classList.remove('kopf-breit', 'kopf-ruhig'); if (a.schrift === 'breit' || a.schrift === 'ruhig') document.body.classList.add('kopf-' + a.schrift);
     if (AS.eigeneSchriftAnwenden) AS.eigeneSchriftAnwenden();

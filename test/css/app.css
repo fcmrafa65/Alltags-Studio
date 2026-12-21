@@ -3431,3 +3431,13 @@ b,.disp,.gd-kz b,.gd-a b,.vt-n .mini,.gld-z b,td.num{font-variant-numeric:tabula
 .stl-rad{margin-top:12px;max-width:260px}
 /* v0.44: Sprungziele (Suche, Fokus, scrollIntoView) nicht hinter Dock und Insel verstecken */
 @media (max-width:859px){html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
+
+/* v0.45.4 flüssiger: Karten außerhalb des Bildschirms (js/effekte.js setzt .aus-sicht) halten ihre Animationen an */
+.aus-sicht,.aus-sicht *,.aus-sicht *::before,.aus-sicht *::after{animation-play-state:paused!important}
+/* Überschriften blenden ohne Unschärfe ein: ein Blur-Filter auf vielen Elementen kostet beim Scrollen jedes Bild */
+.schaerfe{filter:none!important}
+/* Kein Glas auf Glas: Knöpfe und Schilder in einer Glaskarte liegen schon auf verwischtem Grund, ein zweiter Blur sieht man kaum, kostet aber doppelt */
+.glas .glas,.glas .btn,.glas .ed-tag,.glas .umsch,.glas .ea-knopf,.wg .btn,.ed-tag{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Deko-Animationen laufen ein paar Runden und kommen dann zur Ruhe, statt endlos (Heute-Puls, Sticker, Tonwelle, Blasen, Dampf, Jetzt-Linie) */
+.mz.heute .mn span{animation-iteration-count:3!important}
+.k2-s,.ed-welle i,.bx-blasen b,.bx-dampf b,.zl-jetzt::before{animation-iteration-count:6!important}

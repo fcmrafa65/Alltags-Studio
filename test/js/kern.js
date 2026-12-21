@@ -30,7 +30,8 @@
   const ruhig = k => { const z = (k.opt.zustand && k.opt.zustand()) || 'ruhig'; return (z === 'ruhig' || z === 'schlaeft') && k.auf >= 1 && !(k.blitzT > 0); };
   function laufen(jetzt) {
     const roh = (jetzt - zuletzt) / 1000;
-    if (roh < 1 / 34 && [...alle].every(ruhig)) { schleife = requestAnimationFrame(laufen); return; }
+    // v0.45.4: beim Scrollen ruht der Kern; nach 45 s ohne Eingabe atmet er nur noch mit 12 Bildern pro Sekunde
+    if ((roh < (AS.letzteEingabe && jetzt - AS.letzteEingabe > 45000 ? 1 / 12 : 1 / 34) || document.body.classList.contains('am-scrollen')) && [...alle].every(ruhig)) { schleife = requestAnimationFrame(laufen); return; }
     const dt = Math.min(.05, roh); zuletzt = jetzt;
     if (!document.hidden) for (const k of alle) { if (!k.cv.isConnected) { alle.delete(k); continue; } zeichnen(k, dt); }
     schleife = alle.size ? requestAnimationFrame(laufen) : 0;

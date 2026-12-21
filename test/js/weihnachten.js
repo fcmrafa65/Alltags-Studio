@@ -84,7 +84,8 @@
     x.drawImage(deckel, 0, 0);
   }
   // v0.45.3: Feuer, Schnee und Lichter reichen mit 20 Bildern pro Sekunde, statt 60-mal den ganzen Bildschirm neu zu malen
-  function schleife(now) { if (!laeuft) return; if (now - letzt >= 50) { letzt = now; zeichnen(now); } rahmen = requestAnimationFrame(schleife); }
+  // Nach 45 s ohne Eingabe bleibt die Szene als Standbild stehen, bis wieder etwas passiert
+  function schleife(now) { if (!laeuft) return; if (now - letzt >= 50 && !document.body.classList.contains('am-scrollen') && !(AS.letzteEingabe && now - AS.letzteEingabe > 45000)) { letzt = now; zeichnen(now); } rahmen = requestAnimationFrame(schleife); }
   function starten() {
     // Bei „Weniger Bewegung“ ein ruhiges Standbild statt Animation
     // Auf allen Seiten außer Heute ist der Raum stark abgedunkelt: dort reicht ein ruhiges Standbild (spart viel Akku und Ruckeln)
