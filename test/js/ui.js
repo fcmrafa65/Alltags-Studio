@@ -34,9 +34,7 @@ window.AS = window.AS || {};
   AS.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   AS.$ = (sel, el = document) => el.querySelector(sel);
   AS.$$ = (sel, el = document) => [...el.querySelectorAll(sel)];
-  // v0.46.1: Breite merken statt bei jedem Aufruf neu zu lesen (das zwang den Browser oft zum Neuberechnen des Layouts)
-  let breite = innerWidth; addEventListener('resize', () => { breite = innerWidth; }, { passive: true });
-  AS.geraet = () => breite <= 760 ? 'handy' : breite <= 1180 ? 'tablet' : 'pc';
+  AS.geraet = () => innerWidth <= 760 ? 'handy' : innerWidth <= 1180 ? 'tablet' : 'pc';
 
   /* ---------- Seiten-Verzeichnis ---------- */
   AS.seiten = {};

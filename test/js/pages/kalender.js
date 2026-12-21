@@ -32,7 +32,7 @@
     return { art: t.art, text: t.text, zeit: AS.arbeitsZeitText ? AS.arbeitsZeitText(t) : '' };
   }
   AS.tagLabel = tagLabel;
-  const labelHtml = iso => { const l = tagLabel(iso); if (!l) return ''; const kurz = l.art === 'schule' && l.text === 'Berufsschule' ? 'Schule' : l.text; return `<small class="tl tl-${l.art}" title="${AS.esc(l.text)}${l.zeit ? ' ' + l.zeit : ''}"><span class="tl-lang">${AS.esc(kurz)}${l.zeit ? ` <i class="tl-uhr">${l.zeit}</i>` : ''}</span><span class="tl-kurz">${AS.esc(kurz)}</span></small>`; };
+  const labelHtml = iso => { const l = tagLabel(iso); if (!l) return ''; const kurz = l.art === 'schule' && l.text === 'Berufsschule' ? 'Schule' : l.text; return `<small class="tl tl-${l.art}" title="${AS.esc(l.text)}${l.zeit ? ' ' + l.zeit : ''}">${AS.esc(kurz)}${l.zeit ? `<i class="tl-uhr"> ${l.zeit}</i>` : ''}</small>`; }; // v0.45.3: nur einmal, manche Browser zeigten Lang- und Kurzform übereinander
   const mehrtaegig = t => t.bis && t.bis > t.datum;
   function aufgabenAm(iso) { return S.d.aufgaben.filter(a => !a.erledigt && a.faellig === iso); }
   function kw(iso) { const d = Z.datum(iso); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const j = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - j) / 864e5 - 3 + (j.getDay() + 6) % 7) / 7); }

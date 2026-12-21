@@ -23,9 +23,7 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-neu-laden]')) location.reload(); });
   function seite(id) { return AS.seiten[id] || (AS.SPAETER && AS.SPAETER[id] ? ladeSeite(id) : AS.platzhalter(id)); }
   // Wenn die App ruhig ist, die übrigen Seiten schon mal holen, damit sie beim Antippen sofort da sind
-  setTimeout(() => { // das große Symbol-Paket (rund 70 KB) nur bei Bedarf, nicht im Voraus; im Datensparmodus gar nichts vorladen
-    if (navigator.connection && navigator.connection.saveData) return;
-    const holen = () => Object.keys(AS.SPAETER || {}).filter(id => id !== 'symbole').reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);
+  setTimeout(() => { const holen = () => Object.keys(AS.SPAETER || {}).reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);
 
   /* Eingangs-Animationen (Karten gleiten rein, Balken füllen sich) nur beim Öffnen einer Seite.
      Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */
