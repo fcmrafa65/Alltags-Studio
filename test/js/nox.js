@@ -588,6 +588,11 @@
     if (/^(komm (zurück|her|raus)|zeig dich)$/.test(l)) { zeigen(); return true; }
     if (/^(hallo|hi|hey|moin|servus|na)( nox)?$/.test(l)) { posieren('winkt'); sagen(`Hey ${name()}! Was kann ich für dich tun?`, { dauer: 2600, danach: () => posieren('steht') }); return true; }
     if (/^(danke|dankeschön|danke dir|merci)/.test(l)) { posieren('daumen'); sagen('Immer gern!', { dauer: 1800, danach: () => posieren('steht') }); return true; }
+    // Hell und Dunkel (v0.46): „mach hell“, „dunkel bitte“, „hell wie das Handy“, „nach Tageszeit“
+    { const hm = l.match(/^(?:mach(?: es| die app| alles)?|schalt(?:e)?(?: auf| um auf)?|stell(?:e)?(?: auf)?|bitte)?\s*(hell|dunkel|heller|dunkler|hellmodus|dunkelmodus|hell-modus|dunkel-modus|nachtmodus|tagmodus|wie (?:das|mein) (?:gerät|handy|iphone|ipad|system)|nach (?:der )?(?:tageszeit|uhrzeit|sonne))(?:\s+bitte)?(?:\s+(?:machen|schalten|stellen))?$/);
+      if (hm) { const w = hm[1], neu = /gerät|handy|iphone|ipad|system/.test(w) ? 'geraet' : /tageszeit|uhrzeit|sonne/.test(w) ? 'tageszeit' : /hell|tag/.test(w) && !/dunkel|nacht/.test(w) ? 'hell' : 'dunkel';
+        S.aendern(d => { d.aussehen.modus = neu; }, 'aussehen'); AS.aussehenAnwenden();
+        sagen(neu === 'hell' ? 'Hell ist an.' : neu === 'dunkel' ? 'Dunkel ist an.' : neu === 'geraet' ? 'Ich richte mich jetzt nach deinem Gerät.' : 'Ab jetzt tagsüber hell und abends dunkel.', { dauer: 2000 }); return true; } }
     if (/^(wer bist du|was kannst du)/.test(l)) { sagen('Ich bin Nox. Ich trage dir Termine, Aufgaben und Einkäufe ein, sage dir morgens, was ansteht, erinnere dich und bringe dich zu den richtigen Seiten. Frag einfach.'); return true; }
     // Merken und Vergessen
     let m;

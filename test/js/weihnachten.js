@@ -159,5 +159,7 @@
   AS.weihnachten = { aktiv, zeitraum, aktualisieren };
   // Änderungen von anderen Geräten (Sync) übernehmen
   if (S.an) S.an('alles', () => setTimeout(aktualisieren, 0));
-  if (aktiv()) setTimeout(einschalten, 50);
+  // v0.46.1: Das große Weihnachtsbild (bis 300 KB) erst nach dem ersten Bild der App laden, damit Heute schneller steht; es blendet weich ein
+  const spaeterEin = () => (window.requestIdleCallback || setTimeout)(() => { if (aktiv()) einschalten(); }, { timeout: 1500 });
+  if (aktiv()) { if (document.readyState === 'complete') spaeterEin(); else addEventListener('load', spaeterEin, { once: true }); }
 })();

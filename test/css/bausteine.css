@@ -236,7 +236,7 @@ body.wenig-bewegung .ed-welle i,body.wenig-bewegung .ed-lbs i,body.wenig-bewegun
 /* Planer-Stil: Mono-Beschriftung, Akzent statt Weiß */
 html[data-stil="planer"] .ed-pt small{font-family:var(--pl-mono)}
 html[data-stil="planer"] .ed-hallo{font-family:Anton,Archivo,sans-serif;font-weight:400;text-transform:uppercase}
-html[data-stil="planer"] .ed-pk,html[data-stil="planer"] .ed-fb i,html[data-stil="planer"] .ed-lb button.top .ed-lbs i{background:var(--akzent);color:#fff}
+html[data-stil="planer"] .ed-pk:not(.ueber),html[data-stil="planer"] .ed-fb i,html[data-stil="planer"] .ed-lb button.top .ed-lbs i{background:var(--akzent);color:#fff}
 html[data-stil="planer"] .ed-welle i{background:var(--akzent)}
 html[data-stil="planer"] .ed-los{background:var(--akzent)!important;color:#fff!important}
 

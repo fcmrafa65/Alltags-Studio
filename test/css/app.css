@@ -1,6 +1,6 @@
 /* Alltags-Studio · Grundgerüst */
-@font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-@font-face{font-family:Inter;src:url(../fonts/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format('woff2');font-weight:400 900;font-stretch:62% 100%;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/inter.woff2) format('woff2');font-weight:300 700;font-display:swap}
 
 :root{
   --gleiten:cubic-bezier(.22,1,.36,1);--feder:cubic-bezier(.34,1.32,.64,1);
@@ -3431,6 +3431,67 @@ b,.disp,.gd-kz b,.gd-a b,.vt-n .mini,.gld-z b,td.num{font-variant-numeric:tabula
 .stl-rad{margin-top:12px;max-width:260px}
 /* v0.44: Sprungziele (Suche, Fokus, scrollIntoView) nicht hinter Dock und Insel verstecken */
 @media (max-width:859px){html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
+/* v0.46 Studio: Hell und Dunkel */
+.mod-w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;width:100%}
+.mod-w button{display:flex;flex-direction:column;align-items:center;gap:4px;height:auto;min-height:58px;padding:8px 6px;font-size:12.5px;text-align:center;line-height:1.2}
+.mod-w button .gi,.mod-w button svg{width:20px;height:20px}
+@media (max-width:560px){.mod-w{grid-template-columns:repeat(2,minmax(0,1fr))}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+
+/* ===== v0.47 Design ===== */
+/* 1: Handy-Leiste mit Plus in der Mitte; der schwebende Plus-Knopf entfällt. Nox weicht beim Scrollen aus. */
+.tab-plus{display:none}
+@media (max-width:760px){
+  .ea-knopf{display:none!important}
+  .tabs:has(.tab-plus){display:grid;grid-template-columns:var(--tab-spalten);justify-content:stretch}
+  .tabs .tab-plus{justify-self:center;display:grid;place-items:center;flex:none;width:52px;height:52px;margin:-14px 2px 0;padding:0;border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--akzent) 72%,#fff),var(--akzent));color:var(--auf-akzent,#fff);box-shadow:0 10px 22px -8px color-mix(in srgb,var(--akzent) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .2s var(--feder)}
+  .tabs .tab-plus svg{width:24px;height:24px}
+  .tabs .tab-plus:active{transform:scale(.92)}
+  .nox,#nox-mini{transition:transform .45s var(--gleiten),opacity .35s}
+  body.scrollt .nox,body.scrollt #nox-mini{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+}
+/* 2: Kachel-Raster mit feinen 8-px-Reihen: jede Karte ist so hoch wie ihr Inhalt, Karten rutschen dicht nach (js/pages/heute.js, autoHoehe).
+   Selbst gewählte Größen gelten als Mindesthöhe. Im Bearbeiten-Modus gilt wieder das grobe Raster. */
+@media (min-width:761px){
+  .raster.fein{grid-auto-rows:8px;row-gap:0}
+  .raster.fein>.wg{grid-row:span var(--reihen,20)!important;margin-bottom:16px;align-self:start}
+}
+
+/* 3: Tagesablauf sagt, was als Nächstes kommt (js/widgets2.js) */
+.zl-hw{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.06);font-size:13.5px;color:var(--text2);line-height:1.35}
+.zl-hw b{color:var(--text);font-weight:600}
+.zl-hw em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;color:var(--text3);white-space:nowrap}
+.zl-hw-k{flex:none;width:8px;height:8px;border-radius:50%;background:var(--k,var(--akzent))}
+.zl-hw-k.frei{background:var(--gut)}
+.zl-hw-los{margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--text)}
+.zl-hw-los svg{width:16px;height:16px}
+
+/* 4: Kalender am Handy: Tageslabels (Schule, Urlaub, Amt) als farbiger Strich statt abgeschnittenem Text; der volle Name steht im Tagesfenster darunter */
+@media (max-width:760px){
+  .mz .mn .tl{display:block;width:100%;height:4px;margin:3px 0 1px;padding:0;border-radius:3px;background:currentColor!important;font-size:0;line-height:0;box-shadow:none!important;border:0!important}
+  .mz .mn .tl *{display:none!important}
+  .mz.aussen .mn .tl{opacity:.45}
+  .mz .mehr-w{display:none}
+  .mz .mehr{font-weight:600}
+}
+
+/* 5: Einfarbige Symbole in den Stilen Planer und Himmel (statt bunter Glas-Kacheln). Nur die Seite, auf der man ist, bekommt den Akzent. */
+html.glas-icons[data-stil="planer"] .gi,html.glas-icons[data-stil="himmel"] .gi{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);color:var(--text)}
+html.glas-icons[data-stil="planer"] .gi::before,html.glas-icons[data-stil="planer"] .gi::after,html.glas-icons[data-stil="himmel"] .gi::before,html.glas-icons[data-stil="himmel"] .gi::after{display:none}
+html.glas-icons[data-stil="planer"] .gi svg,html.glas-icons[data-stil="himmel"] .gi svg{filter:none}
+html.glas-icons[data-stil="planer"] .gi svg .duo,html.glas-icons[data-stil="himmel"] .gi svg .duo{fill:currentColor;opacity:.16}
+html.glas-icons[data-stil="planer"] .gi{border-radius:8px}
+html.glas-icons[data-stil="himmel"] .gi{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;border-radius:50%}
+html.glas-icons[data-stil="planer"] .an .gi,html.glas-icons[data-stil="planer"] .tabs .an .gi{background:color-mix(in srgb,var(--akzent) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--akzent) 55%,transparent);color:var(--akzent)}
+html.glas-icons[data-stil="himmel"] .an .gi{background:#fff;color:#1F57B8}
+html[data-modus="hell"].glas-icons[data-stil="planer"] .gi{background:rgba(22,30,48,.045);box-shadow:inset 0 0 0 1px rgba(22,30,48,.14);color:#2a2622}
+html[data-modus="hell"].glas-icons[data-stil="planer"] .an .gi{background:color-mix(in srgb,var(--akzent) 16%,#fff);color:var(--akzent-text)}
+html[data-modus="hell"].glas-icons[data-stil="himmel"] .gi{background:rgba(31,87,184,.1);box-shadow:inset 0 0 0 1px rgba(31,87,184,.22);color:#1F57B8}
+html[data-modus="hell"].glas-icons[data-stil="himmel"] .an .gi{background:#1F57B8;color:#fff}
+
+/* 6: Hell/Dunkel wächst als Kreis vom angetippten Knopf aus (js/aussehen.js) */
+html.vt-kreis::view-transition-old(root),html.vt-kreis::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.vt-kreis::view-transition-old(root){z-index:1}html.vt-kreis::view-transition-new(root){z-index:2}
 
 /* v0.45.4 flüssiger: Karten außerhalb des Bildschirms (js/effekte.js setzt .aus-sicht) halten ihre Animationen an */
 .aus-sicht,.aus-sicht *,.aus-sicht *::before,.aus-sicht *::after{animation-play-state:paused!important}

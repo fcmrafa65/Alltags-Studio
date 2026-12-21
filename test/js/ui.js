@@ -34,7 +34,9 @@ window.AS = window.AS || {};
   AS.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   AS.$ = (sel, el = document) => el.querySelector(sel);
   AS.$$ = (sel, el = document) => [...el.querySelectorAll(sel)];
-  AS.geraet = () => innerWidth <= 760 ? 'handy' : innerWidth <= 1180 ? 'tablet' : 'pc';
+  // v0.46.1: Breite merken statt bei jedem Aufruf neu zu lesen (das zwang den Browser oft zum Neuberechnen des Layouts)
+  let breite = innerWidth; addEventListener('resize', () => { breite = innerWidth; }, { passive: true });
+  AS.geraet = () => breite <= 760 ? 'handy' : breite <= 1180 ? 'tablet' : 'pc';
 
   /* ---------- Seiten-Verzeichnis ---------- */
   AS.seiten = {};
@@ -149,7 +151,12 @@ window.AS = window.AS || {};
   AS.tableiste = function (aktiv) {
     const tabs = AS.dockTabs();
     const inTabs = tabs.some(t => t[0] === aktiv), z = badges();
-    return `<nav class="tabs glas">${tabs.map(([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${z[id] ? `<span class="badge tab-badge">${z[id]}</span>` : ''}${n}</button>`).join('')}
+    // v0.47: Eintragen-Plus sitzt in der Mitte der Leiste (statt schwebend über dem Inhalt)
+    const knopf = ([id, n, ic]) => `<button class="${id === aktiv ? 'an' : ''}" data-geh="${id}">${AS.glasIcon(ic, AS.SEITEN_FARBE[id], 'klein')}${z[id] ? `<span class="badge tab-badge">${z[id]}</span>` : ''}${n}</button>`;
+    // Plus nach der vorderen Hälfte, alle Plätze gleich breit (bei ungerader Anzahl liegt es knapp links der Mitte; genau mittig würde die Beschriftungen rechts quetschen).
+    const gesamt = tabs.length + 1, mitte = Math.floor(gesamt / 2), plus = `<button class="tab-plus" data-aktion="eintragen" aria-label="Schnell eintragen"><span>${AS.i('plus')}</span></button>`;
+    const spalten = `repeat(${gesamt + 1},minmax(0,1fr))`;
+    return `<nav class="tabs glas" style="--tab-spalten:${spalten}">${tabs.slice(0, mitte).map(knopf).join('')}${plus}${tabs.slice(mitte).map(knopf).join('')}
       <button class="${inTabs ? '' : 'an'}" data-aktion="mehr">${AS.glasIcon('dots-three', AS.SEITEN_FARBE.mehr, 'klein')}Mehr</button></nav>`;
   };
   AS.mehrBlatt = function () {
