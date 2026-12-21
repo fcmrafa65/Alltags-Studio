@@ -1504,7 +1504,9 @@ body.fenster-offen .nox{opacity:.6;transition:opacity .4s}
 @media (max-width:760px){.eb-platz{height:6px;margin-bottom:2px}.mg{--gap:4px;--mzp:3px}.mn{flex-direction:column;align-items:flex-start;gap:0}.tl{font-size:8.5px}}
 .tl-kurz{display:none}
 .mz{container-type:inline-size}
-@container (max-width:150px){.mz .tl-lang{display:none}.mz .tl-kurz{display:inline}}
+@container (max-width:150px){.mz .tl-uhr{display:none}}
+/* v0.45.3: Feiertag (Heiligabend, 1. Weihnachtstag) in eigener Zeile unter Tag und Label, statt beide auf „Urla…“ und „Heiliga…“ abzuschneiden */
+.mn{flex-wrap:wrap}.mn .mz-ft{order:9;flex-basis:100%;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wo-ganz{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));grid-auto-flow:row dense;gap:4px 4px;padding:0 0 8px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:4px}
 .wo-ganz>.mini{grid-column:1;grid-row:1;align-self:center;font-size:10px}
 .wo-ganz .eb{margin:0}
@@ -3429,3 +3431,13 @@ b,.disp,.gd-kz b,.gd-a b,.vt-n .mini,.gld-z b,td.num{font-variant-numeric:tabula
 .stl-rad{margin-top:12px;max-width:260px}
 /* v0.44: Sprungziele (Suche, Fokus, scrollIntoView) nicht hinter Dock und Insel verstecken */
 @media (max-width:859px){html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
+
+/* v0.45.4 flüssiger: Karten außerhalb des Bildschirms (js/effekte.js setzt .aus-sicht) halten ihre Animationen an */
+.aus-sicht,.aus-sicht *,.aus-sicht *::before,.aus-sicht *::after{animation-play-state:paused!important}
+/* Überschriften blenden ohne Unschärfe ein: ein Blur-Filter auf vielen Elementen kostet beim Scrollen jedes Bild */
+.schaerfe{filter:none!important}
+/* Kein Glas auf Glas: Knöpfe und Schilder in einer Glaskarte liegen schon auf verwischtem Grund, ein zweiter Blur sieht man kaum, kostet aber doppelt */
+.glas .glas,.glas .btn,.glas .ed-tag,.glas .umsch,.glas .ea-knopf,.wg .btn,.ed-tag{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Deko-Animationen laufen ein paar Runden und kommen dann zur Ruhe, statt endlos (Heute-Puls, Sticker, Tonwelle, Blasen, Dampf, Jetzt-Linie) */
+.mz.heute .mn span{animation-iteration-count:3!important}
+.k2-s,.ed-welle i,.bx-blasen b,.bx-dampf b,.zl-jetzt::before{animation-iteration-count:6!important}

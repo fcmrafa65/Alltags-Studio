@@ -6,7 +6,7 @@
   const S = AS.store, E = () => S.d.einstellungen.weihnachten || { modus: 'auto', akzent: 'gold', ausschnitt: 'baum' };
   const FEUER = { x0: .205, x1: .335, y0: .50, y1: .69 }, KAMIN = { x: .27, y: .6 }, FOKUS = { baum: .74, kamin: .27 };
   const ruhig = () => S.d.einstellungen.wenigBewegung || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cv, x, W, H, D, fit, vig, korn, funke, flamme, bild, maske, punkte = null, laeuft = false, rahmen = 0, andere = false, t0 = performance.now();
+  let cv, x, W, H, D, fit, vig, korn, basis, deckel, letzt = 0, SR = null, M = 24, funke, flamme, bild, maske, punkte = null, laeuft = false, rahmen = 0, andere = false, t0 = performance.now();
   let mx = 0, my = 0, zx = 0, zy = 0;
   const schnee = document.createElement('canvas'), sx = schnee.getContext('2d');
 
@@ -19,34 +19,50 @@
     if (!cv || !bild || !bild.complete) return;
     // Handys rechnen mit etwas weniger Auflösung, das spart Akku und sieht durch die Körnung gleich aus
     if (!bild || !bild.naturalWidth) return; // Bild noch nicht geladen
-    D = Math.min(innerWidth < 760 ? 1.5 : 2, devicePixelRatio || 1);
-    W = cv.width = Math.round(innerWidth * D); H = cv.height = Math.round(innerHeight * D); schnee.width = W; schnee.height = H;
+    D = 1; // v0.45.3: das Bild liegt hinter Glas, mehr Auflösung sieht man nicht, kostet aber jedes Bild Rechenzeit
+    W = cv.width = Math.round(innerWidth * D); H = cv.height = Math.round(innerHeight * D);
     const s = Math.max(W / bild.width, H / bild.height) * 1.06, bw = bild.width * s, bh = bild.height * s;
     const f = innerWidth < 860 ? (FOKUS[E().ausschnitt] || .74) : .5;
     fit = { bw, bh, ox: Math.min(0, Math.max(W - bw, W / 2 - f * bw)), oy: (H - bh) * .5 };
     vig = document.createElement('canvas'); vig.width = W; vig.height = H; const v = vig.getContext('2d'), vg = v.createRadialGradient(W * .5, H * .5, Math.min(W, H) * .3, W * .5, H * .5, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,4,0,.5)'); v.fillStyle = vg; v.fillRect(0, 0, W, H);
     if (!korn) { korn = document.createElement('canvas'); korn.width = korn.height = 256; const kg = korn.getContext('2d'), id = kg.createImageData(256, 256); for (let i = 0; i < id.data.length; i += 4) { const g = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = g; id.data[i + 3] = 10; } kg.putImageData(id, 0, 0); }
+    // v0.45.3: Foto einmal in ein Grundbild (mit Rand für die Mausbewegung), Abdunklung, Vignette und Korn einmal in eine Deckschicht
+    M = Math.round(24 * D); basis = document.createElement('canvas'); basis.width = W + 2 * M; basis.height = H + 2 * M; basis.getContext('2d').drawImage(bild, fit.ox + M, fit.oy + M, bw, bh);
+    // Schnee nur im Bereich des Fensters rechnen, nicht auf dem ganzen Bildschirm
+    { const [ax, ay] = [fit.ox + .57 * bw - M, fit.oy - M], [bx, by] = [fit.ox + 1.0 * bw + M, fit.oy + .64 * bh + M], l = Math.max(0, Math.floor(ax)), o = Math.max(0, Math.floor(ay)); SR = { l, o, w: Math.max(1, Math.min(W, Math.ceil(bx)) - l), h: Math.max(1, Math.min(H, Math.ceil(by)) - o) }; schnee.width = SR.w; schnee.height = SR.h; }
+    deckelBauen();
     const r = Math.max(5, bw / 1600 * 7); funke = sprite(r, 'rgba(255,250,228,.95)', 'rgba(255,206,120,.42)'); flamme = sprite(r * 3.4, 'rgba(255,236,180,.62)', 'rgba(255,160,60,.24)');
+    // v0.45.3: die ruhig glimmenden Lichter (gut 700 Stück) einmal ins Grundbild backen; pro Bild werden nur noch die funkelnden und die Kerzen gemalt
+    if (punkte) { const bx = basis.getContext('2d'); bx.globalCompositeOperation = 'lighter'; bx.globalAlpha = .12;
+      for (const p of punkte) { if (p.gross || p.funkelt) continue; const px = fit.ox + M + p.u * bw, py = fit.oy + M + p.v * bh; bx.drawImage(funke, px - funke.width / 2, py - funke.height / 2); }
+      bx.globalAlpha = 1; bx.globalCompositeOperation = 'source-over'; }
     if (!laeuft) zeichnen(performance.now());
   }
   const flocken = Array.from({ length: 140 }, () => ({ u: .6 + Math.random() * .4, v: Math.random() * .62, sp: .015 + Math.random() * .035, r: .5 + Math.random() * 1.3, w: Math.random() * 6 }));
   const funken = [];
   const pt = (u, v, kx, ky) => [fit.ox + kx + u * fit.bw, fit.oy + ky + v * fit.bh];
 
+  function deckelBauen() {
+    if (!W || !vig || !korn) return;
+    deckel = deckel || document.createElement('canvas'); deckel.width = W; deckel.height = H; const d = deckel.getContext('2d');
+    d.fillStyle = andere ? 'rgba(14,8,4,.55)' : 'rgba(14,8,4,.18)'; d.fillRect(0, 0, W, H);
+    const lg = d.createLinearGradient(0, 0, 0, H * .42); lg.addColorStop(0, 'rgba(10,5,2,.55)'); lg.addColorStop(1, 'rgba(10,5,2,0)'); d.fillStyle = lg; d.fillRect(0, 0, W, H * .42);
+    d.drawImage(vig, 0, 0); d.fillStyle = d.createPattern(korn, 'repeat'); d.fillRect(0, 0, W, H);
+  }
   function zeichnen(now) {
-    if (!fit || !punkte || !isFinite(fit.bw) || !isFinite(fit.ox) || fit.bw <= 0) return; // Bildmaße noch unbekannt
+    if (!fit || !punkte || !basis || !deckel || !isFinite(fit.bw) || !isFinite(fit.ox) || fit.bw <= 0) return; // Bildmaße noch unbekannt
     const t = (now - t0) / 1000, b = ruhig() ? 0 : 1;
     mx += (zx - mx) * .04; my += (zy - my) * .04;
-    const zoom = 1 + .02 * Math.sin(t * .045) * b, kx = -mx * 16 * D * b, ky = -my * 9 * D * b;
-    x.save(); x.translate(W / 2, H / 2); x.scale(zoom, zoom); x.translate(-W / 2, -H / 2);
+    const kx = Math.round(-mx * 16 * D * b), ky = Math.round(-my * 9 * D * b);
+    x.save();
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-    x.drawImage(bild, fit.ox + kx, fit.oy + ky, fit.bw, fit.bh);
+    x.drawImage(basis, kx - M, ky - M);
     // Schnee nur auf dem Fensterglas
     if (maske && maske.complete) {
-      sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, W, H); sx.fillStyle = 'rgba(240,245,255,.85)';
+      sx.setTransform(1, 0, 0, 1, -SR.l, -SR.o); sx.globalCompositeOperation = 'source-over'; sx.clearRect(SR.l, SR.o, SR.w, SR.h); sx.fillStyle = 'rgba(240,245,255,.85)';
       for (const f of flocken) { f.v += f.sp * .0035 * b; if (f.v > .62) { f.v = 0; f.u = .6 + Math.random() * .4; } const [px, py] = pt(f.u + Math.sin(t * .8 + f.w + f.v * 14) * .003, f.v, kx, ky); sx.beginPath(); sx.arc(px, py, f.r * D * fit.bw / 2400, 0, 7); sx.fill(); }
       sx.globalCompositeOperation = 'destination-in'; sx.drawImage(maske, fit.ox + kx, fit.oy + ky, fit.bw, fit.bh);
-      x.drawImage(schnee, 0, 0);
+      sx.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(schnee, SR.l, SR.o);
     }
     // Feuer, Funken und Kaminlicht
     const fl = .62 + .22 * Math.sin(t * 8.3 * b) * Math.sin(t * 3.1 * b + 1) + .12 * Math.sin(t * 19 * b) + .06 * Math.sin(t * 31 * b);
@@ -61,19 +77,19 @@
     for (const p of punkte) {
       const [px, py] = pt(p.u, p.v, kx, ky); if (px < -40 || px > W + 40) continue;
       if (p.gross) { const a = .5 + .22 * Math.sin(t * p.hz * 3 * b + p.ph) * Math.sin(t * p.hz * 1.3 * b + p.ph * 2) + .1 * Math.sin(t * 15 * b + p.ph); x.globalAlpha = Math.max(0, a) * .7; x.drawImage(flamme, px - flamme.width / 2, py - flamme.height / 2); }
-      else { const a = p.funkelt ? Math.pow(Math.max(0, Math.sin(t * p.tempo * b + p.ph)), 6) * .9 : .12 + .08 * Math.sin(t * p.tempo * 1.7 * b + p.ph); if (a < .02) continue; x.globalAlpha = a; x.drawImage(funke, px - funke.width / 2, py - funke.height / 2); }
+      else if (p.funkelt) { const a = p.funkelt ? Math.pow(Math.max(0, Math.sin(t * p.tempo * b + p.ph)), 6) * .9 : .12 + .08 * Math.sin(t * p.tempo * 1.7 * b + p.ph); if (a < .02) continue; x.globalAlpha = a; x.drawImage(funke, px - funke.width / 2, py - funke.height / 2); }
     }
     x.restore(); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-    // Lesbarkeit: oben dunkler, Seiten mit Listen stärker abgedunkelt als Heute
-    x.fillStyle = andere ? 'rgba(14,8,4,.55)' : 'rgba(14,8,4,.18)'; x.fillRect(0, 0, W, H);
-    const lg = x.createLinearGradient(0, 0, 0, H * .42); lg.addColorStop(0, 'rgba(10,5,2,.55)'); lg.addColorStop(1, 'rgba(10,5,2,0)'); x.fillStyle = lg; x.fillRect(0, 0, W, H * .42);
-    x.drawImage(vig, 0, 0);
-    const ox = (Math.random() * 256) | 0, oy = (Math.random() * 256) | 0; x.save(); x.translate(-ox, -oy); x.fillStyle = x.createPattern(korn, 'repeat'); x.fillRect(ox, oy, W + 256, H + 256); x.restore();
+    // Lesbarkeit: Abdunklung, Vignette und Korn kommen fertig aus der Deckschicht
+    x.drawImage(deckel, 0, 0);
   }
-  function schleife(now) { if (!laeuft) return; zeichnen(now); rahmen = requestAnimationFrame(schleife); }
+  // v0.45.3: Feuer, Schnee und Lichter reichen mit 20 Bildern pro Sekunde, statt 60-mal den ganzen Bildschirm neu zu malen
+  // Nach 45 s ohne Eingabe bleibt die Szene als Standbild stehen, bis wieder etwas passiert
+  function schleife(now) { if (!laeuft) return; if (now - letzt >= 50 && !document.body.classList.contains('am-scrollen') && !(AS.letzteEingabe && now - AS.letzteEingabe > 45000)) { letzt = now; zeichnen(now); } rahmen = requestAnimationFrame(schleife); }
   function starten() {
     // Bei „Weniger Bewegung“ ein ruhiges Standbild statt Animation
-    if (ruhig()) { laeuft = false; cancelAnimationFrame(rahmen); zeichnen(performance.now()); return; }
+    // Auf allen Seiten außer Heute ist der Raum stark abgedunkelt: dort reicht ein ruhiges Standbild (spart viel Akku und Ruckeln)
+    if (ruhig() || andere) { laeuft = false; cancelAnimationFrame(rahmen); zeichnen(performance.now()); return; }
     if (laeuft) return; laeuft = true; rahmen = requestAnimationFrame(schleife);
   }
   function stoppen() { laeuft = false; cancelAnimationFrame(rahmen); }
@@ -105,7 +121,7 @@
     document.documentElement.classList.remove('weihnachten', 'wn-gold');
     stoppen(); if (cv) cv.classList.remove('da');
   }
-  function seiteGewechselt(id) { andere = id !== 'heute'; if (!laeuft) zeichnen(performance.now()); }
+  function seiteGewechselt(id) { const vorher = andere; andere = id !== 'heute'; if (vorher !== andere || !deckel) deckelBauen(); if (cv && cv.classList.contains('da') && !document.hidden) starten(); else zeichnen(performance.now()); }
   AS.weihnachtenPruefen = () => aktualisieren();
   function aktualisieren() { aktiv() ? einschalten() : ausschalten(); if (cv && aktiv()) { document.documentElement.classList.toggle('wn-gold', E().akzent !== 'eigen'); groesse(); starten(); } }
 

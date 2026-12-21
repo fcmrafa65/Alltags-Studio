@@ -44,9 +44,9 @@
     el.dataset.wert = n;
     if (ruhig() || alt === n) { el.textContent = n; return; }
     const hoch = +n > +alt, a = alt.padStart(n.length, ' '), b = n.padStart(alt.length, ' ');
-    el.classList.add('rollt');
+    el.classList.add('am-scrollen');
     el.innerHTML = [...b].map((z, i) => a[i] === z ? `<span class="rz">${z === ' ' ? '' : z}</span>` : `<span class="rz rollen ${hoch ? 'hoch' : 'runter'}"><span>${a[i] === ' ' ? '&nbsp;' : a[i]}</span><span>${z === ' ' ? '&nbsp;' : z}</span></span>`).join('');
-    clearTimeout(el._roll); el._roll = setTimeout(() => { el.textContent = n; el.classList.remove('rollt'); }, 520);
+    clearTimeout(el._roll); el._roll = setTimeout(() => { el.textContent = n; el.classList.remove('am-scrollen'); }, 520);
   };
 
   /* Seitenwechsel: alte Seite kippt nach hinten weg, neue schwebt nach vorne */
@@ -90,4 +90,29 @@
       hg.querySelectorAll('i').forEach((k, i) => k.style.translate = `0 ${(-y * (.12 + i * .05)).toFixed(1)}px`);
     });
   }, { passive: true });
+})();
+
+/* v0.45.4 flüssiger: Dauer-Animationen (Wellen, Blasen, Dampf, Pulse) ruhen beim Scrollen und außerhalb des Bildschirms.
+   Jede laufende Animation hinter oder in einer Glaskarte zwingt den Browser, das Glas in jedem Bild neu zu verwischen. */
+(function () {
+  const b = () => document.body; let ende = 0;
+  // Letzte Eingabe merken: Weihnachtsszene und Nox-Kern werden ruhiger, wenn länger niemand etwas tut
+  AS.letzteEingabe = performance.now();
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(t => addEventListener(t, () => { AS.letzteEingabe = performance.now(); }, { passive: true, capture: true }));
+  // Beim Scrollen die endlosen Animationen direkt anhalten (ohne Klasse am body, die jedes Element neu berechnen ließe)
+  let angehalten = [];
+  addEventListener('scroll', () => {
+    AS.letzteEingabe = performance.now();
+    if (!b().classList.contains('am-scrollen')) {
+      b().classList.add('am-scrollen');
+      try { angehalten = document.getAnimations().filter(x => x.playState === 'running' && x.effect && x.effect.getTiming().iterations === Infinity); angehalten.forEach(x => x.pause()); } catch (e) { angehalten = []; }
+    }
+    clearTimeout(ende); ende = setTimeout(() => { b().classList.remove('am-scrollen'); angehalten.forEach(x => { try { x.play(); } catch (e) { } }); angehalten = []; }, 200);
+  }, { passive: true, capture: true });
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(x => x.target.classList.toggle('aus-sicht', !x.isIntersecting)), { rootMargin: '80px 0px' });
+  const beobachten = () => document.querySelectorAll('#haupt .wg, #haupt .glas:not(.wg .glas)').forEach(k => { if (!k.dataset.sicht) { k.dataset.sicht = '1'; io.observe(k); } });
+  const haupt = document.getElementById('haupt');
+  if (haupt) new MutationObserver(() => requestAnimationFrame(beobachten)).observe(haupt, { childList: true });
+  beobachten();
 })();
