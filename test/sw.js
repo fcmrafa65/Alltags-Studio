@@ -1,8 +1,8 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-test-v0.47';
-const SPAETER = ['js/seiten/studio.js?v=80b23eb5', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/aufgaben.js?v=2e5de198', 'js/seiten/symbole.js?v=d9969440', 'js/seiten/supabase.js?v=7d52b31d'];
-const CSS = 'css/app.bundle.css?v=e0c7928c';
-const BUNDLE = 'js/app.bundle.js?v=f81ab036';
+const VERSION = 'alltags-studio-test-v0.48';
+const SPAETER = ['js/seiten/studio.js?v=aab24ca3', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/aufgaben.js?v=2e5de198', 'js/seiten/symbole.js?v=d9969440', 'js/seiten/supabase.js?v=7d52b31d'];
+const CSS = 'css/app.bundle.css?v=2b6c3e4c';
+const BUNDLE = 'js/app.bundle.js?v=d7f411dc';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.bundle.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'fonts/anton.woff2', 'fonts/jetbrains-mono.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

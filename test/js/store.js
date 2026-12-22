@@ -141,9 +141,9 @@ window.AS = window.AS || {};
     notiz: '',
     archiv: [],     // { id, quelle, titel, info, am:'JJJJ-MM-TT', daten }
     widgets: {
-      pc: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
-      tablet: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
-      handy: ['zeitleiste', 'termine', 'aufgaben', 'notiz', 'gewohnheiten', 'tage', 'wetter', 'geburtstag']
+      pc: ['zeitleiste', 'termine', 'aufgaben', 'kopffrei', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
+      tablet: ['zeitleiste', 'termine', 'aufgaben', 'kopffrei', 'gewohnheiten', 'tage', 'wetter', 'geburtstag'],
+      handy: ['zeitleiste', 'termine', 'aufgaben', 'kopffrei', 'gewohnheiten', 'tage', 'wetter', 'geburtstag']
     }
   });
 
@@ -228,6 +228,18 @@ window.AS = window.AS || {};
     });
     daten.widgetsV32 = true;
   }
+  // v0.48: Doppelte Widgets sind raus. Altes Getränke-Widget und Notiz werden an derselben Stelle durch „Getränke“ mit Gläsern und „Kopf frei“ ersetzt.
+  // Läuft auch nach jedem Abgleich, falls ein Gerät mit älterer Version die alten Namen zurückschickt.
+  const WIDGET_NEU = { getraenke: 'wasser', notiz: 'kopffrei', woche3d: null };
+  function widgetsAufraeumen(d) {
+    ['pc', 'tablet', 'handy'].forEach(g => {
+      const l = d.widgets && d.widgets[g]; if (!Array.isArray(l) || !l.some(x => x in WIDGET_NEU)) return;
+      d.widgets[g] = l.map(x => x in WIDGET_NEU ? (l.includes(WIDGET_NEU[x]) ? null : WIDGET_NEU[x]) : x).filter((x, i, a) => x && a.indexOf(x) === i);
+      const gr = d.widgetGroesse && d.widgetGroesse[g]; if (gr) Object.keys(WIDGET_NEU).forEach(k => { delete gr[k]; });
+    });
+    return d;
+  }
+  widgetsAufraeumen(daten);
   let speicherTimer = null;
 
   const store = {
@@ -245,7 +257,7 @@ window.AS = window.AS || {};
       if (store.sync) store.sync(bereich);
     },
     /* Änderungen von außen (Sync): speichern und neu zeichnen, ohne wieder hochzuladen */
-    vonAussen(fn) { const vorher = JSON.stringify(daten); fn(daten); if (AS.getraenkeUmrechnen) AS.getraenkeUmrechnen(daten); daten = mischen(STANDARD(), daten); if (JSON.stringify(daten) === vorher) return; schreiben(daten); store.melden('alles'); },
+    vonAussen(fn) { const vorher = JSON.stringify(daten); fn(daten); if (AS.getraenkeUmrechnen) AS.getraenkeUmrechnen(daten); daten = widgetsAufraeumen(mischen(STANDARD(), daten)); if (JSON.stringify(daten) === vorher) return; schreiben(daten); store.melden('alles'); },
     an(bereich, fn) { (hoerer[bereich] = hoerer[bereich] || []).push(fn); },
     melden(bereich) {
       (hoerer[bereich] || []).forEach(f => f());
@@ -262,10 +274,25 @@ window.AS = window.AS || {};
       if (daten.archiv.length !== vorher) schreiben(daten);
     },
 
+    /* v0.48: Die Seite „Website“ gibt es nicht mehr. Eigene Einträge ziehen einmalig als Projekt „Meine Website“ um,
+       Inspirationen als Ideen mit Thema Website. Feste IDs, damit zwei Geräte nichts doppelt anlegen. d.website selbst bleibt als Reserve liegen. */
+    websiteUmziehen() {
+      const w = daten.website || {}, auf = w.aufgaben || [], insp = w.inspo || [], lp = w.lernpfad || [];
+      if (daten.websiteV48 || !(auf.length || insp.length || lp.length || w.url)) return false;
+      store.aendern(d => {
+        const heute = AS.zeit.heute(), schritt = (x, ok) => ({ id: 'w48-' + x.id, text: x.text, erledigt: !!ok, am: ok ? heute : '' });
+        const ideen = insp.map(x => ({ id: 'w48-' + x.id, typ: x.typ === 'bild' ? 'bild' : 'link', titel: x.notiz || 'Inspiration', text: '', url: x.typ === 'bild' ? '' : x.wert, bild: x.typ === 'bild' ? x.wert : '', datum: heute, pin: false, r: 0, thema: (d.ideen.themen || []).some(t => t.id === 'web') ? 'web' : 'son', projekt: 'w48' }));
+        ideen.forEach(k => { if (!d.ideen.karten.some(x => x.id === k.id)) d.ideen.karten.push(k); });
+        if (!d.projekte.karten.some(p => p.id === 'w48')) d.projekte.karten.unshift({ id: 'w48', titel: 'Meine Website', farbe: '#7B8CFF', status: 'laeuft', deadline: '', schritte: [...auf.map(x => schritt(x, x.status === 'fertig')), ...lp.map(x => schritt({ id: x.id, text: 'Lernen: ' + x.text }, x.erledigt))], material: [], ideen: ideen.map(k => k.id), notiz: w.url ? 'Adresse: ' + w.url : '', erstellt: heute, fertigAm: '' });
+        d.websiteV48 = true;
+      }, 'alles');
+      return true;
+    },
+
     exportieren() { return JSON.stringify(daten, null, 2); },
     importieren(text) {
       const neu = JSON.parse(text);
-      daten = mischen(STANDARD(), neu);
+      daten = widgetsAufraeumen(mischen(STANDARD(), neu));
       schreiben(daten);
       store.melden('alles');
     },

@@ -6,7 +6,6 @@
   const ruhig = () => S.d.einstellungen.wenigBewegung || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const minuten = hm => { if (!hm) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
   const plusMin = (hm, n) => { const t = Math.min(1439, minuten(hm) + n); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
-  const KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
   /* Alle Termine eines Tages (eigene, Ausbildung, Sport, Projekte, Geburtstage) */
   AS.termineAm = AS.termineAm || function (iso) {
@@ -123,26 +122,9 @@
   document.addEventListener('pointerup', ksEnde); document.addEventListener('pointercancel', ksEnde);
   document.addEventListener('click', e => { const p = e.target.closest && e.target.closest('[data-ks-pfeil]'); if (!p) return; const b = p.closest('.wg').querySelector('[data-ks-buehne]'); ksGehe(b, (+b.dataset.p || 0) + +p.dataset.ksPfeil); });
   document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-ks-buehne]'); if (!b) return; if (e.key === 'ArrowRight') { e.preventDefault(); ksGehe(b, +b.dataset.p + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); ksGehe(b, +b.dataset.p - 1); } if (e.key === 'Enter') tagOeffnen(b.children[Math.round(+b.dataset.p)].dataset.iso); });
-  document.addEventListener('keydown', e => { const b = e.target.closest && e.target.closest('[data-w3]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tagOeffnen(b.dataset.w3); } });
   document.addEventListener('wheel', e => { const b = e.target.closest && e.target.closest('[data-ks-buehne]'); if (!b || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; e.preventDefault(); clearTimeout(b._rad); b._rad = setTimeout(() => ksGehe(b, +b.dataset.p + Math.sign(e.deltaX)), 40); }, { passive: false });
 
-  /* ---------- 60: Woche in 3D ---------- */
-  function wWoche3d() {
-    const heute = Z.heute(), d0 = Z.datum(heute), mo = Z.plusTage(heute, -((d0.getDay() + 6) % 7)), tage = [...Array(7)].map((_, i) => Z.plusTage(mo, i));
-    const daten = tage.map(iso => { const t = AS.termineAm(iso), a = aufgabenAm(iso), w = t.length + a.length * .5, k = t[0] ? S.kat(t[0].kat).farbe : 'var(--akzent)'; return { iso, t, a, w, k }; });
-    const max = Math.max(2, ...daten.map(x => x.w));
-    const bloecke = daten.map((x, i) => { const h = Math.round(6 + x.w / max * 64), d = Z.datum(x.iso); return `<div role="button" tabindex="0" class="w3-b ${x.iso === heute ? 'heute' : ''} ${x.iso < heute ? 'vorbei' : ''}" style="--h:${h}px;--k:${x.iso < heute ? `color-mix(in srgb,${x.k} 30%,#4a5468)` : x.k};--i:${i}" data-w3="${x.iso}" aria-label="${Z.TAGE[d.getDay()]}: ${x.t.length} Termine, ${x.a.length} Aufgaben">
-        <i class="w3-oben"><span>${x.t.length || ''}</span></i><i class="w3-f w3-vorne"></i><i class="w3-f w3-hinten"></i><i class="w3-f w3-rechts"></i><i class="w3-f w3-links"></i><em class="w3-tag">${KURZ[d.getDay()]}</em></div>`; }).join('');
-    const summe = daten.reduce((s, x) => s + x.t.length, 0);
-    return `<h3>${AS.i('squares-four')}Woche in 3D<span class="mini">${summe} Termin${summe === 1 ? '' : 'e'}</span></h3>
-      <div class="w3" data-kein-lang><div class="w3-boden">${bloecke}</div></div><div class="w3-info mini" data-w3-info>Höhe zeigt, wie voll der Tag ist</div>`;
-  }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-w3]'); if (b) tagOeffnen(b.dataset.w3); const z = e.target.closest && e.target.closest('[data-zl-tag]'); if (z) tagOeffnen(z.dataset.zlTag); });
-  document.addEventListener('pointerover', e => {
-    const b = e.target.closest && e.target.closest('[data-w3]'); if (!b) return; const info = b.closest('.wg').querySelector('[data-w3-info]'); if (!info) return;
-    const iso = b.dataset.w3, t = AS.termineAm(iso), a = aufgabenAm(iso), d = Z.datum(iso);
-    info.textContent = `${Z.TAGE[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.: ${t.length ? t.slice(0, 2).map(x => (x.start ? x.start + ' ' : '') + x.titel).join(', ') + (t.length > 2 ? ' …' : '') : 'keine Termine'}${a.length ? ` · ${a.length} Aufgabe${a.length > 1 ? 'n' : ''}` : ''}`;
-  });
+  document.addEventListener('click', e => { const z = e.target.closest && e.target.closest('[data-zl-tag]'); if (z) tagOeffnen(z.dataset.zlTag); });
 
   /* ---------- 55: Fotostapel ---------- */
   function fotos() { return S.d.ideen.karten.filter(k => k.typ === 'bild' && k.bild).map(k => ({ k, url: AS.dateien.bild(k.bild) })).filter(x => x.url); }
@@ -193,7 +175,6 @@
   /* ---------- Anmelden ---------- */
   W.zeitleiste = { name: 'Tagesablauf', icon: 'clock', w: 4, h: 1, render: wZeitleiste };
   W.tage = { name: 'Nächste Tage', icon: 'calendar-blank', w: 4, h: 1, render: wTage };
-  W.woche3d = { name: 'Woche in 3D', icon: 'squares-four', w: 2, h: 1, render: wWoche3d };
   W.fotos = { name: 'Fotos', icon: 'image', w: 1, h: 2, render: wFotos };
   new MutationObserver(() => requestAnimationFrame(ksAlle)).observe(document.getElementById('haupt') || document.body, { childList: true, subtree: true });
 
@@ -204,7 +185,6 @@
       const l = d.widgets[g] = d.widgets[g] || [];
       if (!l.includes('zeitleiste')) l.unshift('zeitleiste');
       if (!l.includes('tage')) l.push('tage');
-      if (g !== 'handy' && !l.includes('woche3d')) l.push('woche3d');
     }
   }, 'still');
 })();

@@ -31,7 +31,7 @@
 
   /* Eingangs-Animationen (Karten gleiten rein, Balken füllen sich) nur beim Öffnen einer Seite.
      Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */
-  const EINTRITT = new Set(['rein', 'ta-rein', 'auf', 'auffaechern', 'aufspringen', 'w3-auf', 'wachsen', 'balken', 'fuellen', 'zfuellen', 'md-fuellen', 'donut', 'zeichnen', 'landen', 'hoch', 'bearb-ein']);
+  const EINTRITT = new Set(['rein', 'ta-rein', 'auf', 'auffaechern', 'aufspringen', 'wachsen', 'balken', 'fuellen', 'zfuellen', 'md-fuellen', 'donut', 'zeichnen', 'landen', 'hoch', 'bearb-ein']);
   AS.eintrittBeenden = el => { if (!el || !el.getAnimations) return; try { el.getAnimations({ subtree: true }).forEach(a => { if (EINTRITT.has(a.animationName)) { try { a.finish(); } catch (e) { } } }); } catch (e) { } };
   /* Neu zeichnen wegen Daten: nur, wenn sich für diese Seite wirklich etwas geändert hat.
      Kommt ein Signal ohne neue Daten (z. B. Sync ohne Änderung), bleibt die Seite unangetastet:
@@ -56,6 +56,7 @@
   }
 
   function zeigen(id, mitTon) {
+    if (id === 'website') id = 'projekte'; // Seite bis v0.47, Inhalte liegen jetzt als Projekt „Meine Website“
     if (!AS.alleSeiten().some(s => s[0] === id)) id = 'heute';
     const wechsel = id !== aktiv;
     aktiv = id;
@@ -124,6 +125,14 @@
   S.archiv_aufraeumen();
   addEventListener('hashchange', () => route(true));
   route();
+
+  /* v0.48: Einträge der alten Seite „Website“ einmalig in Projekte umziehen. Mit Konto erst nach dem Abgleich, damit ein anderes Gerät,
+     das schon umgezogen ist, nicht überschrieben wird. */
+  if (S.websiteUmziehen && !S.d.websiteV48) {
+    const los = () => setTimeout(() => S.websiteUmziehen(), 0);
+    if (AS.sync) AS.sync.an(x => { if (x.status === 'ok' || x.status === 'abgemeldet') los(); });
+    if (!AS.sync || !AS.sync.status.cfg.url) setTimeout(los, 3000);
+  }
 
   /* Offline-Modus (nur wenn als Website ausgeliefert) */
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.AS_EINZELDATEI) {

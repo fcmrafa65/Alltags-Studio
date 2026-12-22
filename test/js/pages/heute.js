@@ -8,9 +8,7 @@
     termine: { name: 'Termine heute', icon: 'calendar-blank', w: 2, h: 2, render: wTermine },
     aufgaben: { name: 'Aufgaben', icon: 'check-square', w: 2, h: 2, render: wAufgaben },
     wetter: { name: 'Wetter', icon: 'cloud-sun', w: 1, h: 1, m: 1, render: wWetter },
-    getraenke: { name: 'Getränke', icon: 'drop', w: 1, h: 1, render: wGetraenke },
-    geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag },
-    notiz: { name: 'Notiz', icon: 'note', w: 2, h: 1, render: wNotiz }
+    geburtstag: { name: 'Nächster Geburtstag', icon: 'cake', w: 1, h: 1, m: 1, render: wGeburtstag }
   };
 
   AS.WIDGETS = W;
@@ -130,11 +128,6 @@
       <div class="cd" style="--k:${k.farbe}"><div class="cd-z"><span class="disp">${tage}</span><span>Tag${tage === 1 ? '' : 'e'}</span><span class="disp">${String(std).padStart(2, '0')}</span><span>Std</span></div><div class="ti">${AS.esc(t.titel)}</div><span class="mini">${AS.zeit.kurz(t.datum)}${t.start ? ' · ' + t.start + ' Uhr' : ''}</span></div>`;
   }
 
-  /* ---------- Getränke ---------- */
-  function wGetraenke() {
-    const tag = AS.zeit.heute(), summe = S.d.getraenke.filter(x => !x.aus).reduce((s, g) => s + AS.literWert(tag, g.id), 0);
-    return `<h3>${AS.i('drop')}Getränke<span class="mini" data-trsumme="${tag}">heute ${AS.literText(summe)}</span></h3>${AS.getraenkeHtml(tag)}`;
-  }
 
   /* ---------- Geburtstag ---------- */
   function wGeburtstag() {
@@ -160,10 +153,6 @@
       });
   }
 
-  /* ---------- Notiz ---------- */
-  function wNotiz() {
-    return `<h3>${AS.i('note')}Notiz<span class="mini" data-gespeichert></span></h3><textarea class="notiz" data-eingabe="notiz" placeholder="Schnell was festhalten …">${AS.esc(S.d.notiz)}</textarea>`;
-  }
 
   /* ---------- Raster ---------- */
   function liste() { return S.d.widgets[AS.geraet()] || S.d.widgets.pc; }
@@ -343,14 +332,6 @@
     else if (a === 'widget-neu') widgetAuswahl();
   }
 
-  let notizTimer;
-  function eingabe(e) {
-    const t = e.target;
-    if (t.dataset.eingabe === 'notiz') {
-      clearTimeout(notizTimer);
-      notizTimer = setTimeout(() => { S.aendern(d => d.notiz = t.value, 'notiz-still'); const m = document.querySelector('[data-gespeichert]'); if (m) m.textContent = 'gespeichert'; AS.glanz && AS.glanz(t.closest('.wg')); }, 500);
-    }
-  }
   function taste(e) {
     const t = e.target;
     if (t.dataset.eingabe === 'aufgabe' && e.key === 'Enter' && t.value.trim()) {
@@ -397,7 +378,7 @@
       render(main);
       auftritt(main);
       main.onclick = e => klick(e, main);
-      main.oninput = eingabe;
+      main.oninput = null;
       main.onkeydown = taste;
       begruessung();
     },

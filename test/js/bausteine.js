@@ -14,7 +14,7 @@
   const fein = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
   const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!S.d.einstellungen.wenigBewegung;
   const still = fn => S.aendern(fn, 'bausteine-still');
-  const st = { zeilen: '', pixelGezeigt: false, wocheOff: 0, fokusMin: 25, fokusThema: '' };
+  const st = { zeilen: null, kopfTimer: 0, pixelGezeigt: false, wocheOff: 0, fokusMin: 25, fokusThema: '' };
   const zahl = v => String(Math.round(v * 10) / 10).replace('.', ',');
   const hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const plusMin = (hhmm, n) => { const [h, m] = hhmm.split(':').map(Number), t = (h * 60 + m + n) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
@@ -63,14 +63,18 @@
   }
   AS.kopfEinordnen = einordnen;
   const NAME = { termin: 'Termin', aufgabe: 'Aufgabe', erinnerung: 'Erinnerung' };
-  const chipsHtml = () => st.zeilen.split('\n').map(einordnen).filter(Boolean).map(x => `<span class="bx-chip bx-${x.typ}">${NAME[x.typ]}${x.info ? ' · ' + AS.esc(x.info) : ''}</span>`).join('');
+  // v0.48: „Kopf frei“ ersetzt das Notiz-Widget. Der Text bleibt gespeichert (S.d.notiz) und kommt auf alle Geräte, bis du ihn sortierst.
+  const kopfText = () => st.zeilen !== null ? st.zeilen : (S.d.notiz || '');
+  const kopfSpeichern = () => { clearTimeout(st.kopfTimer); if (st.zeilen === null) return; const v = st.zeilen; st.zeilen = null; if (v !== (S.d.notiz || '')) still(d => { d.notiz = v; }); };
+  addEventListener('pagehide', kopfSpeichern);
+  const chipsHtml = () => kopfText().split('\n').map(einordnen).filter(Boolean).map(x => `<span class="bx-chip bx-${x.typ}">${NAME[x.typ]}${x.info ? ' · ' + AS.esc(x.info) : ''}</span>`).join('');
   function wKopf() {
     return `<h3>${AS.i('brain')}Kopf frei<span class="mini bx-mono">ein Gedanke pro Zeile</span></h3>
-      <div class="bx-feld"><textarea class="bx-ta" data-bx="kopf" rows="3" placeholder="Zahnarzt Di 16 Uhr\nBerichtsheft schreiben\njeden Montag Training 18 Uhr">${AS.esc(st.zeilen)}</textarea></div>
-      <div class="bx-kfuss"><div class="bx-chips">${chipsHtml()}</div><button class="btn voll klein bx-sort" data-bx="sortieren" ${st.zeilen.trim() ? '' : 'disabled'}>Sortieren${AS.i('arrow-right')}</button></div>`;
+      <div class="bx-feld"><textarea class="bx-ta" data-bx="kopf" rows="3" placeholder="Zahnarzt Di 16 Uhr\nBerichtsheft schreiben\njeden Montag Training 18 Uhr">${AS.esc(kopfText())}</textarea></div>
+      <div class="bx-kfuss"><div class="bx-chips">${chipsHtml()}</div><button class="btn voll klein bx-sort" data-bx="sortieren" ${kopfText().trim() ? '' : 'disabled'}>Sortieren${AS.i('arrow-right')}</button></div>`;
   }
   function sortieren(el) {
-    const l = st.zeilen.split('\n').map(einordnen).filter(Boolean); if (!l.length) return;
+    const l = kopfText().split('\n').map(einordnen).filter(Boolean); if (!l.length) return;
     const n = { termin: 0, aufgabe: 0, erinnerung: 0 };
     S.aendern(d => {
       l.forEach(x => {
@@ -80,7 +84,7 @@
     }, 'bausteine-still');
     l.filter(x => x.typ === 'erinnerung').forEach(x => { if (AS.erinnerungNeu && AS.erinnerungNeu(x.text)) n.erinnerung++; });
     const chips = el ? [...el.querySelectorAll('.bx-chip')] : [];
-    const fertig = () => { st.zeilen = ''; zeichne('kopffrei'); AS.ton('erledigt'); AS.hinweis(Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${v === 1 ? NAME[k] : NAME[k] === 'Aufgabe' ? 'Aufgaben' : NAME[k] + 'e'}`).join(', ') + ' eingetragen'); if (AS.rahmen) AS.rahmen(); };
+    const fertig = () => { st.zeilen = ''; kopfSpeichern(); zeichne('kopffrei'); AS.ton('erledigt'); AS.hinweis(Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${v === 1 ? NAME[k] : NAME[k] === 'Aufgabe' ? 'Aufgaben' : NAME[k] + 'e'}`).join(', ') + ' eingetragen'); if (AS.rahmen) AS.rahmen(); };
     if (ruhig() || !chips.length) return fertig();
     chips.forEach((c, i) => c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-26px) scale(.9)', opacity: 0 }], { duration: 420, delay: i * 70, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' }));
     setTimeout(fertig, 420 + chips.length * 70);
@@ -306,7 +310,7 @@
   }, true);
   document.addEventListener('input', e => {
     const a = e.target.dataset && e.target.dataset.bx;
-    if (a === 'kopf') { st.zeilen = e.target.value; const wg = e.target.closest('.wg'), c = wg && wg.querySelector('.bx-chips'), s = wg && wg.querySelector('.bx-sort'); if (c) c.innerHTML = chipsHtml(); if (s) s.disabled = !st.zeilen.trim(); }
+    if (a === 'kopf') { st.zeilen = e.target.value; clearTimeout(st.kopfTimer); st.kopfTimer = setTimeout(kopfSpeichern, 500); const wg = e.target.closest('.wg'), c = wg && wg.querySelector('.bx-chips'), s = wg && wg.querySelector('.bx-sort'); if (c) c.innerHTML = chipsHtml(); if (s) s.disabled = !e.target.value.trim(); }
     if (a === 'f-thema') st.fokusThema = e.target.value;
   });
   document.addEventListener('keydown', e => {

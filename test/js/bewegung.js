@@ -11,9 +11,11 @@
     const an = u.querySelector(':scope > button.an'); let p = u.querySelector(':scope > .umsch-pille');
     if (!an) { if (p) p.style.opacity = '0'; return; }
     if (!p) { p = document.createElement('i'); p.className = 'umsch-pille' + (u.classList.contains('tabs') ? ' tabs-linse' : ''); p.setAttribute('aria-hidden', 'true'); u.prepend(p); u.classList.add('mit-pille'); }
-    const ur = u.getBoundingClientRect(), br = an.getBoundingClientRect();
-    if (!ur.width || !br.width) return;
-    const ziel = { x: br.left - ur.left - u.clientLeft, y: br.top - ur.top - u.clientTop, w: br.width, h: br.height };
+    // v0.48: Layout-Maße statt Bildschirm-Maße. Fenster wachsen beim Öffnen, dabei gemessen saß die Pille danach zu klein und verschoben.
+    if (!u.offsetWidth || !an.offsetWidth) return;
+    let ziel;
+    if (an.offsetParent === u) ziel = { x: an.offsetLeft, y: an.offsetTop, w: an.offsetWidth, h: an.offsetHeight };
+    else { const ur = u.getBoundingClientRect(), br = an.getBoundingClientRect(); ziel = { x: br.left - ur.left - u.clientLeft, y: br.top - ur.top - u.clientTop, w: br.width, h: br.height }; }
     const k = schluessel(u, i), alt = letzte.get(k);
     const setze = z => { p.style.transform = `translate(${z.x}px,${z.y}px)`; p.style.width = z.w + 'px'; p.style.height = z.h + 'px'; p.style.opacity = '1'; };
     if (!p.dataset.bereit) {

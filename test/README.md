@@ -4,6 +4,13 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.48 (Aufgeräumt)
+
+- **Lernkarten** im Prüfungsbereich sind raus. „Nox fragt ab“, Probeprüfung und Fehlerheft bleiben. Alte Karten bleiben unsichtbar in den Daten.
+- **Doppelte Widgets sind raus:** altes Getränke-Widget (das mit den Gläsern bleibt), „Woche in 3D“ und „Notiz“.
+- **Kopf frei speichert jetzt:** Der Text bleibt auf allen Geräten stehen, bis du ihn sortierst. Die alte Notiz steht dort drin.
+- **Seite „Website“ ist raus:** Eigene Schritte, Lernpfad und Adresse ziehen als Projekt „Meine Website“ nach Projekte, Inspirationen als verknüpfte Ideen nach Ideen.
+
 ## Neu in v0.47 (Design)
 
 - **Plus in der Handy-Leiste:** Schnell eintragen sitzt jetzt in der unteren Leiste, Nox gleitet beim Scrollen zur Seite.

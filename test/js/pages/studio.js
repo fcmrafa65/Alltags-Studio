@@ -118,7 +118,7 @@
     AS.ton('erledigt');
     const r = knopf.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     if (document.startViewTransition && tempo() === 1) {
-      const vt = document.startViewTransition(anwenden);
+      const vt = document.startViewTransition(anwenden); [vt.ready, vt.finished].forEach(pr => pr && pr.catch(() => { }));
       vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] }, { duration: 750, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
     } else anwenden();
   }

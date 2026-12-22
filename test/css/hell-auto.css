@@ -1,5 +1,5 @@
 /* Automatisch erzeugt von werkzeuge/hell_erzeugen.py, nicht von Hand ändern. Gilt nur im Hell-Modus. */
-/* aus css/app.css: 738 Regeln */
+/* aus css/app.css: 727 Regeln */
 html[data-modus="hell"]{--glas:linear-gradient(160deg,rgba(22,30,48,0.075),rgba(22,30,48,0.026)),rgba(236,238,245,.48);--glas-rand:rgba(22,30,48,0.098)}
 html[data-modus="hell"] body{background:#f2f4fa}
 html[data-modus="hell"] svg .duo{fill:color-mix(in srgb,var(--duo) 50%,#000)}
@@ -367,8 +367,6 @@ html[data-modus="hell"] .zl-jetzt b{color:#99000f}
 html[data-modus="hell"] .ks-k{background:linear-gradient(160deg,rgba(44,54,78,.96),rgba(234,237,244,.96));border:1px solid rgba(22,30,48,0.09);box-shadow:0 16px 40px rgba(16,24,40,0.158)}
 html[data-modus="hell"] .ks-k.mitte{box-shadow:0 18px 50px rgba(16,24,40,0.203),0 0 30px color-mix(in srgb,var(--akzent) 25%,transparent)}
 html[data-modus="hell"] .ks-k.heute .ks-wt{color:var(--akzent-text)}
-html[data-modus="hell"] .w3-oben{box-shadow:inset 0 0 0 1px rgba(22,30,48,0.225)}
-html[data-modus="hell"] .w3-b.heute .w3-tag{color:var(--text)}
 html[data-modus="hell"] .fs-k{box-shadow:0 12px 30px rgba(16,24,40,0.203)}
 html[data-modus="hell"] .fs-k.zieht{box-shadow:0 24px 50px rgba(16,24,40,0.248)}
 html[data-modus="hell"] .ws-wolke{background:rgba(22,30,48,0.068)}
@@ -504,13 +502,6 @@ html[data-modus="hell"] .kr-kt a{color:var(--akzent-text)}
 html[data-modus="hell"] .kr-m{background:rgba(22,30,48,0.038)}
 html[data-modus="hell"] .kr-m.farbe span{color:var(--text)}
 html[data-modus="hell"] .kr-m.neu{border:1.5px dashed rgba(22,30,48,0.135)}
-html[data-modus="hell"] .ws-p{border-top:1px solid rgba(22,30,48,0.045)}
-html[data-modus="hell"] .ws-a{border-top:1px solid rgba(22,30,48,0.045)}
-html[data-modus="hell"] .ws-as{background:rgba(22,30,48,0.045)}
-html[data-modus="hell"] .ws-a.st-arbeit .ws-as{color:#0c7a8d}
-html[data-modus="hell"] .ws-a.st-fertig .ws-as{color:#15844c}
-html[data-modus="hell"] .ws-i{background:rgba(22,30,48,0.038)}
-html[data-modus="hell"] .ws-i span{background:linear-gradient(transparent,rgba(22,30,48,0.21))}
 html[data-modus="hell"] .ur-k{background:rgba(22,30,48,0.022)}
 html[data-modus="hell"] .ur-ic{color:#993200}
 html[data-modus="hell"] .ur-cd b{color:#993200}
@@ -542,8 +533,6 @@ html[data-modus="hell"] .fk2-v path{stroke:color-mix(in srgb,var(--c) 50%,#000)}
 html[data-modus="hell"] .fk2-v circle{fill:color-mix(in srgb,var(--c) 50%,#000)}
 html[data-modus="hell"] .fk2-tr.besser{color:#1d7c4d}
 html[data-modus="hell"] .fk2-tr.schlechter{color:#991200}
-html[data-modus="hell"] .kk-k div{background:rgba(22,30,48,0.038)}
-html[data-modus="hell"] .kk-karte{background:rgba(22,30,48,0.045);border:1px solid rgba(22,30,48,0.075)}
 html[data-modus="hell"] .gbk-z{color:#990045}
 html[data-modus="hell"] .k2-knopf.an{background:rgba(22,30,48,0.12)}
 html[data-modus="hell"] .kopf.k2-monat{background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--s1) 90%,transparent),transparent 70%),radial-gradient(90% 120% at 100% 100%,color-mix(in srgb,var(--s2) 85%,transparent),transparent 70%),rgba(242,243,247,.55);border:1px solid rgba(22,30,48,0.06)}

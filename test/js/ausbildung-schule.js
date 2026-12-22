@@ -161,9 +161,9 @@
     if (a === 'lf-bearb') { lfFenster(t.closest('[data-as]').dataset.id); return true; }
     if (a === 'lf-weg') {
       const id = t.closest('[data-as]').dataset.id, lf = (A().lernfelder || []).find(y => y.id === id), tids = new Set(((lf && lf.themen) || []).map(x => x.id)), P = S.d.pruefung || {};
-      const nk = (P.karten || []).filter(k => tids.has(k.thema)).length, nf = (P.fehler || []).filter(k => tids.has(k.thema)).length;
-      /* Lernkarten und Fehlerheft-Fragen zu diesen Themen gehen mit, sonst bleiben sie ohne Thema übrig */
-      AS.fragen('Lernfeld löschen?', `Die Themen darin werden mit gelöscht${nk || nf ? `, dazu ${[nk ? nk + (nk === 1 ? ' Lernkarte' : ' Lernkarten') : '', nf ? nf + (nf === 1 ? ' Frage' : ' Fragen') + ' aus dem Fehlerheft' : ''].filter(Boolean).join(' und ')}` : ''}.`, 'Löschen', () => {
+      const nf = (P.fehler || []).filter(k => tids.has(k.thema)).length;
+      /* Fehlerheft-Fragen zu diesen Themen gehen mit (auch alte Lernkarten von vor v0.48), sonst bleiben sie ohne Thema übrig */
+      AS.fragen('Lernfeld löschen?', `Die Themen darin werden mit gelöscht${nf ? `, dazu ${nf + (nf === 1 ? ' Frage' : ' Fragen')} aus dem Fehlerheft` : ''}.`, 'Löschen', () => {
         S.aendern(d => { d.ausbildung.lernfelder = d.ausbildung.lernfelder.filter(y => y.id !== id); if (d.pruefung) { d.pruefung.karten = (d.pruefung.karten || []).filter(k => !tids.has(k.thema)); d.pruefung.fehler = (d.pruefung.fehler || []).filter(k => !tids.has(k.thema)); } }, 'ausbildung');
         AS.ausbildungNeu && AS.ausbildungNeu();
       }); return true;

@@ -56,7 +56,7 @@
     if (ruhig() || !main.firstElementChild || !document.startViewTransition) return false;
     const html = document.documentElement; html.classList.add('vt-seite');
     try {
-      const vt = document.startViewTransition(zeichnen);
+      const vt = document.startViewTransition(zeichnen); [vt.ready, vt.finished].forEach(pr => pr && pr.catch(() => { }));
       vt.finished.finally(() => html.classList.remove('vt-seite'));
     } catch (e) { html.classList.remove('vt-seite'); zeichnen(); }
     return true;
