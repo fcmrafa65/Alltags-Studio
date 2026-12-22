@@ -21,9 +21,13 @@
   } });
   // ohne Inline-Handler (die Sicherheitsregel CSP erlaubt keine onclick-Attribute)
   document.addEventListener('click', e => { if (e.target.closest('[data-neu-laden]')) location.reload(); });
+  // v0.47: Beim Scrollen am Handy weicht Nox kurz zur Seite aus und kommt nach einer Pause zurück (verdeckt so keine Inhalte)
+  { let t = 0; addEventListener('scroll', () => { if (innerWidth > 760) return; document.body.classList.add('scrollt'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('scrollt'), 900); }, { passive: true }); }
   function seite(id) { return AS.seiten[id] || (AS.SPAETER && AS.SPAETER[id] ? ladeSeite(id) : AS.platzhalter(id)); }
   // Wenn die App ruhig ist, die übrigen Seiten schon mal holen, damit sie beim Antippen sofort da sind
-  setTimeout(() => { const holen = () => Object.keys(AS.SPAETER || {}).reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);
+  setTimeout(() => { // das große Symbol-Paket (rund 70 KB) nur bei Bedarf, nicht im Voraus; im Datensparmodus gar nichts vorladen
+    if (navigator.connection && navigator.connection.saveData) return;
+    const holen = () => Object.keys(AS.SPAETER || {}).filter(id => id !== 'symbole').reduce((p, id) => p.then(() => AS.seiteLaden(id).catch(() => { })), Promise.resolve()); (window.requestIdleCallback || setTimeout)(holen, { timeout: 4000 }); }, 6000);
 
   /* Eingangs-Animationen (Karten gleiten rein, Balken füllen sich) nur beim Öffnen einer Seite.
      Zeichnet die Seite wegen neuer Daten neu (Sync, Aufgabe abgehakt, Wetter, Drehen), springen sie sofort ans Ende. */
@@ -83,6 +87,7 @@
     const b = e.target.closest('[data-aktion]'); if (!b || b.closest('#haupt')) return;
     const a = b.dataset.aktion;
     if (a === 'sb-zu') { S.aendern(d => d.einstellungen.sbEingeklappt = !d.einstellungen.sbEingeklappt, 'still'); document.body.classList.toggle('sb-eingeklappt', S.d.einstellungen.sbEingeklappt); AS.ton('klick'); }
+    else if (a === 'eintragen') { e.stopPropagation(); AS.ton && AS.ton('auf'); AS.eingabeAuf && AS.eingabeAuf(); }
     else if (a === 'mehr') { e.stopPropagation(); AS.mehrBlatt(); }
     else if (a === 'suche') { AS.eingabeAuf && AS.eingabeAuf(); }
     else if (a === 'neue-seite') { AS.ton('hinweis'); AS.hinweis('Eigene Seiten baust du bald mit dem Baukasten.'); }

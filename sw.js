@@ -1,11 +1,12 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-v0.45.4';
-const SPAETER = ['js/seiten/studio.js?v=478485fc', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/symbole.js?v=d9969440'];
-const BUNDLE = 'js/app.bundle.js?v=04d6f592';
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/bausteine.css', 'css/stil-planer.css', 'css/stil-himmel.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'fonts/anton.woff2', 'fonts/jetbrains-mono.woff2', 'js/app.bundle.js',
+const VERSION = 'alltags-studio-v0.47';
+const SPAETER = ['js/seiten/studio.js?v=80b23eb5', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/website.js?v=c0c1526e', 'js/seiten/aufgaben.js?v=2e5de198', 'js/seiten/symbole.js?v=d9969440', 'js/seiten/supabase.js?v=7d52b31d'];
+const CSS = 'css/app.bundle.css?v=e0c7928c';
+const BUNDLE = 'js/app.bundle.js?v=f81ab036';
+const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.bundle.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'fonts/anton.woff2', 'fonts/jetbrains-mono.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d).concat(SPAETER)))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d === 'css/app.bundle.css' ? CSS : d).concat(SPAETER)))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
@@ -16,6 +17,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async c => {
     const treffer = await c.match(e.request, { ignoreSearch: url.search.includes('geteilt') });
+    // v0.46.1: Dateien mit Versionskennung (?v=…) ändern sich nie: direkt aus dem Speicher, ohne sie bei jedem Start neu herunterzuladen (spart Datenvolumen)
+    // Schriften, Symbole und Bilder ebenso: sie wechseln nur mit einer neuen App-Version, und dann wird der Speicher ohnehin neu befüllt
+    if (treffer && (/[?&]v=[0-9a-f]{6,}/.test(url.search) || /\/(fonts|icons|bilder)\//.test(url.pathname))) return treffer;
     const netz = fetch(e.request).then(r => { if (r && r.ok && r.type === 'basic') c.put(e.request, r.clone()); return r; }).catch(() => null);
     if (treffer) { e.waitUntil(netz); return treffer; }
     return (await netz) || (await c.match('index.html')) || Response.error();

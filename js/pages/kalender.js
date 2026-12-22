@@ -190,7 +190,7 @@
       for (let b = 0; b < plaetze; b++) { const t = md.find(x => bahnen[x.id] === b); zeilen += t ? mdBalken(t, iso, sp, r) : '<div class="eb-platz"></div>'; }
       const versteckt = md.filter(t => bahnen[t.id] >= 3).length + Math.max(0, rest.length - frei);
       h += `<div class="mz ${tag.getMonth() !== d.getMonth() ? 'aussen' : ''} ${iso === heute ? 'heute' : ''} ${iso === st.datum ? 'sel' : ''} ${tag.getDay() % 6 === 0 ? 'we' : ''}" data-tag="${iso}" style="--r:${r}">
-        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}${ueberschneidungen(liste).length ? `<i class="mz-warn" title="Termine überschneiden sich"></i>` : ''}${glocke(iso)}${wetterHtml(iso)}</div>${stk}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt} weitere</div>` : ''}</div>`;
+        <div class="mn"><span>${tag.getDate()}</span>${labelHtml(iso)}${(f => f ? `<em class="mz-ft ${f.frei ? 'frei' : ''}">${AS.esc(f.name)}</em>` : '')(AS.feiertag && AS.feiertag(iso))}${ueberschneidungen(liste).length ? `<i class="mz-warn" title="Termine überschneiden sich"></i>` : ''}${glocke(iso)}${wetterHtml(iso)}</div>${stk}${zeilen}${rest.slice(0, frei).map((t, j) => String(t.id).startsWith('v-g-') ? gebBalken(t) : balken(t, r + j * .3)).join('')}${versteckt > 0 ? `<div class="mehr">+${versteckt}<span class="mehr-w"> weitere</span></div>` : ''}</div>`;
     }
     return h + '</div>';
   }

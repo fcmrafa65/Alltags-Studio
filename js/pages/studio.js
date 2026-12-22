@@ -85,6 +85,7 @@
     return kopf('Aussehen', 'Änderungen siehst du sofort in der Vorschau und in der ganzen App.') + `
       <div class="glas stp-k2 vorschau-k">${miniApp()}</div>
       <div class="glas stp-k2"><h3>${AS.i('layout')}Stil</h3><div class="stl-l">${AS.STILE.map(x => `<button class="stl ${(a.stil || 'standard') === x.id ? 'an' : ''}" data-stil="${x.id}"><span class="stl-v stl-v-${x.id}"><b>${x.id === 'planer' ? 'DEZ 16' : x.id === 'himmel' ? 'Guten Abend' : 'Heute'}</b><i></i><i></i></span><b>${x.name}</b><small>${x.info}</small></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Jeder Stil steckt in eigenen Dateien. Standard bleibt immer, wie er ist. Alle Widgets funktionieren in jedem Stil.</p></div>
+      ${modusKarte(a)}
       <div class="glas stp-k2"><h3>${AS.i('swatches')}Looks</h3><div class="looks">${AS.LOOKS.map(x => `<button class="lk ${x.id === a.look ? 'an' : ''}" data-look="${x.id}" style="--c:${x.akzent}"><span class="lk-f" style="background:${AS.lookVerlauf(x, true)}"><i></i><i></i><i></i></span><b>${x.name}</b></button>`).join('')}</div></div>
       ${AS.raumKarte ? AS.raumKarte() : ''}${wnKarte()}${AS.inselKarte ? AS.inselKarte() : ''}
       <div class="glas stp-k2"><h3>${AS.i('paint-brush')}Akzentfarbe</h3><div class="farben akz-f">${[l.akzent, ...AS.AKZENTE.filter(f => f !== l.akzent)].map((f, i) => `<button data-akz="${i ? f : ''}" class="${(i ? f === a.akzent : !a.akzent) ? 'an' : ''}" style="background:${f}" title="${i ? f : 'Farbe vom Look'}"></button>`).join('')}</div><button class="btn klein stl-rad-k" data-aktion="farbrad">${AS.i('palette')}Eigene Farbe mit dem Farbrad</button><div id="stl-rad" class="stl-rad" hidden></div><p class="mini" style="margin:10px 0 0">Die erste Farbe gehört zum Look und wechselt mit ihm.</p></div>
@@ -92,6 +93,15 @@
         ${regler('blur', 'Unschärfe hinter dem Glas', 8, 48, a.blur, ' px')}${regler('milch', 'Milchigkeit', 3, 20, a.milch, ' %')}${regler('ecken', 'Ecken', 12, 34, a.ecken, ' px')}</div>
       <div class="glas stp-k2"><h3>${AS.i('text-aa')}Überschriften</h3><div class="schriften">${AS.SCHRIFTEN.map(x => `<button class="sk ${a.schrift === x.id ? 'an' : ''}" data-schrift="${x.id}"><b class="disp sk-${x.id}">Heute</b><small>${x.info}</small></button>`).join('')}</div><p class="mini" style="margin:10px 0 0">Eigene Schriften hochladen kommt mit den Bibliotheken in Teil 2.</p></div>
       <div class="stp-fuss"><button class="btn" data-a-reset>${AS.i('arrow-counter-clockwise')}Aussehen zurücksetzen</button></div>`;
+  }
+  function modusKarte(a) {
+    const m = a.modus || 'dunkel', so = AS.sonne(), jetzt = AS.modusJetzt();
+    const info = m === 'geraet' ? `Folgt der Einstellung von iPhone, iPad oder Windows, gerade ${jetzt === 'hell' ? 'hell' : 'dunkel'}.`
+      : m === 'tageszeit' ? `Hell von ${so.aufText} bis ${so.unterText} Uhr (Sonne über Magdeburg), sonst dunkel. Gerade ${jetzt === 'hell' ? 'hell' : 'dunkel'}.`
+      : m === 'hell' ? 'Immer hell. Hintergrundbilder bekommen einen hellen Schleier.' : 'Immer dunkel, wie bisher.';
+    return `<div class="glas stp-k2"><h3>${AS.i(jetzt === 'hell' ? 'sun' : 'moon')}Hell und Dunkel</h3>
+      <div class="umsch glas mod-w" role="radiogroup" aria-label="Hell und Dunkel">${AS.MODI.map(x => `<button role="radio" aria-checked="${m === x.id}" class="${m === x.id ? 'an' : ''}" data-modus="${x.id}">${AS.i(x.icon)}<span>${x.name}</span></button>`).join('')}</div>
+      <p class="mini mod-info" style="margin:10px 0 0">${info} Gilt für alle Stile: Standard, Planer (Papierweiß) und Himmel (Taghimmel).</p></div>`;
   }
   function wnKarte() {
     const w = S.d.einstellungen.weihnachten || {}, seg = (feld, opts) => `<div class="umsch">${opts.map(([v, n]) => `<button class="${(w[feld] || opts[0][0]) === v ? 'an' : ''}" data-wn="${feld}" data-wert="${v}">${n}</button>`).join('')}</div>`;
@@ -600,6 +610,7 @@
     const b = t.closest('[data-bereich]'); if (b) return wechseln(b.dataset.bereich);
     if (t.closest('[data-zurueck]')) return zurueck();
     const lk = t.closest('[data-look]'); if (lk) return lookWechseln(lk.dataset.look, lk);
+    const md = t.closest('.mod-w [data-modus]'); if (md) { speichern(d => { d.aussehen.modus = md.dataset.modus; }); AS.aussehenAnwenden(); AS.ton('klick'); const k = md.closest('.stp-k2'); if (k) k.outerHTML = modusKarte(A()); return; }
     const sl = t.closest('[data-stil]'); if (sl) { const id = sl.dataset.stil, def = (AS.STILE.find(x => x.id === id) || {}).akzent; speichern(d => { d.aussehen.stil = id; if (id === 'planer' && !d.aussehen.akzent && def) d.aussehen.akzent = def; }); AS.aussehenAnwenden(); AS.$$('[data-stil]', st.main).forEach(x => x.classList.toggle('an', x === sl)); AS.ton('klick'); return; }
     const ak = t.closest('[data-akz]'); if (ak) { speichern(d => d.aussehen.akzent = ak.dataset.akz); AS.aussehenAnwenden(); AS.$$('[data-akz]', st.main).forEach(x => x.classList.toggle('an', x === ak)); AS.ton('klick'); const m = AS.$('.mapp-btn', st.main); if (m && tempo() === 1) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 360, easing: FEDER }); return; }
     const sk = t.closest('[data-schrift]'); if (sk) { speichern(d => d.aussehen.schrift = sk.dataset.schrift); AS.aussehenAnwenden(); AS.$$('[data-schrift]', st.main).forEach(x => x.classList.toggle('an', x === sk)); AS.ton('klick'); const k = AS.$('.mapp-kopf b', st.main); if (k && tempo() === 1) k.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: WEICH }); return; }

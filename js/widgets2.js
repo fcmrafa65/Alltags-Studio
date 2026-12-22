@@ -35,12 +35,25 @@
     // v0.40: Arbeits- oder Schulzeit als ruhiges Band im Hintergrund
     const at = AS.arbeitsTag && AS.arbeitsTag(heute), band = at && at.von && at.bis && (at.art === 'amt' || at.art === 'schule') ? `<div class="zl-band zl-band-${at.art}" style="left:${x(Math.max(a, minuten(at.von)))}%;width:${(x(Math.min(b, minuten(at.bis))) - x(Math.max(a, minuten(at.von)))).toFixed(3)}%"><span>${at.art === 'schule' ? 'Schule' : 'Amt'} ${at.von}–${at.bis}</span></div>` : '';
     const hm = Z.jetztHM();
+    // v0.47: statt leerer Fläche sagen, was als Nächstes kommt oder wie lange frei ist
+    const kommend = bloecke.filter(x => x.s > jm).sort((p, q) => p.s - q.s)[0], laeuft = bloecke.find(x => x.s <= jm && jm < x.e);
+    const dauer = m => m < 60 ? m + ' Min' : Math.floor(m / 60) + ' Std' + (m % 60 >= 10 ? ' ' + (m % 60) + ' Min' : '');
+    let hinweis = '';
+    if (laeuft) hinweis = `<span class="zl-hw-k" style="--k:${S.kat(laeuft.t.kat).farbe}"></span><span><b>${AS.esc(laeuft.t.titel)}</b> läuft noch ${dauer(laeuft.e - jm)}</span>`;
+    else if (kommend) hinweis = `<span class="zl-hw-k" style="--k:${S.kat(kommend.t.kat).farbe}"></span><span>Frei bis ${kommend.t.start}, dann <b>${AS.esc(kommend.t.titel)}</b></span><em>in ${dauer(kommend.s - jm)}</em>`;
+    else {
+      let naechst = null;
+      for (let i = 1; i <= 14 && !naechst; i++) { const iso = Z.plusTage(heute, i), t = AS.termineAm(iso).filter(x => x.start).sort((p, q) => minuten(p.start) - minuten(q.start))[0]; if (t) naechst = { iso, t, i }; }
+      const wann = n => n.i === 1 ? 'Morgen' : n.i === 2 ? 'Übermorgen' : Z.kurz(n.iso);
+      hinweis = `<span class="zl-hw-k frei"></span><span><b>Rest des Tages frei</b>${naechst ? ` · ${wann(naechst)} ${naechst.t.start} ${AS.esc(naechst.t.titel)}` : ''}</span>${naechst ? `<button class="zl-hw-los" data-zl-tag="${naechst.iso}" aria-label="Tag öffnen">${AS.i('arrow-right')}</button>` : ''}`;
+    }
     return `<h3>${AS.i('clock')}Tagesablauf<span class="mini" data-zl-uhr>jetzt ${hm}</span></h3>
       ${ganz.length ? `<div class="zl-ganz">${ganz.slice(0, 4).map(t => `<span class="kat-chip" style="--k:${S.kat(t.kat).farbe}">${AS.esc(t.titel)}</span>`).join('')}</div>` : ''}
       <div class="zl" data-zl data-a="${a}" data-b="${b}" data-kein-lang><div class="zl-spur">
         <div class="zl-vorbei" style="width:${Math.max(0, Math.min(100, x(jm)))}%"></div>${band}${stunden.join('')}
-        <div class="zl-bahn">${tm || (glocken ? '' : `<span class="zl-leer">Heute keine Termine mit Uhrzeit</span>`)}</div>${glocken ? `<div class="zl-glocken">${glocken}</div>` : ''}
-        <div class="zl-jetzt" style="left:${Math.max(0, Math.min(100, x(jm)))}%"><b>${hm}</b></div></div></div>`;
+        <div class="zl-bahn">${tm}</div>${glocken ? `<div class="zl-glocken">${glocken}</div>` : ''}
+        <div class="zl-jetzt" style="left:${Math.max(0, Math.min(100, x(jm)))}%"><b>${hm}</b></div></div></div>
+      <div class="zl-hw">${hinweis}</div>`;
   }
   document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('[data-zl-er]'); if (!g) return; e.stopPropagation(); AS.ton && AS.ton('klick'); if (AS.erinnerungAktion) AS.erinnerungAktion(g.dataset.zlEr, 'frage'); }, true);
   // Jetzt-Linie wandert jede halbe Minute, und der Ablauf scrollt beim Öffnen zur aktuellen Zeit

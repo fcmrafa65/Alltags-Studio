@@ -4,6 +4,25 @@ Rafas persönliche Organisations-App als Web-App (PWA). Läuft im Browser und l�
 
 **Stand:** Version 0.23, Weihnachtsmodus, Version 0.22: Handy-Bedienung überarbeitet, Glas-Leiste, Holo-Karten, Version 0.21: neue Widgets, Kreismenü, Drehrad, Brett für Ideen, Version 0.20: KI-Schlüssel auf dem Server, Sync-Anzeige, Getränke in Litern, mehr 3D und schnellere Bedienung, Push-Erinnerungen und Dateien in der Cloud, Sync über Supabase,, Nox versteht Änderungen, Kalender mit mehrtägigen Terminen, freie Kategorien, ElevenLabs
 
+## Neu in v0.47 (Design)
+
+- **Plus in der Handy-Leiste:** Schnell eintragen sitzt jetzt in der unteren Leiste, Nox gleitet beim Scrollen zur Seite.
+- **Karten so hoch wie ihr Inhalt (PC):** keine leeren Flächen mehr auf Heute, selbst gewählte Größen gelten als Mindesthöhe.
+- **Tagesablauf:** zeigt, was gerade läuft, wie lange frei ist oder den nächsten Termin der kommenden Tage.
+- **Kalender am Handy:** Schule, Urlaub und Co. als farbiger Strich statt abgeschnittenem Text.
+- **Einfarbige Symbole** in den Stilen Planer und Himmel.
+- **Hell/Dunkel als Kreis** vom angetippten Knopf aus.
+- Enthält die Korrekturen aus v0.45.3 und v0.45.4 (flüssiger, Kalender-Labels).
+
+## Neu in v0.46 (Hell-Modus)
+
+- **v0.46.1, schnellerer Start:** Supabase-Bibliothek, Weihnachtsbild und Aufgaben-Seite laden erst nach dem ersten Bild, alle Stylesheets als eine verkleinerte Datei (`css/app.bundle.css`), Schriften auf die genutzten Stärken gekürzt (Archivo 87 → 60 KB, Inter 47 → 43 KB), Offline-Speicher lädt unveränderte Dateien nicht mehr bei jedem Start neu, das große Symbol-Paket nur noch bei Bedarf, Nox-Kern in Ruhe mit 30 statt 60 Bildern pro Sekunde. Gemessen am gedrosselten Handy: erster Start 3,4 → 2,9 s, jeder weitere Start 0,79 → 0,65 s bis Heute steht.
+- **Hell und Dunkel** (Studio → Aussehen): Dunkel, Hell, wie das Gerät (folgt iPhone, iPad und Windows) oder nach Tageszeit (hell zwischen Sonnenauf- und -untergang über Magdeburg, ohne Internet berechnet). Nox versteht „mach hell“, „dunkel bitte“, „wie das Handy“ und „nach Tageszeit“. Der Wechsel blendet weich über, bei „Weniger Bewegung“ sofort.
+- **Für jeden Stil:** Standard hell mit sanftem Licht in deiner Akzentfarbe, Planer in Papierweiß mit schwarzen schmalen Zahlen, Himmel als Taghimmel mit weißen Wolken und weißem Glas.
+- **Hintergrundbilder und Weihnachtsszene** bleiben sichtbar, unter einem hellen Schleier (der Regler „Abdunkeln“ steuert die Stärke).
+- **Lesbarkeit geprüft:** Alle Seiten wurden in allen drei Stilen automatisch auf Kontrast gemessen und nachgebessert.
+- **Technik:** `css/hell.css` (von Hand) und `css/hell-auto.css` (erzeugt von `werkzeuge/hell_erzeugen.py`, nach Änderungen an app.css neu laufen lassen). Der Dunkel-Modus ist unverändert.
+
 ## Neu in v0.45 (Stil Himmel, Edits, Getränke-Regal)
 
 - **v0.45.2, Sicherheit:** Sicherheitsregel (CSP) gegen eingeschleuste Skripte, Unterlagen in der Ausbildung nur noch als PDF, Foto oder Office-Datei mit Inhaltsprüfung und sicherem Öffnen, Nox darf ohne deinen ausdrücklichen Wunsch höchstens 2 Einträge pro Anfrage löschen und behandelt Text in deinen Daten nie als Anweisung, Geheimnis-Check in GitHub bei jedem Push, Kategorien-Absturz behoben.

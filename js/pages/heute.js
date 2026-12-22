@@ -204,7 +204,7 @@
       ${bearbeiten ? '' : fokusZeile()}
       <div class="raster ${bearbeiten ? 'bearbeiten' : ''}" id="raster">${ids.map(widgetHtml).join('')}
         <button class="wg-neu" data-aktion="widget-neu">${AS.i('plus')}Widget</button></div>`;
-    if (bearbeiten) ziehenAktivieren(main.querySelector('#raster')); else langDruecken(main);
+    if (bearbeiten) ziehenAktivieren(main.querySelector('#raster')); else { langDruecken(main); autoHoehe(main.querySelector('#raster')); }
   }
 
   let auftrittLaeuft = false;
@@ -252,6 +252,24 @@
   }
 
   /* Ziehen zum Sortieren und an der Ecke Größe ändern (Maus und Finger) */
+  /* v0.47: Widgets ohne selbst gewählte Größe sind so hoch wie ihr Inhalt (1 bis 3 Reihen), statt leer gestreckt zu werden.
+     Selbst gesetzte Größen aus dem Bearbeiten-Modus bleiben unangetastet. Läuft am PC und Tablet; am Handy stehen Widgets ohnehin untereinander. */
+  let hoeheBeob = null;
+  function autoHoehe(raster) {
+    if (!raster) return;
+    if (AS.geraet() === 'handy' || raster.classList.contains('bearbeiten')) { raster.classList.remove('fein'); return; }
+    const REIHE = 8, ABSTAND = 16, GROSS = 150; // feine Reihe, Abstand unter jeder Karte, Höhe einer groben Reihe
+    const messen = el => {
+      const g = groesse(el.dataset.wid), min = g ? g.h * GROSS + (g.h - 1) * ABSTAND : 0;
+      el.style.alignSelf = 'start'; el.style.minHeight = min ? min + 'px' : '';
+      const hoehe = Math.max(min, el.getBoundingClientRect().height);
+      el.style.setProperty('--reihen', Math.ceil((hoehe + ABSTAND) / REIHE));
+    };
+    raster.classList.add('fein');
+    AS.$$('.wg', raster).forEach(messen);
+    if (hoeheBeob) hoeheBeob.disconnect();
+    if ('ResizeObserver' in window) { let plan = 0; hoeheBeob = new ResizeObserver(() => { cancelAnimationFrame(plan); plan = requestAnimationFrame(() => { if (raster.isConnected && raster.classList.contains('fein')) AS.$$('.wg', raster).forEach(messen); }); }); AS.$$('.wg', raster).forEach(k => hoeheBeob.observe(k)); }
+  }
   function ziehenAktivieren(raster) {
     const tempo = () => S.d.einstellungen.wenigBewegung ? 0.01 : 1;
     let z = null;

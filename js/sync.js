@@ -87,6 +87,16 @@
   }
 
   /* ---------- Verbindung ---------- */
+  // v0.46.1: Die Supabase-Bibliothek (rund 60 KB) lädt erst nach dem ersten Bild der App, damit Heute schneller da ist.
+  // Gebaut liegt sie in AS.SUPABASE_DATEI (js/seiten/supabase.js); in index.dev.html ist sie direkt eingebunden.
+  let libVersprechen = null;
+  AS.supabaseLaden = () => libVersprechen || (libVersprechen = new Promise((ok, f) => {
+    if (window.supabase) return ok(window.supabase);
+    const s = document.createElement('script'); s.src = AS.SUPABASE_DATEI || 'js/lib/supabase.js'; s.async = true;
+    s.onload = () => window.supabase ? ok(window.supabase) : f(new Error('Supabase fehlt'));
+    s.onerror = () => { libVersprechen = null; f(new Error('Supabase konnte nicht geladen werden')); };
+    document.head.appendChild(s);
+  }));
   function client() {
     if (st.client) return st.client;
     if (!st.cfg.url || !st.cfg.key || !window.supabase) return null;
@@ -187,11 +197,12 @@
     einrichten(url, key) {
       st.cfg = { url: (url || '').trim(), key: (key || '').trim() }; schreib(CFG, st.cfg);
       if (st.kanal && st.client) { try { st.client.removeChannel(st.kanal); } catch (e) { } } st.kanal = null; st.client = null; st.nutzer = null;
+      if (!window.supabase) { AS.supabaseLaden().then(() => { const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); }); }).catch(() => melden('offline')); return !!(st.cfg.url && st.cfg.key); }
       const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); });
       return !!c;
     },
-    async anmelden(mail, pw) { const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { error } = await c.auth.signInWithPassword({ email: mail.trim(), password: pw }); if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-Mail oder Passwort stimmt nicht.' : /not confirmed/i.test(error.message) ? 'Bitte erst die Bestätigungs-Mail öffnen.' : error.message); },
-    async registrieren(mail, pw) { const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { data, error } = await c.auth.signUp({ email: mail.trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(/at least/i.test(error.message) ? 'Das Passwort braucht mindestens 6 Zeichen.' : error.message); return !data.session; },
+    async anmelden(mail, pw) { await AS.supabaseLaden().catch(() => { }); const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { error } = await c.auth.signInWithPassword({ email: mail.trim(), password: pw }); if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-Mail oder Passwort stimmt nicht.' : /not confirmed/i.test(error.message) ? 'Bitte erst die Bestätigungs-Mail öffnen.' : error.message); },
+    async registrieren(mail, pw) { await AS.supabaseLaden().catch(() => { }); const c = client(); if (!c) throw new Error('Erst Projekt-Adresse und Schlüssel eintragen.'); const { data, error } = await c.auth.signUp({ email: mail.trim(), password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(/at least/i.test(error.message) ? 'Das Passwort braucht mindestens 6 Zeichen.' : error.message); return !data.session; },
     async abmelden() { const c = client(); if (c) await c.auth.signOut(); },
     jetzt: () => abgleichen(),
     wartend: () => wartendZaehlen(),
@@ -199,6 +210,8 @@
     client: () => client(),
     _zerlegen: zerlegen, _anwenden: anwenden
   };
-  // Start: gespeicherte Sitzung wieder aufnehmen
-  setTimeout(() => { const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); }); }, 0);
+  // Start: gespeicherte Sitzung wieder aufnehmen, sobald die Bibliothek da ist (nach dem ersten Bild, im Leerlauf)
+  const starten = () => AS.supabaseLaden().then(() => { const c = client(); if (c) c.auth.getSession().then(({ data }) => { if (!data.session) melden('abgemeldet'); }); }).catch(() => melden('offline'));
+  if (window.supabase) setTimeout(starten, 0);
+  else { const spaeter = () => ('requestIdleCallback' in window ? requestIdleCallback(starten, { timeout: 1200 }) : setTimeout(starten, 300)); if (document.readyState === 'complete') spaeter(); else addEventListener('load', spaeter, { once: true }); }
 })();
