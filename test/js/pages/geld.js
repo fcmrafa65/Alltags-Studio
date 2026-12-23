@@ -365,6 +365,7 @@
   AS.geldMonat = m => { m = m || Z.heute().slice(0, 7); const x = monat(m); return { einnahmen: x.ein + x.ex, fix: x.fx, ausgaben: x.summeAus, rest: x.rest }; };
   /* Für die Heute-Seite: Ausgaben des Monats nach Kategorie, größte zuerst, mit dem letzten Eintrag je Kategorie */
   AS.geldNachKat = m => { const aus = ausgaben(m || Z.heute().slice(0, 7)).filter(a => !a.kasse); return Object.entries(proKat(aus)).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([id, v]) => { const k = katVon(id); return { id, name: k.name, icon: k.icon, farbe: k.farbe, summe: v, letzte: aus.find(a => katVon(a.kat).id === id) }; }); };
+  AS.geldTag = () => { const x = monat(Z.heute().slice(0, 7)); return x.ein || x.ex ? { rest: x.rest, ...tagesBudget(x.rest) } : null; };
   AS.geldAusgabeNeu = () => ausgabeFenster();
   AS.seiten.geld = { render(m) { st.main = m; render('auf'); m.onclick = klick; m.onkeydown = taste; m.oninput = eingabe; m.onchange = aenderung; }, neu: ['geld', 'vertraege', 'geschenke', 'ausbildung', 'alles'] };
 })();

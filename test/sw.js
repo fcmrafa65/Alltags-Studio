@@ -1,12 +1,14 @@
 /* Offline-Modus: die App selbst wird zwischengespeichert, Daten von außen (Wetter) immer frisch geholt. */
-const VERSION = 'alltags-studio-test-v0.49';
+const VERSION = 'alltags-studio-test-v0.50';
 const SPAETER = ['js/seiten/studio.js?v=aab24ca3', 'js/seiten/journal.js?v=12d50dd2', 'js/seiten/ideen.js?v=c5f2f3de', 'js/seiten/archiv.js?v=c3c4fa21', 'js/seiten/kreativ.js?v=355ac927', 'js/seiten/urlaub.js?v=7377cd0a', 'js/seiten/aufgaben.js?v=2e5de198', 'js/seiten/symbole.js?v=d9969440', 'js/seiten/supabase.js?v=7d52b31d'];
-const CSS = 'css/app.bundle.css?v=e38857cd';
-const BUNDLE = 'js/app.bundle.js?v=8a63357f';
+const CSS = 'css/app.bundle.css?v=427fb942';
+const BUNDLE = 'js/app.bundle.js?v=d5c6e2f5';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'css/app.bundle.css', 'fonts/archivo.woff2', 'fonts/inter.woff2', 'fonts/anton.woff2', 'fonts/jetbrains-mono.woff2', 'js/app.bundle.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d === 'css/app.bundle.css' ? CSS : d).concat(SPAETER)))); self.skipWaiting(); });
+// 3D-Symbole der Heute-Seite (rund 200 KB): kommen nach, ohne den Start aufzuhalten, damit sie auch ohne Netz da sind
+const SYMBOLE = 'airplane archive barbell bell book-open briefcase broom cake calendar-blank car check-square clock cloud cloud-fog cloud-lightning cloud-rain cloud-snow cloud-sun coffee confetti credit-card drop envelope-simple exam file-text film-strip first-aid flag flag-checkered fork-knife game-controller gas-pump gear gift graduation-cap heart house kanban key lightbulb lightning map-pin moon music-note note note-pencil package paint-brush phone piggy-bank pizza printer scissors shopping-cart soccer-ball sparkle star student sun t-shirt tag timer tooth trash tree-evergreen user users video-camera wallet'.split(' ').map(n => 'bilder/3d/' + n + '.webp');
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => d === 'js/app.bundle.js' ? BUNDLE : d === 'css/app.bundle.css' ? CSS : d).concat(SPAETER)).then(() => c.addAll(SYMBOLE).catch(() => {})))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))));
   self.clients.claim();
