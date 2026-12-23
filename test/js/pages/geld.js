@@ -205,7 +205,7 @@
       });
   }
 
-  function neu() { const y = scrollY; render('still'); scrollTo(0, y); }
+  function neu() { if (!st.main || AS.aktiveSeite !== 'geld') return; const y = scrollY; render('still'); scrollTo(0, y); }
   function katWahl(text) { if (st.katFix) return; const k = AS.geldKat(text); st.kat = k; AS.$$('[data-kc]', st.main).forEach(b => b.classList.toggle('an', b.dataset.kc === k)); }
   function schnell() {
     const t = AS.$('#gd-t', st.main), b = AS.$('#gd-b', st.main), betrag = AS.zahlAus(b.value);
@@ -214,7 +214,7 @@
     S.aendern(d => d.geld.ausgaben.push({ id: S.id(), datum, betrag, text, kat }), 'geld');
     st.kat = null; st.katFix = false; AS.ton('erledigt'); neu(); warnBudget(kat); const f = AS.$('#gd-t', st.main); if (f && AS.geraet() !== 'handy') f.focus();
   }
-  function warnBudget(kid) { const k = katVon(kid); if (!k.budget) return; const v = proKat(ausgaben(st.monat))[k.id] || 0; if (v > k.budget) AS.hinweis(`${k.name}: Budget um ${AS.euro(v - k.budget, 2)} überschritten`); else if (v > k.budget * .85) AS.hinweis(`${k.name}: noch ${AS.euro(k.budget - v, 2)} im Budget`); }
+  function warnBudget(kid) { const k = katVon(kid); if (!k.budget) return; const v = proKat(ausgaben(st.monat || Z.heute().slice(0, 7)))[k.id] || 0; if (v > k.budget) AS.hinweis(`${k.name}: Budget um ${AS.euro(v - k.budget, 2)} überschritten`); else if (v > k.budget * .85) AS.hinweis(`${k.name}: noch ${AS.euro(k.budget - v, 2)} im Budget`); }
   function ausgabeFenster(id, vorlage) {
     const alt = id ? G().ausgaben.find(a => a.id === id) : null, a = alt ? { ...alt } : { id: S.id(), datum: Z.heute(), betrag: 0, text: '', kat: null, ...(vorlage || {}) };
     if (!a.kat) a.kat = AS.geldKat(a.text) || 'sonst';
@@ -363,5 +363,8 @@
   AS.geldEinnahmen = () => einnahmenFenster();
   AS.geldAusgabe = i => { const text = String(i.text || 'Ausgabe').slice(0, 60), a = { id: S.id(), datum: /^\d{4}-\d{2}-\d{2}$/.test(i.datum || '') ? i.datum : Z.heute(), betrag: AS.zahlAus(i.betrag), text, kat: AS.geldKat(text) || 'sonst' }; S.aendern(d => d.geld.ausgaben.push(a), 'geld'); return a; };
   AS.geldMonat = m => { m = m || Z.heute().slice(0, 7); const x = monat(m); return { einnahmen: x.ein + x.ex, fix: x.fx, ausgaben: x.summeAus, rest: x.rest }; };
+  /* Für die Heute-Seite: Ausgaben des Monats nach Kategorie, größte zuerst, mit dem letzten Eintrag je Kategorie */
+  AS.geldNachKat = m => { const aus = ausgaben(m || Z.heute().slice(0, 7)).filter(a => !a.kasse); return Object.entries(proKat(aus)).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([id, v]) => { const k = katVon(id); return { id, name: k.name, icon: k.icon, farbe: k.farbe, summe: v, letzte: aus.find(a => katVon(a.kat).id === id) }; }); };
+  AS.geldAusgabeNeu = () => ausgabeFenster();
   AS.seiten.geld = { render(m) { st.main = m; render('auf'); m.onclick = klick; m.onkeydown = taste; m.oninput = eingabe; m.onchange = aenderung; }, neu: ['geld', 'vertraege', 'geschenke', 'ausbildung', 'alles'] };
 })();
